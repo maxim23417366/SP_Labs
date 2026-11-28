@@ -280,6 +280,75 @@ static void test_at_rest_rejects_free_fall_and_shock(void)
   TEST_ASSERT_TRUE(mpu6050_is_at_rest(&zero, 1500U));
 }
 
+/* ---- ЛР4 (H04, issue #57): переривання руху ------------------------------ */
+
+static void test_motion_int_configures_registers(void)
+{
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_init(&dev, fake_i2c_bus(), MPU6050_I2C_ADDR));
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_enable_motion_int(&dev, 100U, 1U));
+
+  TEST_ASSERT_EQUAL_HEX8(MPU6050_ACCEL_HPF_5HZ, regs[MPU6050_REG_ACCEL_CONFIG]);   /* ±2 g + HPF */
+  TEST_ASSERT_EQUAL_HEX8(50U, regs[MPU6050_REG_MOT_THR]);                        /* 100 mg / 2 */
+  TEST_ASSERT_EQUAL_HEX8(1U, regs[MPU6050_REG_MOT_DUR]);
+  TEST_ASSERT_EQUAL_HEX8(MPU6050_INT_PIN_LATCH | MPU6050_INT_PIN_RD_CLEAR,
+                         regs[MPU6050_REG_INT_PIN_CFG]);                         /* активна 1, push-pull */
+  TEST_ASSERT_EQUAL_HEX8(MPU6050_INT_MOT, regs[MPU6050_REG_INT_ENABLE]);
+}
+
+static void test_motion_int_threshold_rounding_and_disable(void)
+{
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_init(&dev, fake_i2c_bus(), MPU6050_I2C_ADDR));
+
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_enable_motion_int(&dev, 3U, 0U));
+  TEST_ASSERT_EQUAL_HEX8(2U, regs[MPU6050_REG_MOT_THR]);   /* 3 mg → 4 mg: не нижче заданого */
+  TEST_ASSERT_EQUAL_HEX8(1U, regs[MPU6050_REG_MOT_DUR]);   /* 0 мс → 1 мс */
+
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_enable_motion_int(&dev, 2000U, 5U));
+  TEST_ASSERT_EQUAL_HEX8(255U, regs[MPU6050_REG_MOT_THR]); /* стеля 510 mg */
+
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_enable_motion_int(&dev, 0U, 5U));
+  TEST_ASSERT_EQUAL_HEX8(0x00U, regs[MPU6050_REG_INT_ENABLE]);
+  TEST_ASSERT_EQUAL_HEX8(0x00U, regs[MPU6050_REG_ACCEL_CONFIG]);
+}
+
+/* Скидання чипа (лог 15) обнуляє INT_ENABLE — recover має повернути переривання */
+static void test_recover_restores_motion_int(void)
+{
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_init(&dev, fake_i2c_bus(), MPU6050_I2C_ADDR));
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_enable_motion_int(&dev, 100U, 2U));
+  regs[MPU6050_REG_PWR_MGMT_1] = 0x40U;
+  regs[MPU6050_REG_INT_ENABLE] = 0x00U;
+  regs[MPU6050_REG_MOT_THR]    = 0x00U;
+
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_recover(&dev));
+  TEST_ASSERT_EQUAL_HEX8(MPU6050_INT_MOT, regs[MPU6050_REG_INT_ENABLE]);
+  TEST_ASSERT_EQUAL_HEX8(50U, regs[MPU6050_REG_MOT_THR]);
+  TEST_ASSERT_EQUAL_HEX8(2U, regs[MPU6050_REG_MOT_DUR]);
+}
+
+static void test_recover_without_motion_int_keeps_it_off(void)
+{
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_init(&dev, fake_i2c_bus(), MPU6050_I2C_ADDR));
+  regs[MPU6050_REG_PWR_MGMT_1] = 0x40U;
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_recover(&dev));
+  TEST_ASSERT_EQUAL_HEX8(0x00U, regs[MPU6050_REG_INT_ENABLE]);
+}
+
+static void test_read_int_status_and_errors(void)
+{
+  uint8_t st = 0U;
+
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_init(&dev, fake_i2c_bus(), MPU6050_I2C_ADDR));
+  regs[MPU6050_REG_INT_STATUS] = MPU6050_INT_MOT;
+  TEST_ASSERT_EQUAL(DEV_OK, mpu6050_read_int_status(&dev, &st));
+  TEST_ASSERT_EQUAL_HEX8(MPU6050_INT_MOT, st);
+  TEST_ASSERT_EQUAL(DEV_ERR_PARAM, mpu6050_read_int_status(&dev, NULL));
+  TEST_ASSERT_EQUAL(DEV_ERR_PARAM, mpu6050_enable_motion_int(NULL, 100U, 1U));
+
+  fake_i2c_fail_at(fake_i2c_log_count() + 1U, DEV_ERR_TIMEOUT);   /* другий запис */
+  TEST_ASSERT_EQUAL(DEV_ERR_TIMEOUT, mpu6050_enable_motion_int(&dev, 100U, 1U));
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -295,6 +364,11 @@ int main(void)
   RUN_TEST(test_check_and_recover_report_bus_errors);
   RUN_TEST(test_check_recover_read_need_init);
   RUN_TEST(test_read_raw_is_single_14_byte_burst);
+  RUN_TEST(test_motion_int_configures_registers);
+  RUN_TEST(test_motion_int_threshold_rounding_and_disable);
+  RUN_TEST(test_recover_restores_motion_int);
+  RUN_TEST(test_recover_without_motion_int_keeps_it_off);
+  RUN_TEST(test_read_int_status_and_errors);
   RUN_TEST(test_read_raw_timeout_leaves_output_untouched);
   RUN_TEST(test_convert_accel_full_scale_2g);
   RUN_TEST(test_convert_temperature);
