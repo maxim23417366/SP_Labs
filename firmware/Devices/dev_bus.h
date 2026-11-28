@@ -52,6 +52,13 @@ typedef struct
   /* Повнодуплексний обмін len байтами. tx == NULL — передаються 0xFF,
    * rx == NULL — прийняті байти відкидаються. */
   dev_status_t (*transfer)(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len);
+
+  /* ЛР4 (H02): шина на всю операцію пристрою з кількох кадрів (у W25Q64 —
+   * Write Enable, Page Program і очікування BUSY), щоб кадри іншої задачі не
+   * вклинились між ними. NULL — блокування не потрібне (тести на ПК, Super Loop).
+   * lock() повертає DEV_ERR_TIMEOUT, якщо шина так і не звільнилась. */
+  dev_status_t (*lock)(void *ctx);
+  void         (*unlock)(void *ctx);
 } dev_spi_bus_t;
 
 /* Затримка в мілісекундах (HAL_Delay на платі, фіктивний час у тестах) */

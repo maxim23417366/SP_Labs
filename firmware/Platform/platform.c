@@ -1,22 +1,15 @@
 /**
   ******************************************************************************
   * @file    platform.c
-  * @brief   Час і перевірка периферії МК для App/.
+  * @brief   Перевірка периферії МК для App/.
   ******************************************************************************
   */
 #include "board.h"
 #include "periph_check.h"
 #include "platform.h"
+#include "platform_os.h"
 
-void Platform_DelayMs(uint32_t ms)
-{
-  HAL_Delay(ms);
-}
-
-uint32_t Platform_Millis(void)
-{
-  return HAL_GetTick();
-}
+/* Platform_DelayMs і Platform_Millis — у platform_os.c (ЛР4, H02) */
 
 static int loop_traffic = 0;
 
@@ -37,6 +30,15 @@ void Platform_Poll(void)
    * аналізатором, але інакше заважав би читати вивід команд стенда. */
   if (loop_traffic)
   {
-    PeriphCheck_Loop();
+    /* periph_check звертається до hi2c1 / hspi2 напряму через HAL — під обома м'ютексами */
+    if (platform_os_lock(PLATFORM_LOCK_I2C, TBD_I2C_MUTEX_MS))
+    {
+      if (platform_os_lock(PLATFORM_LOCK_SPI, TBD_SPI_MUTEX_MS))
+      {
+        PeriphCheck_Loop();
+        platform_os_unlock(PLATFORM_LOCK_SPI);
+      }
+      platform_os_unlock(PLATFORM_LOCK_I2C);
+    }
   }
 }

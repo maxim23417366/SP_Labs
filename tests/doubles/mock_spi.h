@@ -38,4 +38,12 @@ const mock_spi_frame_t *mock_spi_frame(size_t i);
 unsigned mock_spi_protocol_errors(void);
 int mock_spi_cs_active(void);
 
+/* ЛР4 (H02): та сама шина, але з lock()/unlock(). Кадр поза lock() або вкладений
+ * lock() — порушення протоколу. mock_spi_lock_result() задає, що поверне lock(). */
+const dev_spi_bus_t *mock_spi_bus_locked(void);
+void     mock_spi_lock_result(dev_status_t st);
+unsigned mock_spi_lock_calls(void);
+unsigned mock_spi_unlock_calls(void);
+int      mock_spi_lock_held(void);
+
 #endif /* MOCK_SPI_H */

@@ -17,6 +17,7 @@
 
 #include "board.h"
 #include "platform.h"
+#include "platform_os.h"
 
 static dev_status_t from_hal(HAL_StatusTypeDef st)
 {
@@ -196,13 +197,23 @@ static bool i2c_settle(I2C_HandleTypeDef *hi2c)
   return false;
 }
 
+/* ЛР4 (H02): begin() бере м'ютекс mI2c, end() його віддає — кожна транзакція
+ * атомарна для всіх задач (MPU-6050, BMP180, LSM303D, SCCB камери). Між
+ * транзакціями шина вільна: BMP180 не тримає її на час перетворення (§3.2).
+ * Не дочекались м'ютекса — DEV_ERR_TIMEOUT без відновлення шини: вона справна,
+ * просто зайнята. Помилка begin() м'ютекс уже віддала, end() не потрібен. */
 dev_status_t board_i2c_begin(void)
 {
+  if (!platform_os_lock(PLATFORM_LOCK_I2C, TBD_I2C_MUTEX_MS))
+  {
+    return DEV_ERR_TIMEOUT;
+  }
   if (i2c_settle(BOARD_SENSOR_I2C) || (i2c_recover() == DEV_OK))
   {
     return DEV_OK;
   }
   i2c_stats.fast_fail++;   /* без живлення / підтяжок: відповідь за ~0,2 мс замість 26 мс */
+  platform_os_unlock(PLATFORM_LOCK_I2C);
   return DEV_ERR_BUS;
 }
 
@@ -213,12 +224,21 @@ dev_status_t board_i2c_end(dev_status_t st)
   {
     (void)i2c_recover();
   }
+  platform_os_unlock(PLATFORM_LOCK_I2C);
   return st;
 }
 
 dev_status_t Platform_I2cRecover(void)
 {
-  return i2c_recover();
+  dev_status_t st;
+
+  if (!platform_os_lock(PLATFORM_LOCK_I2C, TBD_I2C_MUTEX_MS))
+  {
+    return DEV_ERR_TIMEOUT;
+  }
+  st = i2c_recover();
+  platform_os_unlock(PLATFORM_LOCK_I2C);
+  return st;
 }
 
 void Platform_I2cStats(platform_i2c_stats_t *out)
@@ -226,6 +246,7 @@ void Platform_I2cStats(platform_i2c_stats_t *out)
   if (out != NULL)
   {
     *out = i2c_stats;
+    out->lock_timeouts = platform_os_lock_timeouts(PLATFORM_LOCK_I2C);
   }
 }
 
@@ -337,7 +358,23 @@ static dev_status_t spi_transfer(void *ctx, const uint8_t *tx, uint8_t *rx, size
   return DEV_OK;
 }
 
-static const dev_spi_bus_t flash_spi = { BOARD_FLASH_SPI, spi_select, spi_deselect, spi_transfer };
+/* ЛР4 (H02): м'ютекс mSpi на операцію W25Q64 (rtos-design.md §3.2). Кадр камери
+ * пишеться посторінково, тож журнал чекає щонайбільше одну сторінку (≈ 2 мс) або
+ * стирання сектора (до 400 мс за datasheet — довше за тайм-аут 100 мс). */
+static dev_status_t spi_lock(void *ctx)
+{
+  (void)ctx;
+  return platform_os_lock(PLATFORM_LOCK_SPI, TBD_SPI_MUTEX_MS) ? DEV_OK : DEV_ERR_TIMEOUT;
+}
+
+static void spi_unlock(void *ctx)
+{
+  (void)ctx;
+  platform_os_unlock(PLATFORM_LOCK_SPI);
+}
+
+static const dev_spi_bus_t flash_spi = { BOARD_FLASH_SPI, spi_select, spi_deselect, spi_transfer,
+                                         spi_lock, spi_unlock };
 
 /* ---- Публічний інтерфейс --------------------------------------------------- */
 
