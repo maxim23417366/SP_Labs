@@ -17,5 +17,7 @@ uint32_t fake_uart_dma_take_halves(void);
 #define uart_rx_hw_ndtr()          fake_uart_dma_ndtr()
 #define uart_rx_hw_take_halves()   fake_uart_dma_take_halves()
 #define UART_RX_DMA_IRQHandler     fake_uart_dma_irq
+/* ЛР4 (H03): на платі будить задачу cmd; на ПК задач немає */
+#define uart_rx_hw_kick()          ((void)0)
 
 #endif /* FAKE_UART_RX_PORT_H */
