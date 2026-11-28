@@ -134,7 +134,7 @@ API ядра, мають пріоритет **числом ≥ 5** (методи
 | USART2 (нове) | IDLE лінії | 15 | зняти прапорець IDLE | `cmd`: `vTaskNotifyGiveFromISR` (короткі команди не чекають HT при 1 024 Б) |
 | SysTick | ядро | 15 (`configKERNEL_INTERRUPT_PRIORITY`) | тік ОС | розблоковує задачі за часом |
 | PendSV, SVCall | ядро | 15 | перемикання контексту / старт | — |
-| TIM11 (нове) | timebase HAL | `TBD 4` | `HAL_IncTick()` | нікого: API ядра не викликає, тож може бути вище за межу 5 і не маскується критичними секціями ядра |
+| TIM11 (нове) | timebase HAL | 4 | `HAL_IncTick()` | нікого: API ядра не викликає, тож може бути вище за межу 5 і не маскується критичними секціями ядра |
 
 Після кожного `…FromISR` — `portYIELD_FROM_ISR(woken)`: якщо розбуджена задача вища за поточну,
 вона отримує процесор одразу після виходу з переривання.
@@ -277,18 +277,18 @@ flowchart LR
 | 2 | ~~`JITTER name=buttons`~~ — **вирішено** (Собкович): `buttons` подієва, періоду 10 мс немає | у порівняльній таблиці замість «пропуски `buttons`» — «втрачені натискання» (FR-10, лічильник `key_lost`); реакцію міряє `btn_b1_handled` (§7.1, п. 1) | Собкович (M01) |
 | 3 | Розміри стеків, глибини черг, тайм-аути м'ютексів (`TBD_` у §2–3) | стартові значення з цього документа; остаточні — за виміром після S3 | Собкович (M02), Коваль |
 | 4 | Маскування переривань на лінію кадру (§4.1) | виміряти відставання тіків; скоротити вікно або обґрунтувати | Коваль (K04), Непорожній (I04) |
-| 5 | Пріоритет TIM11 (timebase HAL) | 4: вище за межу ядра, бо API ядра не викликає | Коваль (K02) |
+| 5 | ~~Пріоритет TIM11 (timebase HAL)~~ — **вирішено** (K02) | 4 (`TICK_INT_PRIORITY`): вище за межу ядра, бо API ядра не викликає | Коваль (K02) |
 | 6 | ~~Розширення DWT до 64 біт~~ — **вирішено** (Собкович): переповнення 32 біт кожні 44,7 с при 96 МГц | старші 32 біти — у хуку тіку (`configUSE_TICK_HOOK 1`), а не в `logger`: під навантаженням `logger` може не запускатися довше за 44,7 с. Для run-time stats у S2 (67 хв) — 64-бітний лічильник (`configRUN_TIME_COUNTER_TYPE uint64_t`, §9) | Собкович (M01), Коваль (K02) |
-| 7 | Версія FreeRTOS-Kernel | версія з `configRUN_TIME_COUNTER_TYPE` (рішення 6); тег записати в §9 після K02 | Коваль (K02) |
+| 7 | ~~Версія FreeRTOS-Kernel~~ — **вирішено** (K02) | V11.3.3 (§9): є `configRUN_TIME_COUNTER_TYPE` і `configKERNEL_PROVIDED_STATIC_MEMORY` | Коваль (K02) |
 | 8 | Паритет вимірювань (методичка §7.1) | trace-макроси й автоматичний друк `TASKS` — лише в окремих прогонах; у S1–S3 вимкнені прапорцем збірки (§9), інакше накладні витрати вимірювань будуть лише в ЛР4 | Собкович (M01), Коваль (K02) |
 | 9 | Службові піни | PB1 `PROBE_REACT`, PB2 `PROBE_CAMERA`, PB12 `PROBE_STORAGE` — як у ЛР3; PB0 (`PROBE_LOOP` ЛР3) у ЛР4 закріплено за M02 (тік / перемикання контексту) | Собкович (M02) |
 
-## 9. Конфігурація ядра (заповнює K02)
+## 9. Конфігурація ядра (K02, `firmware/Core/Inc/FreeRTOSConfig.h`)
 
 | Параметр | Значення | Чому |
 |---|---|---|
-| версія FreeRTOS-Kernel, порт | `TBD` (K02), `portable/GCC/ARM_CM4F` | вимога §3 методички |
-| heap | `heap_4.c`, `configTOTAL_HEAP_SIZE = TBD` | об'єкти статичні (§1, п. 5); heap лише як резерв |
+| версія FreeRTOS-Kernel, порт | V11.3.3 (submodule `firmware/Middlewares/FreeRTOS`, коміт `8959280`), `portable/GCC/ARM_CM4F` | вимога §3 методички; `git submodule update --init` після клонування |
+| heap | `heap_4.c`, `configTOTAL_HEAP_SIZE` = 4 096 Б | об'єкти статичні (§1, п. 5), стеки IDLE і `Tmr Svc` дає ядро (`configKERNEL_PROVIDED_STATIC_MEMORY 1`); heap лише як резерв, заповнення — рядок `OSHEAP` (M02) |
 | `configTICK_RATE_HZ` | 1000 | роздільна здатність 1 мс, як `HAL_GetTick` у ЛР3 |
 | `configMAX_PRIORITIES` | 8 | §2 |
 | `configUSE_PREEMPTION` / `configUSE_TIME_SLICING` | 1 / 1 | §2.1 (`cmd` = `storage`, `env` = `logger`) |
@@ -299,6 +299,13 @@ flowchart LR
 | run-time stats, stack overflow, хуки | за карткою K02 і методичкою §4.11, §6.2 | M01 |
 | `configUSE_TICK_HOOK` | 1 | розширення DWT до 64 біт (§8, рішення 6) |
 | `configRUN_TIME_COUNTER_TYPE` | `uint64_t` | run-time stats без переповнення у S2 (67 хв) |
-| прапорець збірки трасування (`TBD_` ім'я, K02) | 0 у S1–S3 | паритет вимірювань з ЛР3 (§8, рішення 8) |
-| `configUSE_NEWLIB_REENTRANT` | `TBD` (K02) | `printf` викликають кілька задач (§3.2), а newlib без нього не потокобезпечний; 1 додає структуру `_reent` у TCB кожної задачі — врахувати в RAM |
+| прапорець збірки трасування `SL_RTOS_TRACE` | 0 у S1–S3 | паритет вимірювань з ЛР3 (§8, рішення 8); макроси трасування під ним додає M01 |
+| `configUSE_NEWLIB_REENTRANT` | 0 | `printf` викликається лише під `mUartTx` (§3.2), тож виклики newlib послідовні; 1 додало б структуру `_reent` у TCB кожної задачі. Перевірити в K03, коли друкуватимуть кілька задач |
 | `_Min_Stack_Size` (MSP) | 4 096 Б, як у тегу `lab3` | у першій збірці не змінювати, доки не виміряно `STACK task=MSP` (порівняння пам'яті з ЛР3) |
+| `configCHECK_FOR_STACK_OVERFLOW`, `configUSE_MALLOC_FAILED_HOOK`, `configASSERT` | 2, 1, увімкнено | хуки в `Core/Src/app_rtos.c` друкують `FATAL stack_overflow task=…`, `FATAL malloc_failed …`, `FATAL assert file=… line=…` прямо в регістри USART2 з вимкненими перериваннями й зупиняють МК |
+| обробники ядра | `SVC_Handler`, `PendSV_Handler`, `SysTick_Handler` — функції порту через `#define` | порт перевіряє це при старті (`configCHECK_HANDLER_INSTALLATION 1`); у `stm32f4xx_it.c` їх немає, у `firmware.ioc` генерацію вимкнено |
+| пріоритети EXTI | 5 (`gpio.c`, `platform_io.c`, `firmware.ioc`) | §4: ISR будитимуть задачі; DMA1_Stream5 — 15, як у ЛР3 |
+
+**Перехідна збірка K02.** Цикл ЛР3 (`App_Loop`) працює однією задачею `superloop` (пр. 1, стек 1 280 слів),
+поруч — тестова задача `blink` (пр. 2, LD2 кожні 500 мс через `vTaskDelay`). Поведінка, команди й логи — як у ЛР3;
+рядок `STACK` ЛР3 тепер міряє стек MSP — ініціалізацію до старту ядра й переривання. K03 замінює `superloop` задачами з §2.

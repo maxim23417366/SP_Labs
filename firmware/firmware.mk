@@ -50,7 +50,9 @@ CORE_SOURCES := \
   Core/Src/stm32f4xx_hal_msp.c \
   Core/Src/system_stm32f4xx.c \
   Core/Src/sysmem.c \
-  Core/Src/syscalls.c
+  Core/Src/syscalls.c \
+  Core/Src/stm32f4xx_hal_timebase_tim.c \
+  Core/Src/app_rtos.c
 
 # Лише модулі, увімкнені в Core/Inc/stm32f4xx_hal_conf.h (STM32Cube FW_F4 V1.28.3).
 # Навіщо кожен — docs/architecture.md, розділ «Модулі HAL».
@@ -58,6 +60,13 @@ HAL_DIR := Drivers/STM32F4xx_HAL_Driver/Src
 HAL_SOURCES := $(addprefix $(HAL_DIR)/stm32f4xx_hal, \
   .c _cortex.c _rcc.c _rcc_ex.c _pwr.c _pwr_ex.c _flash.c _flash_ex.c _flash_ramfunc.c \
   _gpio.c _exti.c _dma.c _dma_ex.c _i2c.c _i2c_ex.c _spi.c _tim.c _tim_ex.c _uart.c)
+
+# ЛР4 (K02): ядро FreeRTOS — submodule FreeRTOS-Kernel V11.3.3 (git submodule update --init).
+# Порт GCC/ARM_CM4F (Cortex-M4 з FPU), heap_4; конфігурація — Core/Inc/FreeRTOSConfig.h
+RTOS_DIR := Middlewares/FreeRTOS
+RTOS_SOURCES := $(addprefix $(RTOS_DIR)/, \
+  tasks.c queue.c list.c timers.c event_groups.c stream_buffer.c \
+  portable/GCC/ARM_CM4F/port.c portable/MemMang/heap_4.c)
 
 OWN_SOURCES := $(wildcard Platform/*.c Devices/*.c App/*.c)
 
@@ -71,7 +80,9 @@ C_INCLUDES := \
   -IDrivers/STM32F4xx_HAL_Driver/Inc \
   -IDrivers/STM32F4xx_HAL_Driver/Inc/Legacy \
   -IDrivers/CMSIS/Device/ST/STM32F4xx/Include \
-  -IDrivers/CMSIS/Include
+  -IDrivers/CMSIS/Include \
+  -I$(RTOS_DIR)/include \
+  -I$(RTOS_DIR)/portable/GCC/ARM_CM4F
 
 # ЛР3 (I06): -fstack-usage — файл .su поруч з кожним .o: розмір кадру стека
 # кожної функції (static / dynamic), методичка §5.4
@@ -80,7 +91,7 @@ CFLAGS_BASE := $(MCU) $(C_DEFS) $(C_INCLUDES) $(OPT) -std=gnu11 -g -gdwarf-2 \
 
 # Наш код і код CubeMX: без жодного попередження (вимога 4.5 ЛР2)
 WARN_OWN    := -Wall -Wextra -Werror
-# Вендорський HAL: придушено рівно одне попередження і тільки для нього —
+# Вендорський HAL і ядро FreeRTOS: придушено рівно одне попередження і тільки для них —
 # у HAL є колбеки з параметрами, які вони не використовують
 WARN_VENDOR := -Wall -Wextra -Wno-unused-parameter
 
@@ -96,7 +107,7 @@ LDFLAGS  := $(MCU) -specs=nano.specs -T$(LDSCRIPT) -lc -lm -lnosys \
 obj = $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(basename $(1))))
 
 OWN_OBJS    := $(call obj,$(CORE_SOURCES) $(OWN_SOURCES))
-VENDOR_OBJS := $(call obj,$(HAL_SOURCES))
+VENDOR_OBJS := $(call obj,$(HAL_SOURCES) $(RTOS_SOURCES))
 ASM_OBJS    := $(call obj,$(ASM_SOURCES))
 OBJECTS     := $(OWN_OBJS) $(VENDOR_OBJS) $(ASM_OBJS)
 

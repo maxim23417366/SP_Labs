@@ -93,9 +93,9 @@ check-deps: image
 
 # ЛР4 (H06): зібрана прошивка — одна, з FreeRTOS, з усіма модулями і цим git-хешем.
 # REQUIRE_GIT=1 (CI) — збірка без git (nogit) є помилкою.
-# RTOS_REQUIRED=1 — прошивка без FreeRTOS є помилкою. Поки ядра в main немає (до K02),
-# за замовчуванням 0: відсутність FreeRTOS — лише попередження. K02 ставить тут 1.
-RTOS_REQUIRED ?= 0
+# RTOS_REQUIRED=1 — прошивка без FreeRTOS є помилкою (з K02 — за замовчуванням).
+# RTOS_REQUIRED=0 — лише попередження: для збірок без ядра.
+RTOS_REQUIRED ?= 1
 fw-check: build
 	$(DOCKER_RUN) sh -c "tr -d '\r' < scripts/check_firmware.sh | GIT_HASH=$(GIT_HASH) REQUIRE_GIT=$(REQUIRE_GIT) RTOS_REQUIRED=$(RTOS_REQUIRED) sh"
 

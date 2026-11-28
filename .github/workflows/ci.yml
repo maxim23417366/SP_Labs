@@ -8,10 +8,10 @@ on:
   push:
     branches: [main]
 
-# H06 (ЛР4): fw-check вимагає FreeRTOS у прошивці. Поки ядра в main немає, RTOS_REQUIRED=0 —
-# відсутність FreeRTOS лише попередження. K02 (ядро FreeRTOS) ставить тут 1 у тому ж PR.
+# H06 (ЛР4): fw-check вимагає FreeRTOS у прошивці. K02 підключив ядро — прошивка без
+# FreeRTOS тепер помилка.
 env:
-  RTOS_REQUIRED: 0
+  RTOS_REQUIRED: 1
 
 jobs:
   build-and-test:
@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # K02: ядро FreeRTOS — submodule firmware/Middlewares/FreeRTOS
+          submodules: true
 
       # Короткий хеш, як git rev-parse --short у кореневому Makefile; далі передається
       # явно (make … GIT_HASH=…) у build, fw-check, mem-report, host-checks і назву артефакту
