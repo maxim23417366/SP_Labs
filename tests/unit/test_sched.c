@@ -256,8 +256,9 @@ static void test_event_queue_fifo_overflow_and_wait(void)
 /* ---- таблиця задач SmartLock і слабкі точки підключення --------------------------- */
 static void test_app_tasks_table_order(void)
 {
-  /* I09: camera — подієва задача між env і storage (metrics-spec M-01) */
-  static const char *const names[] = { "fsm", "buttons", "security", "env", "camera", "storage", "mem", "uart" };
+  /* I09: camera — подієва задача між env і storage (metrics-spec M-01);
+   * ЛР4 (K03): uart → cmd + logger, mem → logger (rtos-design.md §7.1 п. 4) */
+  static const char *const names[] = { "fsm", "buttons", "security", "env", "camera", "storage", "cmd", "logger" };
 
   AppTasks_Init();
   TEST_ASSERT_TRUE(Sched_Started());
@@ -418,14 +419,14 @@ static const char *capture_cmd(const char *line)
   return out;
 }
 
-static void test_mem_task_prints_stack_heap_only_on_new_maximum(void)
+static void test_logger_prints_stack_heap_only_on_new_maximum(void)
 {
   AppTasks_Init();
   fake_platform.stack_used = 600U;
   fake_platform.heap.arena = 1460U;
   AppTasks_PrintMem();                                  /* як App_Init() після self-test */
 
-  fake_platform.now_ms = 1000U;                         /* період mem — 1 с */
+  fake_platform.now_ms = 1000U;                         /* період перевірки піків — 1 с */
   TEST_ASSERT_NULL(strstr(capture_pass(), "STACK "));   /* нічого не зросло */
 
   fake_platform.stack_used = 712U;                      /* сценарій дійшов глибше */
@@ -497,7 +498,10 @@ static void test_stats_prints_every_metric_line(void)
   TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=security period_us=20000 "));
   TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, "JHIST name=env n=0 "));   /* 2 с ще не минули */
-  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=uart "));
+  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=cmd "));
+  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=logger "));
+  TEST_ASSERT_NULL(strstr(o, "name=uart"));
+  TEST_ASSERT_NULL(strstr(o, "name=mem "));
   TEST_ASSERT_NOT_NULL(strstr(o, "STAT name=evq_wait n=0 "));
   TEST_ASSERT_NOT_NULL(strstr(o, "EVQ len=8 pending=0 max_depth=0 posted=0 dropped=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, "UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=0\r\n"));
@@ -834,15 +838,15 @@ static void test_strong_hooks_replace_weak(void)
   TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());   /* відмова DHT11 подій не дає */
 }
 
-static void test_uart_task_runs_lr2_commands(void)
+static void test_cmd_task_runs_lr2_commands(void)
 {
   AppTasks_Init();
   fake_platform.uart_rx = "?";
   fake_platform.uart_pos = 0U;
   Sched_RunOnce();
-  TEST_ASSERT_EQUAL_UINT(1U, (unsigned)fake_platform.uart_pos);   /* символ забрала uart-задача */
-  TEST_ASSERT_EQUAL_STRING("uart", Sched_Task(7)->name);
-  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(7)->exec.count);
+  TEST_ASSERT_EQUAL_UINT(1U, (unsigned)fake_platform.uart_pos);   /* символ забрала задача cmd */
+  TEST_ASSERT_EQUAL_STRING("cmd", Sched_Task(6)->name);
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(6)->exec.count);
 }
 
 int main(void)
@@ -858,7 +862,7 @@ int main(void)
   RUN_TEST(test_app_tasks_table_order);
   RUN_TEST(test_posted_event_reaches_fsm_next_pass);
   RUN_TEST(test_strong_hooks_replace_weak);
-  RUN_TEST(test_uart_task_runs_lr2_commands);
+  RUN_TEST(test_cmd_task_runs_lr2_commands);
   RUN_TEST(test_loop_probe_pulses_every_pass);
   RUN_TEST(test_task_probe_wraps_only_its_task);
   RUN_TEST(test_react_probe_on_event_take);
@@ -867,7 +871,7 @@ int main(void)
   RUN_TEST(test_evt_format_ring_and_drop);
   RUN_TEST(test_mark_uart_cmd_evt_and_uart_overrun);
   RUN_TEST(test_uart_rx_lost_drops_damaged_line);
-  RUN_TEST(test_mem_task_prints_stack_heap_only_on_new_maximum);
+  RUN_TEST(test_logger_prints_stack_heap_only_on_new_maximum);
   RUN_TEST(test_perf_format_helpers);
   RUN_TEST(test_stats_prints_every_metric_line);
   RUN_TEST(test_line_commands);

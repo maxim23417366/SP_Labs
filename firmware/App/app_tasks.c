@@ -1,11 +1,15 @@
 /**
   ******************************************************************************
   * @file    app_tasks.c
-  * @brief   Тіла runtime-задач і реєстрація їх у планувальнику.
+  * @brief   Тіла runtime-задач, проходи для задач ОС і реєстрація в таблиці.
   *
   *          Задачі тут — тонкі: виклик точки підключення з smartlock_hooks.h,
   *          яку реалізує власник картки. Тому додати нову задачу = один рядок
   *          Sched_Add().
+  *
+  *          ЛР4 (K03): кожна задача має публічний прохід AppTasks_<Ім'я>Pass()
+  *          (app_tasks.h). Його викликає цикл задачі FreeRTOS (Core/Src/app_rtos.c)
+  *          або Super Loop через Sched_RunOnce(); статистика STATS однакова.
   ******************************************************************************
   */
 #include "app_tasks.h"
@@ -96,9 +100,9 @@ static bool task_storage(void)
     return SmartLock_StoragePoll(Platform_Millis());
 }
 
-/* UART: рядкові команди ЛР3 (STATS, MEM, PING — cmd.c) і однолітерні команди
- * стенда ЛР2, стеження за входами (g) */
-static bool task_uart(void)
+/* cmd (ЛР4: перша половина колишньої uart): рядкові команди ЛР3 (STATS, MEM, PING —
+ * cmd.c) і однолітерні команди стенда ЛР2, стеження за входами (g) */
+static bool task_cmd(void)
 {
     bool did = false;
     int  c;
@@ -116,18 +120,6 @@ static bool task_uart(void)
         }
     }
     Bench_Watch();
-    if (Stats_PollLoad())   /* LOAD pct= раз на секунду (metrics-spec §3.5) */
-    {
-        did = true;
-    }
-    if (Evt_Flush(EVT_FLUSH_PER_PASS) != 0U)   /* I04: EVT друкуються порціями */
-    {
-        did = true;
-    }
-    if (FrameExport_Step())   /* I08: один рядок кадру за прохід (CAM EXPORT) */
-    {
-        did = true;
-    }
     return did;
 }
 
@@ -157,9 +149,20 @@ void AppTasks_PrintMem(void)
            (unsigned long)h.used, (unsigned long)h.free);
 }
 
-static bool task_mem(void)
+/* Піки пам'яті перевіряються раз на TBD_PERIOD_MEM_US, як у ЛР3 (там це була окрема
+ * періодична задача mem): StackUsedBytes() проглядає зафарбований стек, щоб робити це
+ * на кожному проході logger (10 мс), було б зайвим навантаженням */
+static uint32_t s_mem_next_ms;
+
+static bool mem_check(uint32_t now_ms)
 {
     platform_heap_t h = { 0U, 0U, 0U };
+
+    if ((int32_t)(now_ms - s_mem_next_ms) < 0)
+    {
+        return false;
+    }
+    s_mem_next_ms = now_ms + (TBD_PERIOD_MEM_US / 1000U);
 
     Platform_HeapInfo(&h);
     if ((Platform_StackUsedBytes() > s_mem_stack) || (h.arena > s_mem_arena))
@@ -171,6 +174,57 @@ static bool task_mem(void)
     return false;
 }
 
+/* logger (ЛР4: друга половина колишньої uart + mem): фоновий друк — рядок LOAD, EVT
+ * порціями, піки STACK / HEAP, експорт кадру (CAM EXPORT) */
+static bool task_logger(void)
+{
+    bool did = false;
+
+    /* mem_peak потрапляє в EVT цього ж проходу — як у ЛР3, де mem йшла перед uart */
+    if (mem_check(Platform_Millis()))
+    {
+        did = true;
+    }
+    if (Stats_PollLoad())   /* LOAD pct= раз на секунду (metrics-spec §3.5) */
+    {
+        did = true;
+    }
+    if (Evt_Flush(EVT_FLUSH_PER_PASS) != 0U)   /* I04: EVT друкуються порціями */
+    {
+        did = true;
+    }
+    if (FrameExport_Step())   /* I08: один рядок кадру за прохід (CAM EXPORT) */
+    {
+        did = true;
+    }
+    return did;
+}
+
+/* ---- проходи для задач ОС ------------------------------------------------------------
+ * Порядок у таблиці (AppTasks_Init) = ці індекси. Прохід = Sched_RunTask(): та сама
+ * статистика, що в Super Loop. До AppTasks_Init() таблиці немає — прохід нічого не робить. */
+enum
+{
+    IDX_FSM = 0,
+    IDX_BUTTONS,
+    IDX_SECURITY,
+    IDX_ENV,
+    IDX_CAMERA,
+    IDX_STORAGE,
+    IDX_CMD,
+    IDX_LOGGER,
+    IDX_COUNT
+};
+
+bool AppTasks_FsmPass(void)      { return Sched_RunTask(IDX_FSM); }
+bool AppTasks_ButtonsPass(void)  { return Sched_RunTask(IDX_BUTTONS); }
+bool AppTasks_SecurityPass(void) { return Sched_RunTask(IDX_SECURITY); }
+bool AppTasks_EnvPass(void)      { return Sched_RunTask(IDX_ENV); }
+bool AppTasks_CameraPass(void)   { return Sched_RunTask(IDX_CAMERA); }
+bool AppTasks_StoragePass(void)  { return Sched_RunTask(IDX_STORAGE); }
+bool AppTasks_CmdPass(void)      { return Sched_RunTask(IDX_CMD); }
+bool AppTasks_LoggerPass(void)   { return Sched_RunTask(IDX_LOGGER); }
+
 /* ---- ініціалізація ----------------------------------------------------------------- */
 void AppTasks_Init(void)
 {
@@ -181,7 +235,10 @@ void AppTasks_Init(void)
     AppTasks_ResetLatency();
     s_mem_stack = 0U;
     s_mem_arena = 0U;
+    s_mem_next_ms = Platform_Millis() + (TBD_PERIOD_MEM_US / 1000U);
 
+    /* Імена і порядок — docs/rtos-design.md §2 і §7.1 п. 4 (ЛР3: uart → cmd + logger,
+     * mem → logger). Індекс рядка = елемент enum idx_* (див. нижче). */
     Sched_Init();
     (void)Sched_Add("fsm",      task_fsm,      PERIOD_FSM_US,          SCHED_NO_PROBE);
     (void)Sched_Add("buttons",  task_buttons,  TBD_PERIOD_BUTTONS_US,  SCHED_NO_PROBE);
@@ -192,8 +249,8 @@ void AppTasks_Init(void)
      * запросила кадр, тож у звичайному проході коштує одну перевірку. */
     (void)Sched_Add("camera",   task_camera,   0U,                     SCHED_NO_PROBE);
     (void)Sched_Add("storage",  task_storage,  PERIOD_STORAGE_US,      SCHED_NO_PROBE);
-    (void)Sched_Add("mem",      task_mem,      TBD_PERIOD_MEM_US,      SCHED_NO_PROBE);
-    (void)Sched_Add("uart",     task_uart,     PERIOD_UART_US,         SCHED_NO_PROBE);
+    (void)Sched_Add("cmd",      task_cmd,      PERIOD_CMD_US,          SCHED_NO_PROBE);
+    (void)Sched_Add("logger",   task_logger,   PERIOD_LOGGER_US,       SCHED_NO_PROBE);
     Sched_Start();
 }
 

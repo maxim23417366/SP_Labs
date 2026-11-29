@@ -23,14 +23,15 @@
 #define TBD_PERIOD_SECURITY_US     20000U    /* MPU-6050, геркон */
 #define TBD_PERIOD_ENV_US          2000000U  /* DHT11 + BMP180; DHT11 не частіше 1 раз/с (datasheet) */
 #define PERIOD_STORAGE_US          0U        /* подієва: черга записів журналу */
-#define PERIOD_UART_US             0U
-/* I06: перевірка максимуму стека / heap; рядок MEM друкується лише при зростанні */
+#define PERIOD_CMD_US              0U        /* ЛР4: cmd — подієва (UART), раніше задача uart */
+#define PERIOD_LOGGER_US           0U        /* ЛР4: logger — подієва, раніше uart (друк) і mem */
+/* I06: перевірка максимуму стека / heap (logger); рядок STACK / HEAP — лише при зростанні */
 #define TBD_PERIOD_MEM_US          1000000U
 
 /* ---- вимірювання ---------------------------------------------------------------- */
 #define PERF_CPU_WINDOW_MS         1000U     /* вікно CPU Load (методичка §5.1, приклад 4) */
 #define EVT_RING_LEN               64U       /* I04: EVT-записи в RAM до виводу */
-#define EVT_FLUSH_PER_PASS         2U        /* I04: рядків EVT за один прохід uart-задачі */
+#define EVT_FLUSH_PER_PASS         2U        /* I04: рядків EVT за один прохід logger */
 #define UART_RX_PER_PASS           32U       /* символів за один прохід (решта — наступного разу) */
 #define TBD_LOAD_PRINT             1U        /* I03: рядок LOAD pct= раз на секунду (0 — вимкнено) */
 #define CMD_LINE_MAX               48U       /* I03: довжина рядкової команди (STATS, PING ...) */
