@@ -273,7 +273,7 @@ flowchart LR
 
 | № | Питання | Пропозиція | Хто погоджує |
 |---|---|---|---|
-| 1 | Прийом UART: stream buffer (як у картці K01 і прикладі методички) чи DMA-кільце ЛР3 + сповіщення | DMA-кільце + сповіщення: байти не копіюються вдруге, а `rx_overrun` / `rx_peak` лишаються тими самими метриками, що в базовій лінії ЛР3 (`baseline-lab4.md` §5). Stream buffer — лише якщо команда наполягає на ньому для звіту | Колодницький (H03), Сюкало |
+| 1 | ~~Прийом UART: stream buffer чи DMA-кільце~~ — **вирішено** (Колодницький, рев'ю K02) | DMA-кільце ЛР3 + сповіщення `cmd`: байти не копіюються вдруге, метрики `rx_overrun` / `rx_peak` ті самі, що в базовій лінії ЛР3. Картку H03 виправляє Колодницький | Колодницький (H03) |
 | 2 | ~~`JITTER name=buttons`~~ — **вирішено** (Собкович): `buttons` подієва, періоду 10 мс немає | у порівняльній таблиці замість «пропуски `buttons`» — «втрачені натискання» (FR-10, лічильник `key_lost`); реакцію міряє `btn_b1_handled` (§7.1, п. 1) | Собкович (M01) |
 | 3 | Розміри стеків, глибини черг, тайм-аути м'ютексів (`TBD_` у §2–3) | стартові значення з цього документа; остаточні — за виміром після S3 | Собкович (M02), Коваль |
 | 4 | Маскування переривань на лінію кадру (§4.1) | виміряти відставання тіків; скоротити вікно або обґрунтувати | Коваль (K04), Непорожній (I04) |
@@ -288,8 +288,8 @@ flowchart LR
 | Параметр | Значення | Чому |
 |---|---|---|
 | версія FreeRTOS-Kernel, порт | V11.3.3 (submodule `firmware/Middlewares/FreeRTOS`, коміт `8959280`), `portable/GCC/ARM_CM4F` | вимога §3 методички; `git submodule update --init` після клонування |
-| heap | `heap_4.c`, `configTOTAL_HEAP_SIZE` = 4 096 Б | об'єкти статичні (§1, п. 5), стеки IDLE і `Tmr Svc` дає ядро (`configKERNEL_PROVIDED_STATIC_MEMORY 1`); heap лише як резерв, заповнення — рядок `OSHEAP` (M02) |
-| `configTICK_RATE_HZ` | 1000 | роздільна здатність 1 мс, як `HAL_GetTick` у ЛР3 |
+| heap | `heap_4.c`, `configTOTAL_HEAP_SIZE` = 4 096 Б (перевизначається з make, §9.1) | об'єкти статичні (§1, п. 5), стеки IDLE і `Tmr Svc` дає ядро (`configKERNEL_PROVIDED_STATIC_MEMORY 1`); heap лише як резерв, заповнення — рядок `OSHEAP` (M02) |
+| `configTICK_RATE_HZ` | 1000 (перевизначається з make, §9.1) | роздільна здатність 1 мс, як `HAL_GetTick` у ЛР3 |
 | `configMAX_PRIORITIES` | 8 | §2 |
 | `configUSE_PREEMPTION` / `configUSE_TIME_SLICING` | 1 / 1 | §2.1 (`cmd` = `storage`, `env` = `logger`) |
 | `configSUPPORT_STATIC_ALLOCATION` | 1 | §1, п. 5 |
@@ -302,9 +302,15 @@ flowchart LR
 | прапорець збірки трасування `SL_RTOS_TRACE` | 0 у S1–S3 | паритет вимірювань з ЛР3 (§8, рішення 8); макроси трасування під ним додає M01 |
 | `configUSE_NEWLIB_REENTRANT` | 0 | `printf` викликається лише під `mUartTx` (§3.2), тож виклики newlib послідовні; 1 додало б структуру `_reent` у TCB кожної задачі. Перевірити в K03, коли друкуватимуть кілька задач |
 | `_Min_Stack_Size` (MSP) | 4 096 Б, як у тегу `lab3` | у першій збірці не змінювати, доки не виміряно `STACK task=MSP` (порівняння пам'яті з ЛР3) |
-| `configCHECK_FOR_STACK_OVERFLOW`, `configUSE_MALLOC_FAILED_HOOK`, `configASSERT` | 2, 1, увімкнено | хуки в `Core/Src/app_rtos.c` друкують `FATAL stack_overflow task=…`, `FATAL malloc_failed …`, `FATAL assert file=… line=…` прямо в регістри USART2 з вимкненими перериваннями й зупиняють МК |
+| `configCHECK_FOR_STACK_OVERFLOW`, `configUSE_MALLOC_FAILED_HOOK`, `configASSERT` | 2 (перевизначається з make, §9.1), 1, увімкнено | хуки в `Core/Src/app_rtos.c` друкують `FATAL stack_overflow task=…`, `FATAL malloc_failed …`, `FATAL assert file=… line=…` прямо в регістри USART2 з вимкненими перериваннями й зупиняють МК |
 | обробники ядра | `SVC_Handler`, `PendSV_Handler`, `SysTick_Handler` — функції порту через `#define` | порт перевіряє це при старті (`configCHECK_HANDLER_INSTALLATION 1`); у `stm32f4xx_it.c` їх немає, у `firmware.ioc` генерацію вимкнено |
 | пріоритети EXTI | 5 (`gpio.c`, `platform_io.c`, `firmware.ioc`) | §4: ISR будитимуть задачі; DMA1_Stream5 — 15, як у ЛР3 |
+
+### 9.1. Параметри для збірок сценаріїв ОС (H05)
+
+`configTICK_RATE_HZ`, `configTOTAL_HEAP_SIZE` і `configCHECK_FOR_STACK_OVERFLOW` (як і `SL_RTOS_TRACE`) обгорнуті в
+`#ifndef`: збірки сценаріїв H05 задають їх через `-D…` з make (наприклад, тік 100 Гц, малий heap, без контролю стеку).
+Без `-D` діють типові значення з таблиці вище — саме з ними проганяються S1–S3.
 
 **Перехідна збірка K02.** Цикл ЛР3 (`App_Loop`) працює однією задачею `superloop` (пр. 1, стек 1 280 слів),
 поруч — тестова задача `blink` (пр. 2, LD2 кожні 500 мс через `vTaskDelay`). Поведінка, команди й логи — як у ЛР3;

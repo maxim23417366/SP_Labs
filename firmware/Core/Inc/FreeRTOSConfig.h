@@ -26,7 +26,11 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #define configUSE_TIME_SLICING                   1   /* cmd = storage, env = logger (§2.1) */
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION  1   /* CLZ Cortex-M4; до 32 пріоритетів */
 #define configCPU_CLOCK_HZ                       ( SystemCoreClock )
+/* Тік, heap і контроль стеку можна перевизначити з make (-D…) для збірок сценаріїв
+ * ОС (H05): тік 100 Гц, малий heap, без контролю стеку. Типові значення — для S1–S3. */
+#ifndef configTICK_RATE_HZ
 #define configTICK_RATE_HZ                       1000   /* 1 мс, як HAL_GetTick у ЛР3 */
+#endif
 #define configMAX_PRIORITIES                     8      /* 0…7, rtos-design.md §2 */
 #define configMINIMAL_STACK_SIZE                 128    /* слів; стек IDLE */
 #define configMAX_TASK_NAME_LEN                  12
@@ -59,7 +63,9 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #define configSUPPORT_STATIC_ALLOCATION          1
 #define configSUPPORT_DYNAMIC_ALLOCATION         1
 #define configKERNEL_PROVIDED_STATIC_MEMORY      1   /* стеки IDLE і Tmr Svc дає ядро */
+#ifndef configTOTAL_HEAP_SIZE
 #define configTOTAL_HEAP_SIZE                    ( 4U * 1024U )
+#endif
 #define configAPPLICATION_ALLOCATED_HEAP         0
 
 /* newlib: printf викликається лише під м'ютексом mUartTx (§3.2), тож виклики
@@ -70,7 +76,9 @@ void     AppRtos_AssertFailed(const char *file, int line);
 /* ---- Хуки й перевірки ------------------------------------------------------ */
 #define configUSE_IDLE_HOOK                      0
 #define configUSE_TICK_HOOK                      1   /* старші 32 біти DWT (§8, рішення 6) */
+#ifndef configCHECK_FOR_STACK_OVERFLOW
 #define configCHECK_FOR_STACK_OVERFLOW           2   /* межа + контрольний шаблон */
+#endif
 #define configUSE_MALLOC_FAILED_HOOK             1
 #define configUSE_DAEMON_TASK_STARTUP_HOOK       0
 #define configASSERT( x )    do { if( ( x ) == 0 ) { AppRtos_AssertFailed( __FILE__, __LINE__ ); } } while( 0 )
