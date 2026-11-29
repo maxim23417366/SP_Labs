@@ -74,6 +74,9 @@
 #endif
 /* TBD_FSM_POLL_MS (fsm: страхувальний запас, коли немає ні подій, ні дедлайнів) — у
  * App/app_config.h: дедлайни fsm обчислює App (AppTasks_FsmWaitMs), а не цей файл. */
+#ifndef TBD_CMD_PASSES_PER_WAKE
+#define TBD_CMD_PASSES_PER_WAKE  8U     /* cmd: проходів підряд за одне прокидання, далі пауза в 1 тік (D6) */
+#endif
 #ifndef TBD_STORAGE_POLL_MS
 #define TBD_STORAGE_POLL_MS      100U   /* storage: страховка, якщо сповіщення не прийшло */
 #endif
