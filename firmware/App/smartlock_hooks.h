@@ -44,6 +44,12 @@ bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge);
 /* Раз на TBD_PERIOD_SECURITY_US. pir_edge / mpu_edge — фронти з EXTI (з I04). */
 bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
 
+/* ЛР4 (K03): пробудження security від EXTI між кроками сітки 20 мс. Лише фронти PIR / MPU_INT
+ * у події: без читання MPU-6050 по I2C і без антидребезгу геркона — вони лишаються на сітці
+ * SmartLock_SecurityPoll(), щоб шум на лінії PIR не міг ні зайняти шину, ні змінити інтервал
+ * вибірок TAMPER (FR-06). Слабка: MOTION за фронтом PIR. */
+bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
+
 /* Раз на TBD_PERIOD_ENV_US */
 bool SmartLock_EnvPoll(uint32_t now_ms);
 

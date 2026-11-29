@@ -86,13 +86,18 @@ bool Sched_Started(void)
 
 void Sched_ResetStats(void)
 {
+    /* ЛР4: виконує cmd (пр. 3), а записи таблиці оновлюють вищі задачі (Sched_RunTask) — кожен запис
+     * скидається однією короткою секцією (≈ 100 Б), не всі разом: затримка вищих задач — на один
+     * запис, а не на всю таблицю */
     for (int i = 0; i < s_count; i++)
     {
+        App_CriticalEnter();
         task_reset_stats(&s_tasks[i]);
         s_tasks[i].started = false;   /* перший інтервал після скидання не рахуємо */
+        App_CriticalExit();
     }
-    Perf_StatReset(&s_loop);
     App_CriticalEnter();
+    Perf_StatReset(&s_loop);
     Perf_StatReset(&s_cpu);
     s_loops        = 0U;
     s_busy_cycles  = 0U;
@@ -153,13 +158,12 @@ static void close_cpu_window(void)
 
     if (closed)
     {
-        /* ділення — поза секцією; cpu_last_pm і s_cpu пише лише той, хто закрив вікно */
+        /* ділення — поза секцією; cpu_last_pm і s_cpu пише лише той, хто закрив вікно
+         * (Perf_StatAdd сама бере секцію) */
         uint64_t b = (busy > window) ? window : busy;
 
         s_cpu_last_pm = (uint32_t)((b * 1000U) / window);
-        App_CriticalEnter();
         Perf_StatAdd(&s_cpu, s_cpu_last_pm);
-        App_CriticalExit();
     }
 }
 
@@ -198,6 +202,8 @@ bool Sched_RunTask(int idx)
          * проходів — на сітці в межах півперіоду (тік ОС і DWT не синхронні). */
         if (ahead <= (int32_t)(t->period_cyc / 2U))
         {
+            /* запис таблиці читає STATS (cmd) — оновлення одною короткою секцією */
+            App_CriticalEnter();
             note_jitter(t, now);
             if (ahead > 0)
             {
@@ -207,6 +213,7 @@ bool Sched_RunTask(int idx)
             {
                 t->t_next += ((now - t->t_next) / t->period_cyc + 1U) * t->period_cyc;
             }
+            App_CriticalExit();
         }
     }
 
@@ -222,10 +229,15 @@ bool Sched_RunTask(int idx)
     }
     dur = Perf_Now() - t0;
 
+    App_CriticalEnter();
     t->polls++;
     if (did || (t->period_cyc != 0U))
     {
         Perf_StatAdd(&t->exec, dur);
+    }
+    App_CriticalExit();
+    if (did || (t->period_cyc != 0U))
+    {
         add_busy(dur);
     }
     close_cpu_window();

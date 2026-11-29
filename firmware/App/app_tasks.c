@@ -16,6 +16,7 @@
 
 #include "app.h"
 #include "app_config.h"
+#include "app_os.h"
 #include "bench.h"
 #include "cmd.h"
 #include "event_queue.h"
@@ -80,12 +81,21 @@ static bool task_buttons(void)
     return SmartLock_ButtonsPoll(Platform_Millis(), b1) || b1;
 }
 
+/* ЛР4 (K03, C3): true лише під час AppTasks_SecurityEdgePass() — прохід за фронтом EXTI між кроками
+ * сітки 20 мс. Прапорець ставить і знімає та сама задача security, спільного доступу немає. */
+static bool s_security_edge_only;
+
 static bool task_security(void)
 {
-    bool pir = take(LAT_PIR);
-    bool mpu = take(LAT_MPU);
+    bool     pir = take(LAT_PIR);
+    bool     mpu = take(LAT_MPU);
+    uint32_t now = Platform_Millis();
 
-    return SmartLock_SecurityPoll(Platform_Millis(), pir, mpu) || pir || mpu;
+    if (s_security_edge_only)
+    {
+        return SmartLock_SecurityEdgePoll(now, pir, mpu) || pir || mpu;
+    }
+    return SmartLock_SecurityPoll(now, pir, mpu) || pir || mpu;
 }
 
 static bool task_env(void)
@@ -266,6 +276,16 @@ enum
 bool AppTasks_FsmPass(void)      { return Sched_RunTask(IDX_FSM); }
 bool AppTasks_ButtonsPass(void)  { return Sched_RunTask(IDX_BUTTONS); }
 bool AppTasks_SecurityPass(void) { return Sched_RunTask(IDX_SECURITY); }
+
+bool AppTasks_SecurityEdgePass(void)
+{
+    bool did;
+
+    s_security_edge_only = true;
+    did = Sched_RunTask(IDX_SECURITY);
+    s_security_edge_only = false;
+    return did;
+}
 bool AppTasks_EnvPass(void)
 {
     uint32_t now_ms;
@@ -340,10 +360,13 @@ void AppTasks_Init(void)
 
 void AppTasks_ResetLatency(void)
 {
-    /* STAT name=<...>_lat — затримки M-03 (metrics-spec §3.2) */
+    /* STAT name=<...>_lat — затримки M-03 (metrics-spec §3.2). Пишуть buttons / security (пр. 6, 5),
+     * скидає cmd (STATS RESET, пр. 3): секція, щоб не обнулити посеред Perf_LatencyTake */
+    App_CriticalEnter();
     Perf_LatencyInit(&s_lat[LAT_B1],  "btn_b1_lat", PLATFORM_EV_LOCK_B1);
     Perf_LatencyInit(&s_lat[LAT_PIR], "pir_lat",    PLATFORM_EV_PIR);
     Perf_LatencyInit(&s_lat[LAT_MPU], "mpu_lat",    PLATFORM_EV_MPU_INT);
+    App_CriticalExit();
 }
 
 int AppTasks_LatencyCount(void)

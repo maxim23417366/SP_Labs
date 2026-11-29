@@ -41,6 +41,27 @@ bool AppTasks_StoragePass(void);
 bool AppTasks_CmdPass(void);
 bool AppTasks_LoggerPass(void);
 
+/* Security за фронтом EXTI між кроками сітки 20 мс (ЛР4, C3): забирає фронти PIR / MPU_INT і
+ * ставить MOTION, але НЕ читає MPU-6050 і не рахує антидребезг геркона — вони лишаються на
+ * сітці AppTasks_SecurityPass(). Статистика та сама (STAT name=security, джитер не рахується). */
+bool AppTasks_SecurityEdgePass(void);
+
+/* ---- рішення про пробудження задач ОС ----------------------------------------------------
+ * Тут, а не в Core/Src/app_rtos.c, щоб їх перевіряли хостові тести; app_rtos.c лише виконує. */
+
+/* Через скільки мс задача fsm мусить прокинутись без сповіщення: залишок EXIT_DELAY, найближчий
+ * дедлайн sl_camera_link, інакше TBD_FSM_POLL_MS. Не менше 1. */
+uint32_t AppTasks_FsmWaitMs(uint32_t now_ms);
+
+/* Залишок відліку EXIT_DELAY, мс (0 — відліку немає): для таймера FSM в app_rtos.c */
+uint32_t AppTasks_ExitDelayRemainingMs(uint32_t now_ms);
+
+/* Найближчий дедлайн кнопок (антидребезг, тайм-аут коду), мс; 0 — дедлайнів немає */
+uint32_t AppTasks_ButtonsNextDueMs(uint32_t now_ms);
+
+/* У журналі є записи, які storage ще не забрала */
+bool AppTasks_StoragePending(void);
+
 /* Період без «боргу» для задач ОС: next — момент наступного запуску в одиницях
  * лічильника, який передає викликач (мс або тіки ОС). */
 typedef struct

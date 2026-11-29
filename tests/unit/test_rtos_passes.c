@@ -239,6 +239,199 @@ static void test_logger_pass_alone_keeps_time64(void)
   TEST_ASSERT_EQUAL_UINT64(expect, Perf_TimeUs64());
 }
 
+/* ---- C6: арифметика періоду задач ОС (AppPeriod_*), обгортання тіків і зсув ±1 --------- */
+
+static void test_period_wait_and_due_across_tick_wraparound(void)
+{
+  app_period_t p;
+
+  AppPeriod_Init(&p, 0xFFFFFFF0U, 20U);          /* next = 0x00000004 — через обгортання */
+  TEST_ASSERT_EQUAL_UINT32(0x00000004U, p.next);
+  TEST_ASSERT_EQUAL_UINT32(20U, AppPeriod_Wait(&p, 0xFFFFFFF0U, 0U));
+  TEST_ASSERT_EQUAL_UINT32(5U, AppPeriod_Wait(&p, 0xFFFFFFFFU, 0U));
+  TEST_ASSERT_FALSE(AppPeriod_Due(&p, 0xFFFFFFFFU, 0U));
+  TEST_ASSERT_FALSE(AppPeriod_Due(&p, 0x00000003U, 0U));
+  TEST_ASSERT_TRUE(AppPeriod_Due(&p, 0x00000004U, 0U));
+  TEST_ASSERT_EQUAL_UINT32(0x00000018U, p.next);   /* рівно +період, без накопичення затримки */
+  TEST_ASSERT_EQUAL_UINT32(0U, AppPeriod_Wait(&p, 0x00000018U, 0U));
+}
+
+static void test_period_overrun_has_no_debt_and_wait_floor_is_one_tick(void)
+{
+  app_period_t p;
+
+  AppPeriod_Init(&p, 1000U, 20U);                  /* next = 1020 */
+  TEST_ASSERT_TRUE(AppPeriod_Due(&p, 1100U, 0U));  /* пропущено п'ять періодів */
+  TEST_ASSERT_EQUAL_UINT32(1120U, p.next);         /* від now, а не серія запусків підряд */
+  TEST_ASSERT_FALSE(AppPeriod_Due(&p, 1101U, 0U));
+
+  /* D8: прохід, що сам зайняв ≥ період, — далі очікування не менше 1 тіка (floor) */
+  TEST_ASSERT_EQUAL_UINT32(0U, AppPeriod_Wait(&p, 1120U, 0U));
+  TEST_ASSERT_EQUAL_UINT32(1U, AppPeriod_Wait(&p, 1120U, 1U));
+  TEST_ASSERT_EQUAL_UINT32(1U, AppPeriod_Wait(&p, 1500U, 1U));
+  TEST_ASSERT_EQUAL_UINT32(19U, AppPeriod_Wait(&p, 1101U, 1U));   /* не прострочено — floor не діє */
+
+  /* така сама поведінка біля обгортання */
+  AppPeriod_Init(&p, 0xFFFFFFF0U, 20U);
+  TEST_ASSERT_TRUE(AppPeriod_Due(&p, 0x00000040U, 0U));
+  TEST_ASSERT_EQUAL_UINT32(0x00000054U, p.next);
+}
+
+static void test_period_tolerates_one_unit_skew_between_clocks(void)
+{
+  app_period_t p;
+
+  AppPeriod_Init(&p, 0U, 2000U);
+  TEST_ASSERT_FALSE(AppPeriod_Due(&p, 1999U, 0U));   /* без допуску: на 1 раніше — ще ні */
+  TEST_ASSERT_TRUE(AppPeriod_Due(&p, 1999U, 1U));    /* допуск ±1 */
+  TEST_ASSERT_EQUAL_UINT32(4000U, p.next);           /* вузол сітки не з'їхав на 1 */
+  TEST_ASSERT_TRUE(AppPeriod_Due(&p, 4001U, 1U));    /* і на 1 пізніше */
+  TEST_ASSERT_EQUAL_UINT32(6000U, p.next);
+
+  AppPeriod_Init(&p, 0xFFFFFFFFU, 20U);              /* next = 19 */
+  TEST_ASSERT_FALSE(AppPeriod_Due(&p, 17U, 1U));
+  TEST_ASSERT_TRUE(AppPeriod_Due(&p, 18U, 1U));
+}
+
+/* ---- C6: AppTasks_FsmWaitMs — коли fsm мусить прокинутись без сповіщення ---------------- */
+
+static void fsm_to_exit_delay_at(uint32_t t_ms)
+{
+  fake_platform.now_ms = t_ms;
+  TEST_ASSERT_TRUE(SmartLock_PostEvent(SL_EV_LOCK_REQUEST, SL_LOCK_REQ_T_NOW));
+  (void)AppTasks_FsmPass();
+  TEST_ASSERT_EQUAL(SL_STATE_EXIT_DELAY, SmartLock_FsmState());
+}
+
+static void test_fsm_wait_is_long_cap_when_nothing_is_pending(void)
+{
+  TEST_ASSERT_EQUAL_UINT32(TBD_FSM_POLL_MS, AppTasks_FsmWaitMs(0U));
+  TEST_ASSERT_TRUE(TBD_FSM_POLL_MS >= 500U);       /* страхувальний запас, а не опитування кожні 100 мс */
+}
+
+static void test_fsm_wait_follows_exit_delay_remainder(void)
+{
+  fsm_to_exit_delay_at(1000U);
+  TEST_ASSERT_EQUAL_UINT32(TBD_FSM_POLL_MS, AppTasks_FsmWaitMs(1000U));        /* ще далеко: запас */
+  TEST_ASSERT_EQUAL_UINT32(300U, AppTasks_FsmWaitMs(1000U + SL_EXIT_DELAY_MS - 300U));
+  TEST_ASSERT_EQUAL_UINT32(1U, AppTasks_FsmWaitMs(1000U + SL_EXIT_DELAY_MS - 1U));
+  /* сплив, а прохід ще не зафіксував: не спати довго */
+  TEST_ASSERT_EQUAL_UINT32(1U, AppTasks_FsmWaitMs(1000U + SL_EXIT_DELAY_MS));
+  fake_platform.now_ms = 1000U + SL_EXIT_DELAY_MS;
+  (void)AppTasks_FsmPass();                          /* delay_done, двері невідомі — чекаємо DOOR_CLOSED */
+  TEST_ASSERT_TRUE(SmartLock_FsmWaitingDoor());
+  TEST_ASSERT_EQUAL_UINT32(TBD_FSM_POLL_MS, AppTasks_FsmWaitMs(1000U + SL_EXIT_DELAY_MS));
+  TEST_ASSERT_EQUAL_UINT32(0U, AppTasks_ExitDelayRemainingMs(1000U + SL_EXIT_DELAY_MS));
+}
+
+static void test_fsm_wait_exit_delay_across_millis_wraparound(void)
+{
+  fsm_to_exit_delay_at(0xFFFFFFF0U);                 /* відлік стартує за 16 мс до обгортання Platform_Millis() */
+  TEST_ASSERT_EQUAL_UINT32(SL_EXIT_DELAY_MS, AppTasks_ExitDelayRemainingMs(0xFFFFFFF0U));
+  TEST_ASSERT_EQUAL_UINT32(10U, AppTasks_FsmWaitMs(0xFFFFFFF0U + SL_EXIT_DELAY_MS - 10U));
+  TEST_ASSERT_EQUAL_UINT32(10U, AppTasks_ExitDelayRemainingMs(0xFFFFFFF0U + SL_EXIT_DELAY_MS - 10U));
+  TEST_ASSERT_EQUAL_UINT32(1U, AppTasks_FsmWaitMs(0xFFFFFFF0U + SL_EXIT_DELAY_MS));
+}
+
+static void test_fsm_wait_follows_camera_link_deadlines(void)
+{
+  uint32_t id = SmartLock_LogEvent(SL_LOG_MOTION, 0U);
+
+  SmartLock_CameraStubSetAccept(true);
+  fake_platform.now_ms = 5000U;
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 5000U));
+  TEST_ASSERT_EQUAL_UINT32(TBD_FSM_POLL_MS, AppTasks_FsmWaitMs(5000U));
+  TEST_ASSERT_EQUAL_UINT32(400U, AppTasks_FsmWaitMs(5000U + TBD_CAM_RESULT_TIMEOUT_MS - 400U));
+  TEST_ASSERT_EQUAL_UINT32(1U, AppTasks_FsmWaitMs(5000U + TBD_CAM_RESULT_TIMEOUT_MS));   /* вже просрочено */
+  TEST_ASSERT_EQUAL_UINT32(1U, AppTasks_FsmWaitMs(5000U + TBD_CAM_RESULT_TIMEOUT_MS + 777U));
+  SmartLock_CameraStubReset();
+}
+
+static void test_fsm_wait_retries_photo_record_when_journal_is_full(void)
+{
+  uint32_t id = SmartLock_LogEvent(SL_LOG_MOTION, 0U);
+
+  SmartLock_CameraStubSetAccept(true);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));
+  while (SmartLock_LogEvent(SL_LOG_PHOTO, 0U) != SL_LOG_ID_NONE)   /* забити FIFO журналу до кінця */
+  {
+  }
+  SmartLock_OnCameraResult(id, 7U, SL_CAM_OK);          /* результат є, а записати PHOTO нікуди */
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkPending() > 0U);
+  TEST_ASSERT_EQUAL_UINT32(TBD_CAMLINK_RETRY_MS, AppTasks_FsmWaitMs(0U));
+  SmartLock_CameraStubReset();
+}
+
+static void test_storage_and_buttons_wrappers_report_app_state(void)
+{
+  TEST_ASSERT_FALSE(AppTasks_StoragePending());
+  (void)SmartLock_LogEvent(SL_LOG_MOTION, 0U);
+  TEST_ASSERT_TRUE(AppTasks_StoragePending());
+  TEST_ASSERT_EQUAL_UINT32(SmartLock_ButtonsNextDueMs(0U), AppTasks_ButtonsNextDueMs(0U));
+}
+
+/* ---- C3: security за фронтом EXTI не читає MPU і не рахує геркон ------------------------- */
+
+static void test_exti_wake_does_not_read_mpu_or_debounce_door(void)
+{
+  size_t     n0;
+  uint32_t   jit0;
+  sl_event_t ev;
+
+  TEST_ASSERT_EQUAL(DEV_OK, fake_sensors_mpu_attach());
+  fake_platform.inputs &= ~PLATFORM_IN_DOOR;
+  fake_platform.now_ms = 20U;
+  TEST_ASSERT_TRUE(AppTasks_SecurityPass());              /* крок сітки: читає MPU */
+  TEST_ASSERT_TRUE(fake_i2c_log_count() > 0U);
+
+  /* Шум на лінії MPU_INT / PIR між кроками сітки: кожен фронт будить задачу раніше. Кроки сітки
+   * 20 мс — по одному читанню MPU і одному вузлу джитера, ранні проходи — жодного */
+  n0   = fake_i2c_log_count();
+  jit0 = Sched_Task(2)->jit_n;
+  for (uint32_t k = 2U; k <= 11U; k++)
+  {
+    for (uint32_t d = 1U; d <= 9U; d += 2U)
+    {
+      fake_platform.now_ms = (20U * (k - 1U)) + d;
+      fake_platform_raise_event(PLATFORM_EV_MPU_INT, fake_platform.now_ms * 1000U);
+      (void)AppTasks_SecurityEdgePass();
+    }
+    TEST_ASSERT_EQUAL_size_t(n0 + (k - 2U), fake_i2c_log_count());   /* ще k − 2 кроків сітки пройшло */
+    fake_platform.now_ms = 20U * k;
+    (void)AppTasks_SecurityPass();
+  }
+  TEST_ASSERT_EQUAL_size_t(n0 + 10U, fake_i2c_log_count());          /* рівно по одному читанню на крок сітки */
+  TEST_ASSERT_EQUAL_UINT32(jit0 + 10U, Sched_Task(2)->jit_n);        /* і по одному вузлу джитера */
+  /* єдина подія — початковий стан геркона, підтверджений на сітці через 100 мс; ні TAMPER, ні MOTION */
+  TEST_ASSERT_TRUE(SmartLock_TakeEvent(&ev));
+  TEST_ASSERT_EQUAL(SL_EV_DOOR_CLOSED, ev.type);
+  TEST_ASSERT_FALSE(SmartLock_TakeEvent(&ev));
+  TEST_ASSERT_TRUE(Sched_Task(2)->exec.count > 11U);                 /* ранні проходи — у статистиці проходів */
+}
+
+static void test_exti_wake_turns_pir_edge_into_motion_without_i2c(void)
+{
+  size_t n0;
+
+  TEST_ASSERT_EQUAL(DEV_OK, fake_sensors_mpu_attach());
+  fake_platform.inputs &= ~PLATFORM_IN_DOOR;
+  fake_platform.now_ms = 20U;
+  (void)AppTasks_SecurityPass();                          /* база PIR */
+  n0 = fake_i2c_log_count();
+
+  fake_platform.now_ms = 25U;
+  fake_platform.inputs |= PLATFORM_IN_PIR;
+  fake_platform_raise_event(PLATFORM_EV_PIR, 25000U);
+  TEST_ASSERT_TRUE(AppTasks_SecurityEdgePass());
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_EventsPending());  /* MOTION одразу, не чекаючи кроку сітки */
+  TEST_ASSERT_EQUAL_size_t(n0, fake_i2c_log_count());
+
+  fake_platform.now_ms = 40U;                             /* наступний крок сітки: MPU знову читається */
+  (void)AppTasks_SecurityPass();
+  TEST_ASSERT_TRUE(fake_i2c_log_count() > n0);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_EventsPending());  /* фронт + рівень — одна подія */
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -248,5 +441,16 @@ int main(void)
   RUN_TEST(test_mpu_fault_and_recover_reported_from_env_wakes);
   RUN_TEST(test_time64_is_kept_by_every_task_pass_while_idle);
   RUN_TEST(test_logger_pass_alone_keeps_time64);
+  RUN_TEST(test_period_wait_and_due_across_tick_wraparound);
+  RUN_TEST(test_period_overrun_has_no_debt_and_wait_floor_is_one_tick);
+  RUN_TEST(test_period_tolerates_one_unit_skew_between_clocks);
+  RUN_TEST(test_fsm_wait_is_long_cap_when_nothing_is_pending);
+  RUN_TEST(test_fsm_wait_follows_exit_delay_remainder);
+  RUN_TEST(test_fsm_wait_exit_delay_across_millis_wraparound);
+  RUN_TEST(test_fsm_wait_follows_camera_link_deadlines);
+  RUN_TEST(test_fsm_wait_retries_photo_record_when_journal_is_full);
+  RUN_TEST(test_storage_and_buttons_wrappers_report_app_state);
+  RUN_TEST(test_exti_wake_does_not_read_mpu_or_debounce_door);
+  RUN_TEST(test_exti_wake_turns_pir_edge_into_motion_without_i2c);
   return UNITY_END();
 }

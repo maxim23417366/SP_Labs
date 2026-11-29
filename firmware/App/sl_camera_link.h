@@ -119,6 +119,15 @@ bool SmartLock_CameraLinkStart(uint32_t event_id, uint32_t now_ms);
  * true — щось змінилось. */
 bool SmartLock_CameraLinkPoll(uint32_t now_ms);
 
+/* Повтор запису PHOTO / PHOTO_ERR, коли FIFO журналу була повна, мс */
+#ifndef TBD_CAMLINK_RETRY_MS
+#define TBD_CAMLINK_RETRY_MS       10U
+#endif
+
+/* ЛР4 (K03): через скільки мс задача fsm мусить прокинутись заради цього модуля (найближчий
+ * тайм-аут результату або повтор запису в журнал); 0 — слотів немає, будити не треба. Не менше 1. */
+uint32_t SmartLock_CameraLinkNextDueMs(uint32_t now_ms);
+
 /* ---- діагностика і тести ----------------------------------------------------- */
 unsigned                   SmartLock_CameraLinkPending(void);   /* запитів без запису в журнал */
 const sl_camlink_stats_t  *SmartLock_CameraLinkStats(void);

@@ -29,10 +29,7 @@
 #include "app_rtos_cfg.h"
 #include "app_tasks.h"
 #include "platform.h"
-#include "platform_os.h"
-#include "sl_buttons.h"
-#include "sl_fsm.h"
-#include "sl_journal.h"
+#include "platform_os.h"   /* лише platform_os_ticks(): мс → тіки з округленням угору (єдиний вхід) */
 
 #include "FreeRTOS.h"
 #include "task.h"
@@ -203,7 +200,7 @@ static TickType_t s_exit_target;   /* тік ОС, на який поставл�
 
 static void exit_delay_sync(void)
 {
-  uint32_t rem = SmartLock_FsmExitDelayRemainingMs(Platform_Millis());
+  uint32_t rem = AppTasks_ExitDelayRemainingMs(Platform_Millis());
 
   if (rem != 0U)
   {
@@ -227,8 +224,9 @@ static void exit_delay_sync(void)
 
 /* ---- Задачі ------------------------------------------------------------------------ */
 
-/* fsm: подія в черзі (App_OsWake з SmartLock_PostEvent), таймер EXIT_DELAY або
- * страхувальний тайм-аут (тайм-аути фото в sl_camera_link) */
+/* fsm: подія в черзі (App_OsWake з SmartLock_PostEvent), таймер EXIT_DELAY або тайм-аут, який
+ * обчислює App (AppTasks_FsmWaitMs): залишок EXIT_DELAY, дедлайни camera link, інакше довгий
+ * страхувальний запас. Рішення тут не приймаються — лише виконуються. */
 static void fsm_task(void *arg)
 {
   (void)arg;
@@ -236,7 +234,7 @@ static void fsm_task(void *arg)
   {
     (void)AppTasks_FsmPass();
     exit_delay_sync();
-    (void)ulTaskNotifyTake(pdTRUE, ms_ticks(TBD_FSM_POLL_MS));
+    (void)ulTaskNotifyTake(pdTRUE, ms_ticks(AppTasks_FsmWaitMs(Platform_Millis())));
   }
 }
 
@@ -263,7 +261,7 @@ static TickType_t s_keydeb_target;   /* тік ОС, на який постав�
  * мілісекунду (розбіжність тіків HAL і ОС) наступний прохід відрахує новим залишком. */
 static void keydeb_sync(void)
 {
-  uint32_t due = SmartLock_ButtonsNextDueMs(Platform_Millis());
+  uint32_t due = AppTasks_ButtonsNextDueMs(Platform_Millis());
 
   if (due != 0U)
   {
@@ -301,32 +299,34 @@ static void buttons_task(void *arg)
   }
 }
 
-/* security: період 20 мс від абсолютного часу (без накопичення затримки), раніше —
- * на біти EXTI (PIR, MPU_INT) */
+/* security: повний прохід (геркон, MPU) — на сітці 20 мс від абсолютного часу, без «боргу»; раніше,
+ * на біти EXTI (PIR, MPU_INT), — лише прохід по фронтах (AppTasks_SecurityEdgePass: без I2C і
+ * без антидребезгу). Арифметику періоду дає App (AppPeriod_*, перевірена хостовими тестами,
+ * зокрема обгортання тіків). Після затяжного проходу (він сам зайняв ≥ період) очікування —
+ * щонайменше 1 тік, щоб задачі нижчих пріоритетів не голодували. */
 static void security_task(void *arg)
 {
-  uint32_t   bits;
-  TickType_t period = us_ticks(TBD_PERIOD_SECURITY_US);
-  TickType_t next   = xTaskGetTickCount() + period;
+  uint32_t     bits;
+  uint32_t     floor_ticks = 0U;
+  app_period_t period;
 
   (void)arg;
+  AppPeriod_Init(&period, xTaskGetTickCount(), us_ticks(TBD_PERIOD_SECURITY_US));
   for (;;)
   {
-    TickType_t now  = xTaskGetTickCount();
-    int32_t    left = (int32_t)(next - now);
+    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits,
+                          AppPeriod_Wait(&period, xTaskGetTickCount(), floor_ticks));
 
-    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits, (left > 0) ? (TickType_t)left : 0U);
-
-    now = xTaskGetTickCount();
-    if ((int32_t)(now - next) >= 0)
+    if (AppPeriod_Due(&period, xTaskGetTickCount(), 0U))
     {
-      next += period;
-      if ((int32_t)(now - next) >= 0)
-      {
-        next = now + period;   /* пропустили кілька періодів — без «боргу» (як sched.c) */
-      }
+      (void)AppTasks_SecurityPass();
+      floor_ticks = 1U;
     }
-    (void)AppTasks_SecurityPass();
+    else
+    {
+      (void)AppTasks_SecurityEdgePass();
+      floor_ticks = 0U;
+    }
   }
 }
 
@@ -354,7 +354,7 @@ static void storage_task(void *arg)
   for (;;)
   {
     (void)AppTasks_StoragePass();
-    if (SmartLock_JournalPending() == 0U)
+    if (!AppTasks_StoragePending())
     {
       (void)ulTaskNotifyTake(pdTRUE, ms_ticks(TBD_STORAGE_POLL_MS));
     }
@@ -422,10 +422,12 @@ void AppRtos_Start(void)
   s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
   configASSERT(s_log_mutex != NULL);
 
-  s_tmr_exit = xTimerCreateStatic("tmrExit", ms_ticks(SL_EXIT_DELAY_MS), pdFALSE, NULL,
+  /* Початковий період таймерів лише для створення (має бути ≠ 0): перед кожним запуском
+   * його задає xTimerChangePeriod() за залишком, який знає App */
+  s_tmr_exit = xTimerCreateStatic("tmrExit", ms_ticks(TBD_FSM_POLL_MS), pdFALSE, NULL,
                                   exit_delay_cb, &s_tmr_exit_buf);
   configASSERT(s_tmr_exit != NULL);
-  s_tmr_keydeb = xTimerCreateStatic("tmrKeyDeb", ms_ticks(TBD_BTN_DEBOUNCE_MS), pdFALSE, NULL,
+  s_tmr_keydeb = xTimerCreateStatic("tmrKeyDeb", ms_ticks(TBD_FSM_POLL_MS), pdFALSE, NULL,
                                     keydeb_cb, &s_tmr_keydeb_buf);
   configASSERT(s_tmr_keydeb != NULL);
 

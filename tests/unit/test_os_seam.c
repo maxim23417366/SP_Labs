@@ -25,6 +25,7 @@
 #include "sl_camera_link.h"
 #include "sl_journal.h"
 #include "smartlock_hooks.h"
+#include "stats.h"
 
 static unsigned mock_appends;
 
@@ -241,6 +242,58 @@ static void test_sched_run_task_sections_are_balanced(void)
   assert_sections_balanced();
 }
 
+/* ---- C4: STATS копіює лічильники під секціями, скидання — теж ------------------------------ */
+
+static char stats_out[16384];
+
+static void print_stats(void)
+{
+  FILE *tmp = tmpfile();
+  int   saved;
+  size_t n;
+
+  fflush(stdout);
+  saved = dup(1);
+  dup2(fileno(tmp), 1);
+  Stats_Print(false);
+  fflush(stdout);
+  dup2(saved, 1);
+  close(saved);
+  rewind(tmp);
+  n = fread(stats_out, 1U, sizeof(stats_out) - 1U, tmp);
+  stats_out[n] = '\0';
+  fclose(tmp);
+}
+
+static void test_stats_print_copies_every_counter_under_a_section(void)
+{
+  AppTasks_Init();
+  fake_app_os_reset();
+  print_stats();
+  TEST_ASSERT_NOT_NULL(strstr(stats_out, "STATS_BEGIN "));
+  TEST_ASSERT_NOT_NULL(strstr(stats_out, "STATS_END"));
+  /* цикл, CPU, кожна задача, кожна затримка, камера (2), очікування черги — по секції на копію */
+  TEST_ASSERT_TRUE(fake_app_os.enters >= (unsigned)(2 + Sched_Count() + AppTasks_LatencyCount() + 3));
+  assert_sections_balanced();
+}
+
+static void test_stats_reset_and_stat_add_are_sectioned_per_entry(void)
+{
+  perf_stat_t st = PERF_STAT_INIT("x");
+
+  AppTasks_Init();
+  fake_app_os_reset();
+  Stats_Reset();
+  /* кожен запис таблиці скидається окремою секцією, а не однією на всю таблицю */
+  TEST_ASSERT_TRUE(fake_app_os.enters >= (unsigned)Sched_Count());
+  assert_sections_balanced();
+
+  fake_app_os_reset();
+  Perf_StatAdd(&st, 7U);                     /* оновлення count / min / max / sum — одна секція */
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.enters);
+  assert_sections_balanced();
+}
+
 static void test_strong_loop_name_reaches_banner(void)
 {
   char  buf[160];
@@ -276,6 +329,8 @@ int main(void)
   RUN_TEST(test_perf_time_and_stamp_are_sectioned);
   RUN_TEST(test_camera_result_updates_slot_in_one_section);
   RUN_TEST(test_sched_run_task_sections_are_balanced);
+  RUN_TEST(test_stats_print_copies_every_counter_under_a_section);
+  RUN_TEST(test_stats_reset_and_stat_add_are_sectioned_per_entry);
   RUN_TEST(test_strong_loop_name_reaches_banner);
   return UNITY_END();
 }

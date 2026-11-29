@@ -321,3 +321,15 @@ bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
     did |= mpu_poll(now_ms);
     return did;
 }
+
+/* ЛР4 (K03, C3): ранній прохід за фронтом EXTI (PIR / MPU_INT) між кроками сітки. Тільки PIR →
+ * MOTION (та сама перевірка інтервалу, що й на сітці). MPU не читається: метрика TAMPER — |Δ|
+ * двох сусідніх вибірок, тому позапланова вибірка через 1–2 мс замість 20 мс змінила б
+ * чутливість, а шум на лінії PIR (кГц) зайняв би I2C на пр. 5 (1,6 мс на фронт). Геркон теж
+ * чекає сітки: антидребезг лічить час, а не виклики. Фронт mpu_edge забирає задача (мітка
+ * mpu_int → mpu_handled), удар читається на найближчій вибірці ≤ 20 мс. */
+bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
+{
+    (void)mpu_edge;
+    return pir_poll(now_ms, Platform_ReadInputs(), pir_edge);
+}

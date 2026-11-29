@@ -216,6 +216,37 @@ bool SmartLock_CameraLinkPoll(uint32_t now_ms)
     return changed;
 }
 
+uint32_t SmartLock_CameraLinkNextDueMs(uint32_t now_ms)
+{
+    uint32_t best = 0U;
+
+    for (unsigned i = 0U; i < TBD_CAMLINK_PENDING_MAX; i++)
+    {
+        const camlink_slot_t *s = &s_slot[i];
+        uint32_t d;
+
+        if (!s->used)
+        {
+            continue;
+        }
+        if (s->resolved)
+        {
+            d = TBD_CAMLINK_RETRY_MS;   /* результат є, журнал був повний */
+        }
+        else
+        {
+            uint32_t el = (uint32_t)(now_ms - s->t_req_ms);
+
+            d = (el < TBD_CAM_RESULT_TIMEOUT_MS) ? (TBD_CAM_RESULT_TIMEOUT_MS - el) : 1U;
+        }
+        if ((best == 0U) || (d < best))
+        {
+            best = d;
+        }
+    }
+    return best;
+}
+
 unsigned SmartLock_CameraLinkPending(void)
 {
     unsigned n = 0U;

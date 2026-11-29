@@ -72,9 +72,8 @@
 #ifndef TBD_LOGGER_PERIOD_MS
 #define TBD_LOGGER_PERIOD_MS     10U    /* logger: найдовше очікування без Evt_Log (§2) */
 #endif
-#ifndef TBD_FSM_POLL_MS
-#define TBD_FSM_POLL_MS          100U   /* fsm: тайм-аути фото (sl_camera_link) без подій */
-#endif
+/* TBD_FSM_POLL_MS (fsm: страхувальний запас, коли немає ні подій, ні дедлайнів) — у
+ * App/app_config.h: дедлайни fsm обчислює App (AppTasks_FsmWaitMs), а не цей файл. */
 #ifndef TBD_STORAGE_POLL_MS
 #define TBD_STORAGE_POLL_MS      100U   /* storage: страховка, якщо сповіщення не прийшло */
 #endif

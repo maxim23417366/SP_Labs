@@ -90,8 +90,11 @@ void Perf_StatReset(perf_stat_t *s)
     s->sum   = 0U;
 }
 
+/* ЛР4: секція — щоб читач STATS (cmd, пр. 3), який копіює структуру теж під секцією (stats.c), ніколи
+ * не бачив половину оновлення (count / min / max / sum узгоджені лише разом) */
 void Perf_StatAdd(perf_stat_t *s, uint32_t value)
 {
+    App_CriticalEnter();
     if ((s->count == 0U) || (value < s->min))
     {
         s->min = value;
@@ -102,6 +105,7 @@ void Perf_StatAdd(perf_stat_t *s, uint32_t value)
     }
     s->sum += value;
     s->count++;
+    App_CriticalExit();
 }
 
 uint32_t Perf_StatAvg(const perf_stat_t *s)

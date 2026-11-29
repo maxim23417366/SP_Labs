@@ -51,7 +51,7 @@ DRV_BINS  := $(DRIVERS:%=$(BUILD)/test_%)
 # (I10): sl_diag — рядки DIAG у STATS; test_firmware — набір App/*.c прошивки (див. нижче)
 APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak app_os_weak event_queue stats cmd evt cam_test frame_export \
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
-             sl_camera_frames sl_diag
+             sl_camera_frames sl_diag app_wait
 APP_TESTS := stand_test app sched rtos_passes fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
              sl_camera_frames sl_integration frame_export camera firmware app_os os_seam
 APP_DBLS  := fake_platform fake_sensors fake_camera
@@ -62,7 +62,7 @@ COV_MIN_APP ?= 90
 
 # Слабкі точки підключення (smartlock_hooks_weak.c): окремий бінарник БЕЗ модулів
 # sl_* — інакше лінкер бере сильні реалізації і слабкі ніде не виконуються
-HOOKS_WEAK_SRCS := $(filter-out sl_%,$(APP_SRCS))
+HOOKS_WEAK_SRCS := $(filter-out sl_% app_wait,$(APP_SRCS))
 HOOKS_WEAK_OBJS := $(HOOKS_WEAK_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
 HOOKS_WEAK_BIN  := $(BUILD)/test_hooks_weak
 
