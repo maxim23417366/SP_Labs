@@ -19,7 +19,9 @@
 
 /* ---- періоди runtime-задач, мкс (0 = перевірка в кожному проході) ----------- */
 #define PERIOD_FSM_US              0U        /* FR-03: 15 с рахує сам FSM за часом */
-#define TBD_PERIOD_BUTTONS_US      10000U    /* опитування 4 кнопок / B1 */
+#define PERIOD_BUTTONS_US          0U        /* ЛР4 (K06): buttons подієва: фронти EXTI + таймер антидребезгу */
+#define TBD_PERIOD_BUTTONS_US      10000U    /* ЛР3: період опитування 4 кнопок / B1; з K06 у таблиці задач не
+                                              * використовується (лишився як крок опитування в тестах ЛР3) */
 #define TBD_PERIOD_SECURITY_US     20000U    /* MPU-6050, геркон */
 #define TBD_PERIOD_ENV_US          2000000U  /* DHT11 + BMP180; DHT11 не частіше 1 раз/с (datasheet) */
 #define PERIOD_STORAGE_US          0U        /* подієва: черга записів журналу */

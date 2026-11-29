@@ -1,12 +1,22 @@
 /**
   ******************************************************************************
   * @file    sl_buttons.c
-  * @brief   ЛР3 (K03/K04): USER B1 і код з 4 кнопок (див. sl_buttons.h).
+  * @brief   ЛР3 (K03/K04), ЛР4 (K06): USER B1 і код з 4 кнопок (див. sl_buttons.h).
   *
-  *          Сильна SmartLock_ButtonsPoll() не блокує: за один виклик читає входи
-  *          (Platform_ReadInputs), проганяє антидребезг п'яти кнопок, за
-  *          потреби скидає прострочене введення і ставить події в чергу. Час —
-  *          лише з параметра now_ms (різниці uint32 стійкі до переповнення).
+  *          Сильна SmartLock_ButtonsPoll() не блокує: за один виклик забирає фронти
+  *          кнопок коду з кільця платформи, проганяє антидребезг п'яти кнопок за
+  *          часом, за потреби скидає прострочене введення і ставить події в
+  *          чергу. Час — з параметра now_ms (різниці uint32 стійкі до
+  *          переповнення) і з тактів DWT у мітках фронтів.
+  *
+  *          Антидребезг (issue #54): ISR рівень піна не читає, лише фіксує момент
+  *          кожного фронту. Тут фронти складаються в серії: серія триває, поки
+  *          проміжок між сусідніми фронтами менший за TBD_BTN_DEBOUNCE_MS. Коли
+  *          після останнього фронту минуло TBD_BTN_DEBOUNCE_MS, рівень читається
+  *          ОДИН раз: якщо він відрізняється від прийнятого стану — це натискання
+  *          (мітка = перший фронт серії) або відпускання; якщо ні — завада. Дребезг
+  *          і запізніла ISR після вікна маски лише відсувають читання, але не
+  *          змінюють результат.
   ******************************************************************************
   */
 #include "sl_buttons.h"
@@ -41,11 +51,27 @@ static const uint32_t s_mask[BTN_COUNT] =
 
 typedef struct
 {
-    bool     stable;     /* прийнятий (антидребезгом) стан: true = натиснуто */
-    bool     cand;       /* останній побачений сирий стан */
-    uint32_t since_ms;   /* коли cand побачили вперше (або фронт b1_edge) */
-    uint64_t press_us;   /* перший сирий фронт натискання (мкс МК), 0 — немає */
+    bool     stable;      /* прийнятий (після тиші) стан: true = натиснуто */
+    bool     raw;         /* рівень, прочитаний у попередньому проході (страховка) */
+    bool     open;        /* є серія фронтів, яка ще не прочитана */
+    uint8_t  n;           /* фронтів у серії (насичується на 255) */
+    uint32_t first_cyc;   /* такт DWT першого фронту серії */
+    uint32_t first_ms;
+    uint32_t last_cyc;    /* такт і мілісекунди останнього фронту серії */
+    uint32_t last_ms;
 } btn_t;
+
+/* Прийняте натискання кнопки коду, яке ще не стало символом (акорд перевіряється
+ * по всіх натисканнях одного проходу) */
+typedef struct
+{
+    uint8_t  btn;
+    uint32_t first_cyc;
+    uint32_t sym_ms;      /* коли натискання стало стабільним: відлік тайм-ауту коду */
+    bool     deferred;    /* серію закрито без читання рівня (цикл її не обслужив) */
+} press_t;
+
+#define PRESS_MAX   (PLATFORM_KEY_EDGE_QUEUE + BTN_COUNT)
 
 static struct
 {
@@ -55,12 +81,12 @@ static struct
     uint8_t  count;
     uint32_t last_ms;               /* час останнього прийнятого натискання коду */
     uint32_t dropped;
-    /* issue #51: коли опитування востаннє прийняло натискання кнопки коду — щоб
-     * завершене натискання з EXTI-черги не порахувати вдруге */
-    bool     poll_seen[BTN_CODE_COUNT];
-    uint32_t poll_cyc[BTN_CODE_COUNT];   /* такт DWT (Platform_Cycles) прийняття */
-    uint32_t late;                  /* натискань, які додала EXTI-черга */
+    uint32_t late;                  /* натискань, прийнятих із відкладених фронтів */
 } s_b;
+
+/* Статичний, не на стеку: резерв стека малий (docs/superloop.md §5) */
+static press_t s_press[PRESS_MAX];
+static unsigned s_npress;
 
 void SmartLock_ButtonsInit(void)
 {
@@ -70,9 +96,13 @@ void SmartLock_ButtonsInit(void)
     for (i = 0U; i < BTN_COUNT; i++)
     {
         s_b.btn[i].stable = false;
-        s_b.btn[i].cand = false;
-        s_b.btn[i].since_ms = 0U;
-        s_b.btn[i].press_us = 0U;
+        s_b.btn[i].raw = false;
+        s_b.btn[i].open = false;
+        s_b.btn[i].n = 0U;
+        s_b.btn[i].first_cyc = 0U;
+        s_b.btn[i].first_ms = 0U;
+        s_b.btn[i].last_cyc = 0U;
+        s_b.btn[i].last_ms = 0U;
     }
     for (i = 0U; i < TBD_CODE_LEN; i++)
     {
@@ -81,12 +111,8 @@ void SmartLock_ButtonsInit(void)
     s_b.count = 0U;
     s_b.last_ms = 0U;
     s_b.dropped = 0U;
-    for (i = 0U; i < BTN_CODE_COUNT; i++)
-    {
-        s_b.poll_seen[i] = false;
-        s_b.poll_cyc[i] = 0U;
-    }
     s_b.late = 0U;
+    s_npress = 0U;
 }
 
 uint32_t SmartLock_ButtonsLate(void)
@@ -129,51 +155,6 @@ static void clear_entry(void)
     s_b.count = 0U;
 }
 
-/* Один крок антидребезгу. true — стабільний стан змінився (дивись b->stable). */
-static bool debounce(btn_t *b, bool pressed, uint32_t now_ms)
-{
-    if (pressed != b->cand)
-    {
-        b->cand = pressed;
-        b->since_ms = now_ms;
-        return false;
-    }
-    if ((b->cand != b->stable) && ((uint32_t)(now_ms - b->since_ms) >= TBD_BTN_DEBOUNCE_MS))
-    {
-        b->stable = b->cand;
-        return true;
-    }
-    return false;
-}
-
-/* I04: пара code_key_press → code_key_handled (docs/metrics/metrics-spec.md §3.3).
- * Кнопки коду опитуються (не EXTI), тож «натискання» — перший сирий фронт, який
- * побачило опитування; затримка до handled = антидребезг + фаза опитування. */
-static void note_raw_press(btn_t *b)
-{
-    if (b->cand && !b->stable && (b->press_us == 0U))
-    {
-        b->press_us = Perf_TimeUs64();
-        if (b->press_us == 0U)
-        {
-            b->press_us = 1U;   /* 0 зарезервовано як «немає» */
-        }
-    }
-    else if (!b->cand && !b->stable && (b->press_us != 0U))
-    {
-        b->press_us = 0U;       /* короткий імпульс, що не став натисканням */
-    }
-}
-
-static void log_code_key(btn_t *b)
-{
-    if (b->press_us != 0U)
-    {
-        Evt_LogAt(b->press_us, "code_key_press", EVT_NOARG);
-        Evt_Log("code_key_handled");
-    }
-}
-
 /* Оцінка повної послідовності: без раннього виходу, далі введення стирається */
 static void evaluate(void)
 {
@@ -188,35 +169,16 @@ static void evaluate(void)
     clear_entry();
 }
 
-static void add_symbol(uint8_t symbol, uint32_t now_ms)
+static void add_symbol(uint8_t symbol, uint32_t t_ms)
 {
     s_b.entry[s_b.count] = symbol;
     s_b.count++;
-    s_b.last_ms = now_ms;
+    s_b.last_ms = t_ms;
     if (s_b.count >= TBD_CODE_LEN)
     {
         evaluate();
     }
 }
-
-/* ---- issue #51: натискання, яких не побачило опитування ---------------------------
- * Під час зйомки й запису кадру цикл стоїть до ~2,9 с, і натискання, що почалося й
- * закінчилося за цей час, опитування не бачить. Платформа ловить кнопки коду через
- * EXTI і віддає завершені натискання (не коротші за TBD_BTN_DEBOUNCE_MS) з часом
- * натискання і відпускання (Platform_TakeKey). Тут кожне таке натискання:
- *   - відкидається як повтор, якщо опитування прийняло натискання тієї ж кнопки
- *     між його натисканням і відпусканням (звичайний випадок — цикл не стояв);
- *     EVT code_key_dup;
- *   - відкидається разом із сусіднім, якщо дві різні кнопки натиснуто майже
- *     одночасно (ближче за TBD_BTN_DEBOUNCE_MS) — акорд, як і в опитуванні, де
- *     акорд — це два натискання, прийняті в одному проході; EVT code_key_chord.
- *     Натискання «внахлест» (наступна кнопка до відпускання попередньої) — не
- *     акорд: опитування теж приймає їх по черзі;
- *   - інакше стає символом коду з часом t_down + TBD_BTN_DEBOUNCE_MS (так само,
- *     як прийняло б опитування). Тайм-аут між символами рахується від цих часів,
- *     а не від моменту, коли цикл звільнився.
- * Повтор і акорд перевіряються тактами DWT: під час читання кадру SysTick
- * замаскований, мілісекунди майже стоять, і різні натискання мали б однакові мітки. */
 
 /* a - b у мілісекундах зі знаком (різниця uint32 стійка до переповнення) */
 static int32_t ms_diff(uint32_t a, uint32_t b)
@@ -224,77 +186,187 @@ static int32_t ms_diff(uint32_t a, uint32_t b)
     return (int32_t)(a - b);
 }
 
-static bool polled_within(const platform_key_t *k)
+/* Проміжок між двома тактами DWT, мкс (не від'ємний: сусідні фронти йдуть за часом) */
+static uint32_t cyc_gap_us(uint32_t later, uint32_t earlier)
 {
-    uint8_t i = k->btn;
+    int32_t d = (int32_t)(later - earlier);
 
-    return s_b.poll_seen[i] && ((int32_t)(s_b.poll_cyc[i] - k->t_down_cyc) >= 0) &&
-           ((int32_t)(k->t_up_cyc - s_b.poll_cyc[i]) >= 0);
+    return Platform_CyclesToUs((d > 0) ? (uint32_t)d : 0U);
 }
 
-static bool keys_chord(const platform_key_t *a, const platform_key_t *b)
+static bool near_us(uint32_t a, uint32_t b)
 {
-    uint32_t d = (a->t_down_cyc > b->t_down_cyc) ? (a->t_down_cyc - b->t_down_cyc)
-                                                 : (b->t_down_cyc - a->t_down_cyc);
-
-    return (a->btn != b->btn) && (Platform_CyclesToUs(d) < TBD_BTN_DEBOUNCE_MS * 1000U);
+    return ((cyc_gap_us(a, b) < (TBD_BTN_DEBOUNCE_MS * 1000U)) &&
+            (cyc_gap_us(b, a) < (TBD_BTN_DEBOUNCE_MS * 1000U)));
 }
 
-static void add_late_symbol(const platform_key_t *k)
-{
-    uint32_t t_sym = k->t_down_ms + TBD_BTN_DEBOUNCE_MS;
+/* ---- серії фронтів ----------------------------------------------------------------- */
 
-    if ((s_b.count > 0U) && (ms_diff(t_sym, s_b.last_ms) >= (int32_t)TBD_CODE_TIMEOUT_MS))
+static bool burst_due(const btn_t *b, uint32_t now_ms)
+{
+    return b->open && ((uint32_t)(now_ms - b->last_ms) >= TBD_BTN_DEBOUNCE_MS);
+}
+
+/* Дві кнопки коду, серії яких почались ближче за TBD_BTN_DEBOUNCE_MS, — можливий
+ * акорд. Поки друга серія не дозріла, першу не вирішуємо: інакше кнопки, що
+ * дозріли в різних проходах, пройшли б як два окремі натискання. */
+static bool near_open_burst(uint8_t i, const btn_t *b, uint8_t j)
+{
+    return (j != i) && (j < BTN_CODE_COUNT) && (i < BTN_CODE_COUNT) &&
+           s_b.btn[j].open && near_us(b->first_cyc, s_b.btn[j].first_cyc);
+}
+
+static bool burst_ready(uint8_t i, uint32_t now_ms)
+{
+    const btn_t *b = &s_b.btn[i];
+    uint8_t      j;
+
+    if (!burst_due(b, now_ms))
+    {
+        return false;
+    }
+    for (j = 0U; j < BTN_CODE_COUNT; j++)
+    {
+        if (near_open_burst(i, b, j) && !burst_due(&s_b.btn[j], now_ms))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Стабільний стан кнопки i змінився на new_state; deferred — серію закрито без читання
+ * рівня (цикл її не вирішив вчасно). Натискання кнопки коду — у s_press (мітка — перший
+ * фронт серії), B1 — прапорець для події LOCK_REQUEST. */
+static void transition(uint8_t i, bool new_state, bool deferred, uint32_t *b1_press)
+{
+    btn_t *b = &s_b.btn[i];
+
+    b->stable = new_state;
+    if (!new_state)
+    {
+        return;   /* відпускання — лише зміна стану */
+    }
+    if (i == BTN_IDX_B1)
+    {
+        *b1_press = 1U;
+    }
+    else if (s_npress < PRESS_MAX)
+    {
+        s_press[s_npress].btn = i;
+        s_press[s_npress].first_cyc = b->first_cyc;
+        s_press[s_npress].sym_ms = b->last_ms + TBD_BTN_DEBOUNCE_MS;
+        s_press[s_npress].deferred = deferred;
+        s_npress++;
+    }
+}
+
+/* Фронт кнопки i у момент (cyc, ms). Якщо попередня серія вже мала б закінчитись
+ * (тиша >= TBD_BTN_DEBOUNCE_MS), а цикл її не вирішив (стояв у зйомці), вона
+ * закривається без читання за парністю фронтів: непарна кількість — зміна стану,
+ * парна — глітч. Рівень у проході, що їх забрав, читається лише для останньої серії.
+ * true — стабільний стан змінився. */
+static bool feed_edge(uint8_t i, uint32_t cyc, uint32_t ms, uint32_t *b1_press)
+{
+    btn_t *b = &s_b.btn[i];
+    bool   changed = false;
+
+    if (b->open && (cyc_gap_us(cyc, b->last_cyc) >= (TBD_BTN_DEBOUNCE_MS * 1000U)))
+    {
+        b->open = false;
+        if ((b->n & 1U) != 0U)
+        {
+            transition(i, !b->stable, true, b1_press);
+            changed = true;
+        }
+    }
+    if (!b->open)
+    {
+        b->open = true;
+        b->n = 0U;
+        b->first_cyc = cyc;
+        b->first_ms = ms;
+    }
+    if (b->n < 255U)
+    {
+        b->n++;
+    }
+    b->last_cyc = cyc;
+    b->last_ms = ms;
+    return changed;
+}
+
+/* Сортування натискань за першим фронтом (вставкою: їх мало) */
+static void sort_press(void)
+{
+    unsigned a;
+    unsigned c;
+
+    for (a = 1U; a < s_npress; a++)
+    {
+        press_t x = s_press[a];
+
+        c = a;
+        while ((c > 0U) && ((int32_t)(s_press[c - 1U].first_cyc - x.first_cyc) > 0))
+        {
+            s_press[c] = s_press[c - 1U];
+            c--;
+        }
+        s_press[c] = x;
+    }
+}
+
+static void add_pressed_symbol(const press_t *p)
+{
+    if ((s_b.count > 0U) && (ms_diff(p->sym_ms, s_b.last_ms) >= (int32_t)TBD_CODE_TIMEOUT_MS))
     {
         clear_entry();   /* пауза перед цим натисканням довша за тайм-аут */
     }
-    Evt_LogAt(Perf_CyclesStampToUs64(k->t_down_cyc), "code_key_press", EVT_NOARG);
+    Evt_LogAt(Perf_CyclesStampToUs64(p->first_cyc), "code_key_press", EVT_NOARG);
     Evt_Log("code_key_handled");
-    s_b.late++;
-    add_symbol((uint8_t)(k->btn + 1U), t_sym);
+    if (p->deferred)
+    {
+        s_b.late++;
+    }
+    add_symbol((uint8_t)(p->btn + 1U), p->sym_ms);
 }
 
-/* Буфер — статичний, не на стеку: 16 записів = 256 Б, а резерв стека малий
- * (docs/superloop.md §5) */
-static platform_key_t s_late[PLATFORM_KEY_QUEUE];
-
-static bool take_late_keys(void)
+/* Натискання, прийняті в цьому проході, за часом першого фронту. Дві і більше
+ * кнопки з першими фронтами ближче за TBD_BTN_DEBOUNCE_MS (ланцюжком) — акорд:
+ * усі відкидаються, введення не змінюється. Натискання «внахлест» (наступна
+ * кнопка до відпускання попередньої, але пізніше за антидребезг) — не акорд. */
+static bool flush_presses(void)
 {
-    platform_key_t *k = s_late;
-    unsigned       n = 0U;
-    unsigned       j;
-    bool           did = false;
+    unsigned a = 0U;
+    unsigned c;
+    bool     did = false;
 
-    while ((n < PLATFORM_KEY_QUEUE) && (Platform_TakeKey(&k[n]) != 0))
+    sort_press();
+    while (a < s_npress)
     {
-        if (k[n].btn >= BTN_CODE_COUNT)
+        c = a + 1U;
+        while ((c < s_npress) && near_us(s_press[c].first_cyc, s_press[c - 1U].first_cyc))
         {
-            continue;
+            c++;
         }
-        if (polled_within(&k[n]))
+        if (c - a >= 2U)
         {
-            Evt_LogArg("code_key_dup", (uint32_t)k[n].btn + 1U);
-            continue;
+            Evt_LogArg("code_key_chord", (uint32_t)s_press[a].btn + 1U);
         }
-        n++;
+        else
+        {
+            add_pressed_symbol(&s_press[a]);
+            did = true;
+        }
+        a = c;
     }
-    for (j = 0U; j < n; j++)
-    {
-        if ((j + 1U < n) && keys_chord(&k[j], &k[j + 1U]))
-        {
-            Evt_LogArg("code_key_chord", (uint32_t)k[j].btn + 1U);
-            j++;   /* акорд: обидва відкидаємо, введення не змінюється */
-            continue;
-        }
-        add_late_symbol(&k[j]);
-        did = true;
-    }
+    s_npress = 0U;
     return did;
 }
 
 /* Ледача ініціалізація: вихідні рівні вважаємо стабільними (затиснута кнопка
  * не дає події до відпускання) */
-static void start(uint32_t in, uint32_t now_ms)
+static void start(uint32_t in)
 {
     uint8_t i;
 
@@ -303,13 +375,12 @@ static void start(uint32_t in, uint32_t now_ms)
         bool p = is_pressed(in, i);
 
         s_b.btn[i].stable = p;
-        s_b.btn[i].cand = p;
-        s_b.btn[i].since_ms = now_ms;
+        s_b.btn[i].raw = p;
+        s_b.btn[i].open = false;
     }
-    Platform_KeySetMinPress(TBD_BTN_DEBOUNCE_MS);
-    while (Platform_TakeKey(NULL) != 0)
+    while (Platform_TakeKeyEdge(NULL) != 0)
     {
-        /* натискання до старту модуля — не код */
+        /* фронти до старту модуля — не код */
     }
     s_b.started = true;
 }
@@ -318,60 +389,80 @@ bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
 {
     uint32_t in = Platform_ReadInputs();
     bool     did = false;
-    bool     code_press[BTN_CODE_COUNT] = { false, false, false, false };
-    bool     b1_press = false;
-    bool     pending_clear[BTN_CODE_COUNT] = { false, false, false, false };
-    unsigned presses = 0U;
+    bool     seen[BTN_COUNT] = { false, false, false, false, false };
+    uint32_t b1_press = 0U;
+    platform_key_edge_t e;
+    unsigned n;
     uint8_t  i;
 
     if (!s_b.started)
     {
-        start(in, now_ms);
+        start(in);
         return false;
     }
 
-    /* issue #51: спершу натискання, що завершились, поки цикл стояв, — вони
-     * раніші за все, що опитування прийме зараз */
-    did = take_late_keys();
+    /* 1. Фронти з кільця платформи (лише кнопки коду) і підказка про фронт B1. За
+     * прохід — не більше ємності кільця: фронти, що прийшли за цей час, чекають
+     * наступного проходу. */
+    for (n = 0U; (n < PLATFORM_KEY_EDGE_QUEUE) && (Platform_TakeKeyEdge(&e) != 0); n++)
+    {
+        if (e.btn < BTN_CODE_COUNT)
+        {
+            did |= feed_edge(e.btn, e.t_cyc, e.t_ms, &b1_press);
+            seen[e.btn] = true;
+        }
+    }
+    if (b1_edge)
+    {
+        did |= feed_edge(BTN_IDX_B1, Platform_Cycles(), now_ms, &b1_press);
+        seen[BTN_IDX_B1] = true;
+    }
 
+    /* 2. Страховка без фронтів (хост, Super Loop без EXTI, втрачений фронт): рівень
+     * змінився відносно попереднього проходу — це фронт «зараз»; рівень, що не
+     * збігається з прийнятим при закритій серії, відкриває серію сам. */
     for (i = 0U; i < BTN_COUNT; i++)
     {
-        bool changed;
+        bool raw = is_pressed(in, i);
 
-        if ((i == BTN_IDX_B1) && b1_edge)
+        if ((raw != s_b.btn[i].raw) && !seen[i])
         {
-            s_b.btn[i].since_ms = now_ms;   /* фронт: відлік стабільності заново */
+            did |= feed_edge(i, Platform_Cycles(), now_ms, &b1_press);
         }
-        changed = debounce(&s_b.btn[i], is_pressed(in, i), now_ms);
-        if (i != BTN_IDX_B1)
+        else if (!s_b.btn[i].open && (raw != s_b.btn[i].stable))
         {
-            note_raw_press(&s_b.btn[i]);
+            (void)feed_edge(i, Platform_Cycles(), now_ms, &b1_press);
         }
-        if (changed)
+        s_b.btn[i].raw = raw;
+    }
+
+    /* 3. Серії, після яких була тиша TBD_BTN_DEBOUNCE_MS: один раз читаємо рівень */
+    {
+        bool ready[BTN_COUNT];
+
+        for (i = 0U; i < BTN_COUNT; i++)
         {
-            did = true;
+            ready[i] = burst_ready(i, now_ms);
         }
-        if (i == BTN_IDX_B1)
+        for (i = 0U; i < BTN_COUNT; i++)
         {
-            b1_press = changed && s_b.btn[i].stable;
-        }
-        else
-        {
-            code_press[i] = changed && s_b.btn[i].stable;
-            if (code_press[i])
+            if (ready[i])
             {
-                s_b.poll_seen[i] = true;   /* issue #51: це натискання з черги не брати */
-                s_b.poll_cyc[i] = Platform_Cycles();
-            }
-            if (changed)
-            {
-                pending_clear[i] = true;   /* фронт використано (лог або акорд) */
-            }
-            if (code_press[i])
-            {
-                presses++;
+                bool lvl = is_pressed(in, i);
+
+                s_b.btn[i].open = false;
+                if (lvl != s_b.btn[i].stable)
+                {
+                    transition(i, lvl, false, &b1_press);
+                    did = true;
+                }
             }
         }
+    }
+
+    if (flush_presses())
+    {
+        did = true;
     }
 
     /* пауза між натисканнями: незавершене введення скидається без події */
@@ -381,30 +472,65 @@ bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
         did = true;
     }
 
-    if (presses == 1U)   /* два і більше одночасно — акорд, відкидаємо */
-    {
-        for (i = 0U; i < BTN_CODE_COUNT; i++)
-        {
-            if (code_press[i])
-            {
-                log_code_key(&s_b.btn[i]);
-                add_symbol((uint8_t)(i + 1U), now_ms);
-            }
-        }
-    }
-
-    for (i = 0U; i < BTN_CODE_COUNT; i++)
-    {
-        if (pending_clear[i])
-        {
-            s_b.btn[i].press_us = 0U;
-        }
-    }
-
-    if (b1_press)
+    if (b1_press != 0U)
     {
         post(SL_EV_LOCK_REQUEST, now_ms);   /* контракт sl_fsm.h: мітка прийнятого B1 */
     }
 
     return did;
+}
+
+/* Скільки мс до моменту, коли пройшов би потрібний прохід (не менше 1) */
+static uint32_t until_ms(uint32_t at_ms, uint32_t now_ms)
+{
+    int32_t d = ms_diff(at_ms, now_ms);
+
+    return (d > 0) ? (uint32_t)d : 1U;
+}
+
+uint32_t SmartLock_ButtonsNextDueMs(uint32_t now_ms)
+{
+    uint32_t best = 0U;
+    uint8_t  i;
+    uint8_t  j;
+
+    if (!s_b.started)
+    {
+        return 0U;
+    }
+    for (i = 0U; i < BTN_COUNT; i++)
+    {
+        const btn_t *b = &s_b.btn[i];
+        uint32_t     at;
+        uint32_t     d;
+
+        if (!b->open)
+        {
+            continue;
+        }
+        at = b->last_ms + TBD_BTN_DEBOUNCE_MS;
+        for (j = 0U; j < BTN_CODE_COUNT; j++)
+        {
+            /* серія чекає ближчу за часом сусідню: її момент не раніший за сусідній */
+            if (near_open_burst(i, b, j) && (ms_diff(s_b.btn[j].last_ms + TBD_BTN_DEBOUNCE_MS, at) > 0))
+            {
+                at = s_b.btn[j].last_ms + TBD_BTN_DEBOUNCE_MS;
+            }
+        }
+        d = until_ms(at, now_ms);
+        if ((best == 0U) || (d < best))
+        {
+            best = d;
+        }
+    }
+    if (s_b.count > 0U)
+    {
+        uint32_t d = until_ms(s_b.last_ms + TBD_CODE_TIMEOUT_MS, now_ms);
+
+        if ((best == 0U) || (d < best))
+        {
+            best = d;
+        }
+    }
+    return best;
 }

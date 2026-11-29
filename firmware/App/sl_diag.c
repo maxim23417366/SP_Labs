@@ -12,8 +12,9 @@
   *          Формат — по рядку на модуль, «ключ=значення» (як EVQ / UART у STATS):
   *            DIAG name=fsm state=<стан> ignored=<n> cam_rejected=<n>
   *            DIAG name=buttons dropped=<n> late=<n> key_lost=<n>
-  *              (late — натискання коду, які додала EXTI-черга під час довгих операцій,
-  *               key_lost — відкинуті через повну чергу; issue #51)
+  *              (late — натискання коду, прийняті з відкладених серій фронтів, коли цикл
+  *               стояв у довгій операції; key_lost — фронти, відкинуті через повне
+  *               кільце; issue #51, #54)
   *            DIAG name=security mpu_ok=0|1 mpu_err=<n> mpu_zero=<n> lost=<n> door_retries=<n>
   *            DIAG name=env dht_err=<n> bmp_err=<n> warnings=<n> post_failed=<n>
   *            DIAG name=journal pending=<n> max_depth=<n> stored=<n> unsaved=<n> dropped=<n> last_seq=<n>

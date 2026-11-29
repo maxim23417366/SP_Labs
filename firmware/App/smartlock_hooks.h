@@ -36,8 +36,9 @@
  * SmartLock_TakeEvent() (event_queue.h) і змінює стан. */
 bool SmartLock_FsmStep(uint32_t now_ms);
 
-/* Раз на TBD_PERIOD_BUTTONS_US. b1_edge — був фронт USER B1 (мітки часу з EXTI
- * підключає I04; до того false). Сирий рівень входів — Platform_ReadInputs(). */
+/* Super Loop: кожен прохід; FreeRTOS: за фронтом EXTI і за таймером антидребезгу
+ * (SmartLock_ButtonsNextDueMs, sl_buttons.h). b1_edge — був фронт USER B1 (мітки часу
+ * з EXTI, I04). Сирий рівень входів — Platform_ReadInputs(). */
 bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge);
 
 /* Раз на TBD_PERIOD_SECURITY_US. pir_edge / mpu_edge — фронти з EXTI (з I04). */

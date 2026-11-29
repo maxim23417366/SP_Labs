@@ -8,6 +8,7 @@
   ******************************************************************************
   */
 #include "board.h"
+#include "key_edges.h"
 #include "platform.h"
 #include "platform_os.h"
 #include "uart_rx.h"
@@ -29,18 +30,8 @@ static volatile uint32_t ev_t[PLATFORM_EV_COUNT];
 static volatile uint8_t  ev_pending[PLATFORM_EV_COUNT];
 static volatile uint32_t ev_overruns[PLATFORM_EV_COUNT];
 
-/* ЛР3 (issue #51): натискання кнопок коду з EXTI (platform.h, Platform_TakeKey).
- * Черга — кільце з одним записувачем (ISR) і одним читачем (цикл). */
+/* ЛР4 (K06, issue #54): піни кнопок коду; фронти йдуть у кільце key_edges.c */
 static const uint16_t key_pin[PLATFORM_KEY_COUNT] = { BTN_1_Pin, BTN_2_Pin, BTN_3_Pin, BTN_4_Pin };
-static volatile uint8_t  key_down[PLATFORM_KEY_COUNT];       /* 1 — бачили натискання */
-static volatile uint32_t key_down_ms[PLATFORM_KEY_COUNT];
-static volatile uint32_t key_down_cyc[PLATFORM_KEY_COUNT];
-static platform_key_t    key_q[PLATFORM_KEY_QUEUE];
-static volatile uint8_t  key_head;                           /* пише ISR */
-static volatile uint8_t  key_tail;                           /* пише цикл */
-static volatile uint32_t key_lost;
-static volatile uint32_t key_min_ms;
-
 
 /* ---- мікросекунди через DWT CYCCNT ------------------------------------------ */
 static uint32_t cycles_per_us;
@@ -359,72 +350,23 @@ static void ev_mark(platform_event_t ev)
   ev_pending[ev] = 1U;
 }
 
-/* Фронт кнопки коду i (лише з ISR). Натиснуто = 0 (pull-up). Дребезг дає кілька
- * коротких пар «натиснуто/відпущено» (на стенді — до 1,6 мс): вони коротші за
- * key_min_ms і в чергу не йдуть,
- * а момент натискання береться з останнього спаду перед стабільним рівнем. */
+/* Фронт кнопки коду i (лише з ISR). Рівень піна тут НЕ читається: запізніла ISR (після
+ * вікна маски під час зйомки) бачила б перехідний рівень посеред дребезгу і могла
+ * зіпсувати натискання (issue #54). Лише момент фронту в кільце; натискання це чи
+ * відпускання, вирішує App/ після того, як лінія стихне (sl_buttons.c). */
 static void key_edge(uint8_t i)
 {
-  uint32_t now = HAL_GetTick();
-  uint32_t cyc_now = DWT->CYCCNT;
-  uint32_t held_us;
-
-  if (HAL_GPIO_ReadPin(GPIOA, key_pin[i]) == GPIO_PIN_RESET)
-  {
-    key_down_ms[i]  = now;
-    key_down_cyc[i] = cyc_now;
-    key_down[i]     = 1U;
-    return;
-  }
-  /* Тривалість — за тактами: під час читання ліній кадру SysTick замаскований і
-   * мілісекунди майже стоять (на стенді натискання ~100 мс виглядало як 0–15 мс) */
-  held_us = (cyc_now - key_down_cyc[i]) / cycles_per_us;
-  if ((key_down[i] != 0U) && (held_us >= key_min_ms * 1000U))
-  {
-    uint8_t next = (uint8_t)((key_head + 1U) % PLATFORM_KEY_QUEUE);
-
-    if (next == key_tail)
-    {
-      key_lost++;
-    }
-    else
-    {
-      key_q[key_head].btn        = i;
-      key_q[key_head].t_down_ms  = key_down_ms[i];
-      key_q[key_head].t_up_ms    = now;
-      key_q[key_head].t_down_cyc = key_down_cyc[i];
-      key_q[key_head].t_up_cyc   = cyc_now;
-      __asm volatile ("" ::: "memory");   /* спершу запис, потім індекс */
-      key_head = next;
-    }
-  }
-  key_down[i] = 0U;
+  KeyEdges_Push(i, DWT->CYCCNT, HAL_GetTick());
 }
 
-void Platform_KeySetMinPress(uint32_t min_press_ms)
+int Platform_TakeKeyEdge(platform_key_edge_t *e)
 {
-  key_min_ms = min_press_ms;
-}
-
-int Platform_TakeKey(platform_key_t *k)
-{
-  if (key_tail == key_head)
-  {
-    return 0;
-  }
-  __asm volatile ("" ::: "memory");
-  if (k != NULL)
-  {
-    *k = key_q[key_tail];
-  }
-  __asm volatile ("" ::: "memory");
-  key_tail = (uint8_t)((key_tail + 1U) % PLATFORM_KEY_QUEUE);
-  return 1;
+  return KeyEdges_Take(e);
 }
 
 uint32_t Platform_KeyLost(void)
 {
-  return key_lost;
+  return KeyEdges_Lost();
 }
 
 /* ЛР4 (K03): за замовчуванням ISR нікого не будить. Прошивка підміняє функцію
@@ -436,7 +378,7 @@ __attribute__((weak)) void Platform_IrqWake(platform_irq_src_t src)
 
 /* Усі EXTI з firmware.ioc приходять сюди (слабка функція HAL). Рахуємо кадри
  * камери; для B1, PIR і MPU_INT фіксуємо момент фронту (I04: затримка реакції);
- * кнопки коду — завершені натискання в чергу (issue #51). ЛР4: після цього ISR
+ * кнопки коду — фронт у кільце (issue #51, #54). ЛР4: після цього ISR
  * будить задачу, що відповідає за вхід (Platform_IrqWake). */
 void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin)
 {
