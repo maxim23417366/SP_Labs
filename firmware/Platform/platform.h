@@ -93,6 +93,21 @@ typedef enum
 
 /* 1 — подія була: *t_cycles = такт DWT з ISR, прапорець знято. 0 — події немає. */
 int      Platform_TakeEvent(platform_event_t ev, uint32_t *t_cycles);
+
+/* ЛР4 (K03): хто розбудив задачу з EXTI. Значення — номер біта сповіщення. */
+typedef enum
+{
+  PLATFORM_IRQ_B1 = 0,   /* USER B1 (PC13)            → buttons */
+  PLATFORM_IRQ_KEY,      /* кнопка коду, завершене натискання → buttons */
+  PLATFORM_IRQ_PIR,      /* PIR (PA0)                 → security */
+  PLATFORM_IRQ_MPU_INT,  /* MPU_INT (PB5)             → security */
+  PLATFORM_IRQ_COUNT
+} platform_irq_src_t;
+
+/* Викликається з ISR EXTI після того, як мітку часу (ev_mark) і чергу кнопок оновлено.
+ * Сильна реалізація — Core/Src/app_rtos.c (xTaskNotifyFromISR + portYIELD_FROM_ISR);
+ * слабка за замовчуванням (platform_io.c) нічого не робить. Не друкувати, не блокувати. */
+void     Platform_IrqWake(platform_irq_src_t src);
 uint32_t Platform_EventOverruns(platform_event_t ev);
 
 /* ---- ЛР3 (issue #51): натискання кнопок коду з EXTI ----------------------------------

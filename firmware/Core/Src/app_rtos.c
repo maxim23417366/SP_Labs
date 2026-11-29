@@ -67,6 +67,10 @@ static TimerHandle_t s_tmr_exit;
 /* Задачі, яких будять через App_OsWake() */
 static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
 
+/* Задачі, яких будять переривання EXTI (Platform_IrqWake) */
+static TaskHandle_t volatile s_irq_buttons;
+static TaskHandle_t volatile s_irq_security;
+
 /* ---- Шов App ↔ ОС (app_os.h) ---------------------------------------------------- */
 
 /* До старту планувальника працює один потік (App_Init), секція не потрібна. Не
@@ -108,6 +112,24 @@ void App_OsWake(app_os_task_t t)
 const char *App_LoopName(void)
 {
   return "freertos";
+}
+
+/* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */
+
+/* Викликається з EXTI (NVIC 5, не вище за configMAX_SYSCALL_INTERRUPT_PRIORITY), коли
+ * мітку DWT (ev_mark) і чергу кнопок уже оновлено: лише біт сповіщення, жодної
+ * логіки. Біт = номер джерела; задача забирає всі біти в xTaskNotifyWait. */
+void Platform_IrqWake(platform_irq_src_t src)
+{
+  TaskHandle_t h = ((src == PLATFORM_IRQ_B1) || (src == PLATFORM_IRQ_KEY)) ? s_irq_buttons
+                                                                           : s_irq_security;
+  BaseType_t woken = pdFALSE;
+
+  if ((h != NULL) && ((unsigned)src < (unsigned)PLATFORM_IRQ_COUNT))
+  {
+    (void)xTaskNotifyFromISR(h, (uint32_t)1U << (unsigned)src, eSetBits, &woken);
+    portYIELD_FROM_ISR(woken);
+  }
 }
 
 /* ---- Допоміжне ------------------------------------------------------------------ */
@@ -323,8 +345,8 @@ void AppRtos_Start(void)
                                   exit_delay_cb, &s_tmr_exit_buf);
   configASSERT(s_tmr_exit != NULL);
 
-  CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  no_slot);
-  CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, no_slot);
+  CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  &s_irq_buttons);
+  CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
   CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      no_slot);
   CREATE(storage_task,  "storage",  TBD_STACK_STORAGE_WORDS,  PRIO_STORAGE,  s_stk_storage,  &s_tcb_storage,  &s_wake_task[APP_TASK_STORAGE]);

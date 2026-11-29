@@ -427,9 +427,17 @@ uint32_t Platform_KeyLost(void)
   return key_lost;
 }
 
+/* ЛР4 (K03): за замовчуванням ISR нікого не будить. Прошивка підміняє функцію
+ * в Core/Src/app_rtos.c (rtos-design.md §4). */
+__attribute__((weak)) void Platform_IrqWake(platform_irq_src_t src)
+{
+  (void)src;
+}
+
 /* Усі EXTI з firmware.ioc приходять сюди (слабка функція HAL). Рахуємо кадри
  * камери; для B1, PIR і MPU_INT фіксуємо момент фронту (I04: затримка реакції);
- * кнопки коду — завершені натискання в чергу (issue #51). */
+ * кнопки коду — завершені натискання в чергу (issue #51). ЛР4: після цього ISR
+ * будить задачу, що відповідає за вхід (Platform_IrqWake). */
 void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin)
 {
   for (uint8_t i = 0U; i < PLATFORM_KEY_COUNT; i++)
@@ -437,6 +445,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin)
     if (gpio_pin == key_pin[i])
     {
       key_edge(i);
+      Platform_IrqWake(PLATFORM_IRQ_KEY);
       return;
     }
   }
@@ -447,14 +456,17 @@ void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin)
   else if (gpio_pin == B1_Pin)
   {
     ev_mark(PLATFORM_EV_LOCK_B1);
+    Platform_IrqWake(PLATFORM_IRQ_B1);
   }
   else if (gpio_pin == PIR_SENSOR_Pin)
   {
     ev_mark(PLATFORM_EV_PIR);
+    Platform_IrqWake(PLATFORM_IRQ_PIR);
   }
   else if (gpio_pin == MPU_INT_Pin)
   {
     ev_mark(PLATFORM_EV_MPU_INT);
+    Platform_IrqWake(PLATFORM_IRQ_MPU_INT);
   }
 }
 
