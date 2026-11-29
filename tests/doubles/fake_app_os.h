@@ -21,6 +21,11 @@ typedef struct
   unsigned underflows;                  /* Exit без Enter */
   unsigned wakes[APP_TASK_COUNT];
   unsigned wakes_bad;                   /* задача поза enum */
+  unsigned log_locks;                   /* App_LogLock() */
+  unsigned log_unlocks;
+  int      log_depth;                   /* поточна вкладеність (мусить бути 0 або 1: блокування не рекурсивне) */
+  int      log_max_depth;
+  unsigned log_underflows;              /* Unlock без Lock */
 } fake_app_os_t;
 
 extern fake_app_os_t fake_app_os;

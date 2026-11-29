@@ -17,6 +17,14 @@ __attribute__((weak)) void App_CriticalExit(void)
 {
 }
 
+__attribute__((weak)) void App_LogLock(void)
+{
+}
+
+__attribute__((weak)) void App_LogUnlock(void)
+{
+}
+
 __attribute__((weak)) void App_OsWake(app_os_task_t t)
 {
     (void)t;

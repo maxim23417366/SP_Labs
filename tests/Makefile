@@ -176,6 +176,9 @@ APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/dou
 # app_os_weak.c (лише тут; test_app_os лінкується без нього) і власний бекенд журналу
 APP_OBJS_os_seam := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS)) $(BUILD)/doubles/fake_app_os.o
 
+# ЛР4 (K03, C1): test_storage бачить App_LogLock / App_LogUnlock — сильний fake_app_os.o замість слабких
+APP_OBJS_storage := $(APP_OBJS) $(BUILD)/doubles/fake_app_os.o
+
 # Тест sl_journal підставляє власний SmartLock_JournalOps() — без storage_ops.o
 APP_OBJS_sl_journal := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS))
 

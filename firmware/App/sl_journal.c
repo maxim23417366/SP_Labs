@@ -50,9 +50,19 @@ void SmartLock_JournalInit(void)
     s_unsaved = 0U;
 }
 
+/* ЛР4 (K03): s_last_seq змінюють ще й LogEvent (будь-яка задача, у секції) — тож і тут секція,
+ * і лише вперед: команди журналу (cmd) пишуть у Flash свої номери, а fsm тим часом уже видала
+ * наступні ID; повернення назад дало б повторні ID і зламало б зв'язок кадр ↔ тривога (ref=).
+ * Нумерація від 1 до 2^32 − 1 (після цього LogEvent вертається до 1 — це вже не «вперед»,
+ * але таких записів за життя виробу не буває). */
 void SmartLock_JournalSetLastSeq(uint32_t last_seq)
 {
-    s_last_seq = last_seq;
+    App_CriticalEnter();
+    if (last_seq > s_last_seq)
+    {
+        s_last_seq = last_seq;
+    }
+    App_CriticalExit();
 }
 
 uint32_t SmartLock_LogEventRef(sl_log_type_t type, uint32_t arg, uint32_t ref)

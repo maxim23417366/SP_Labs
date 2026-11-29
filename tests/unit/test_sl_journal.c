@@ -287,6 +287,18 @@ static void test_restored_sequence_and_wrap_skip_zero(void)
   TEST_ASSERT_EQUAL_UINT32(1U, SmartLock_LogEvent(SL_LOG_UNLOCKED, 0U));   /* 0 = «немає запису» */
 }
 
+/* ЛР4 (K03, C1): SetLastSeq лише вперед — cmd не може повернути нумерацію, яку fsm уже видала */
+static void test_set_last_seq_only_moves_forward(void)
+{
+  SmartLock_JournalSetLastSeq(60U);
+  SmartLock_JournalSetLastSeq(50U);                                      /* запізніле старе значення */
+  TEST_ASSERT_EQUAL_UINT32(61U, SmartLock_LogEvent(SL_LOG_LOCKED, 0U));
+  SmartLock_JournalSetLastSeq(61U);                                      /* рівне — без змін */
+  TEST_ASSERT_EQUAL_UINT32(62U, SmartLock_LogEvent(SL_LOG_LOCKED, 0U));
+  SmartLock_JournalSetLastSeq(200U);
+  TEST_ASSERT_EQUAL_UINT32(201U, SmartLock_LogEvent(SL_LOG_LOCKED, 0U));
+}
+
 static void test_type_names_match_prd(void)
 {
   static const char *const names[SL_LOG_COUNT] =
@@ -642,6 +654,7 @@ int main(void)
   RUN_TEST(test_fifo_wraps_around);
   RUN_TEST(test_reserve_slots_are_only_for_photo_records);
   RUN_TEST(test_restored_sequence_and_wrap_skip_zero);
+  RUN_TEST(test_set_last_seq_only_moves_forward);
   RUN_TEST(test_set_last_seq_continues_numbering_mid_run);
   RUN_TEST(test_hundred_events_through_pipeline_without_loss);
   RUN_TEST(test_all_prd_event_types_reach_backend_in_order);

@@ -19,7 +19,8 @@
   *          I08: CAM PATTERN — синтетичний кадр у той самий буфер (без камери);
   *          CAM EXPORT — передача останнього кадру на ПК (frame_export.c,
   *          tools/frame_decode.py). Поки йде експорт, CAM TEST / CAM PATTERN
-  *          відповідають CAM,busy і буфер не змінюють.
+  *          відповідають CAM,busy і буфер не змінюють. Те саме, поки його заповнює
+  *          задача camera (ЛР4): CAM,busy,op=<тест|pattern|load|reg|export>,reason=capture.
   *
   *          Команда блокує цикл на час кадру (до ~1 с при CLKRC = 0x0F) — це
   *          стендова перевірка для H14. Задача камери в Super Loop і передача
@@ -70,6 +71,14 @@ void CamTest_SetFrameEvent(uint32_t event_id);
 
 /* true — буфер кадру зайнятий експортом (I08), знімати в нього не можна */
 bool CamTest_FrameLocked(void);
+
+/* ЛР4 (K03): буфер кадру, DVP і SCCB — один ресурс для задачі camera і команд CAM … (cmd).
+ * BusyEnter() — true: ресурс вільний, тепер зайнятий вами (потім обов'язково BusyExit());
+ * false: зайнято іншою задачею — команда відповідає CAM,busy,op=…,reason=capture, прохід
+ * camera відкладає кадр до наступного проходу. Прапорець ставиться під App_CriticalEnter. */
+bool CamTest_BusyEnter(void);
+void CamTest_BusyExit(void);
+bool CamTest_Busy(void);
 
 const char *CamTest_StatusName(platform_cam_status_t s);
 

@@ -22,6 +22,10 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   size_t need;
 
   fake_camera.calls++;
+  if (fake_camera.on_capture != NULL)
+  {
+    fake_camera.on_capture();
+  }
   if ((cfg == NULL) || (buf == NULL) || (res == NULL))
   {
     return PLATFORM_CAM_ERR_ARG;

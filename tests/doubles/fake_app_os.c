@@ -35,6 +35,27 @@ void App_CriticalExit(void)
   fake_app_os.depth--;
 }
 
+void App_LogLock(void)
+{
+  fake_app_os.log_locks++;
+  fake_app_os.log_depth++;
+  if (fake_app_os.log_depth > fake_app_os.log_max_depth)
+  {
+    fake_app_os.log_max_depth = fake_app_os.log_depth;
+  }
+}
+
+void App_LogUnlock(void)
+{
+  fake_app_os.log_unlocks++;
+  if (fake_app_os.log_depth == 0)
+  {
+    fake_app_os.log_underflows++;
+    return;
+  }
+  fake_app_os.log_depth--;
+}
+
 void App_OsWake(app_os_task_t t)
 {
   if ((unsigned)t < (unsigned)APP_TASK_COUNT)

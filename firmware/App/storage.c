@@ -25,9 +25,16 @@
 
 #include "app.h"
 #include "app_config.h"
+#include "app_os.h"
 #include "platform.h"
 #include "stand_test.h"
 
+/* ЛР4 (K03, правки за рев'ю C1): s_log і Flash-журнал розділяють задачі storage (Storage_Append)
+ * і cmd (d, e, z, LOG ERASE, Storage_WriteRecord з команд кадрів). Кожен публічний вхід, що
+ * торкається s_log, береться під App_LogLock() — довгий м'ютекс на весь вхід (запис ≈ мс, стирання
+ * сектора до 400 мс, команда e ≈ 1 с), а не критична секція: усередині є printf і SPI з
+ * очікуванням. Блокування не рекурсивне: внутрішні функції (*_locked) його не беруть. Порядок
+ * захоплення: LogLock → mSpi (H02) → UART; у зворотний бік ніхто не йде. */
 #define BENCH_EVENTS 100U   /* FR-08: 100 послідовних подій (картка журналу, PRD) */
 
 static flash_log_t s_log;
@@ -227,7 +234,7 @@ static dev_status_t erase_if_needed(void)
   return st;
 }
 
-dev_status_t Storage_Append(const sl_log_rec_t *rec)
+static dev_status_t append_locked(const sl_log_rec_t *rec)
 {
   flash_log_entry_t e;
   dev_status_t st;
@@ -283,8 +290,18 @@ dev_status_t Storage_Append(const sl_log_rec_t *rec)
   return st;
 }
 
-dev_status_t Storage_WriteRecord(uint8_t type, uint32_t arg, uint32_t arg2, uint32_t frame_id,
-                                 uint32_t *seq)
+dev_status_t Storage_Append(const sl_log_rec_t *rec)
+{
+  dev_status_t st;
+
+  App_LogLock();
+  st = append_locked(rec);
+  App_LogUnlock();
+  return st;
+}
+
+static dev_status_t write_record_locked(uint8_t type, uint32_t arg, uint32_t arg2, uint32_t frame_id,
+                                        uint32_t *seq)
 {
   flash_log_entry_t e;
   dev_status_t st;
@@ -328,9 +345,20 @@ dev_status_t Storage_WriteRecord(uint8_t type, uint32_t arg, uint32_t arg2, uint
   return st;
 }
 
+dev_status_t Storage_WriteRecord(uint8_t type, uint32_t arg, uint32_t arg2, uint32_t frame_id,
+                                 uint32_t *seq)
+{
+  dev_status_t st;
+
+  App_LogLock();
+  st = write_record_locked(type, arg, arg2, frame_id, seq);
+  App_LogUnlock();
+  return st;
+}
+
 /* ---- читання ------------------------------------------------------------------- */
 
-void Storage_Dump(void)
+static void dump_locked(void)
 {
   flash_log_iter_t it;
   flash_log_entry_t e;
@@ -384,6 +412,13 @@ void Storage_Dump(void)
          (unsigned long)valid, (unsigned long)damaged,
          (unsigned long)(FLASH_LOG_CAPACITY - valid - damaged),
          (unsigned long)first, (unsigned long)last, ordered ? "ok" : "bad", (unsigned)s_log.boot);
+}
+
+void Storage_Dump(void)
+{
+  App_LogLock();
+  dump_locked();
+  App_LogUnlock();
 }
 
 /* ---- стендові команди ---------------------------------------------------------- */
@@ -518,24 +553,27 @@ bool Storage_BenchCommand(int c)
   {
     return false;
   }
+  App_LogLock();
   if (!s_ready)
   {
     printf("FLOG,cmd=%c,err=state\r\n", c);
-    return true;
   }
-
-  switch (c)
+  else
   {
-    case 'd':
-      Storage_Dump();
-      break;
-    case 'e':
-      bench_events();
-      break;
-    default:
-      bench_corrupt();
-      break;
+    switch (c)
+    {
+      case 'd':
+        dump_locked();
+        break;
+      case 'e':
+        bench_events();
+        break;
+      default:
+        bench_corrupt();
+        break;
+    }
   }
+  App_LogUnlock();
   return true;
 }
 
@@ -551,7 +589,9 @@ bool Storage_LineCommand(const char *line)
     printf("FLOG,cmd=LOG ERASE,err=state\r\n");
     return true;
   }
+  App_LogLock();
   bench_format();
+  App_LogUnlock();
   return true;
 }
 

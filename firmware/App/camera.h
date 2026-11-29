@@ -39,6 +39,7 @@ typedef struct
     uint32_t stored;         /* кадр записано у Flash */
     uint32_t capture_err;    /* кадр не захоплено */
     uint32_t store_err;      /* кадр не записано (Flash / тайм-аут запиту) */
+    uint32_t deferred;       /* ЛР4: прохід відклав кадр, бо буфер зайнятий командою CAM … або експортом */
 } camera_stats_t;
 
 /* Задача camera (app_tasks.c через SmartLock_CameraPoll): обробляє запит, якщо є */

@@ -36,6 +36,7 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+#include "semphr.h"
 #include "timers.h"
 
 #include <stdint.h>
@@ -68,6 +69,10 @@ static TimerHandle_t s_tmr_exit;
 static StaticTimer_t s_tmr_keydeb_buf;
 static TimerHandle_t s_tmr_keydeb;
 
+/* Журнал у Flash (App_LogLock, storage.c): один м'ютекс на s_log для storage і cmd */
+static StaticSemaphore_t s_log_mutex_buf;
+static SemaphoreHandle_t s_log_mutex;
+
 /* Задачі, яких будять через App_OsWake() */
 static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
 
@@ -99,6 +104,26 @@ void App_CriticalExit(void)
   if (os_started())
   {
     taskEXIT_CRITICAL();
+  }
+}
+
+/* Довга блокування журналу (app_os.h). Береться лише коли планувальник працює: до старту
+ * (App_Init → Storage_Init) і при призупиненому планувальнику один потік, блокуватись
+ * нема на що і не можна. Віддається лише тією задачею, що тримає, — як platform_os_unlock(). */
+void App_LogLock(void)
+{
+  if ((s_log_mutex != NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
+  {
+    (void)xSemaphoreTake(s_log_mutex, portMAX_DELAY);
+  }
+}
+
+void App_LogUnlock(void)
+{
+  if ((s_log_mutex != NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) &&
+      (xSemaphoreGetMutexHolder(s_log_mutex) == xTaskGetCurrentTaskHandle()))
+  {
+    (void)xSemaphoreGive(s_log_mutex);
   }
 }
 
@@ -393,6 +418,9 @@ static void camera_task(void *arg)
 void AppRtos_Start(void)
 {
   static TaskHandle_t volatile *const no_slot = NULL;
+
+  s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
+  configASSERT(s_log_mutex != NULL);
 
   s_tmr_exit = xTimerCreateStatic("tmrExit", ms_ticks(SL_EXIT_DELAY_MS), pdFALSE, NULL,
                                   exit_delay_cb, &s_tmr_exit_buf);
