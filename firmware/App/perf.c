@@ -8,6 +8,8 @@
 
 #include <stdio.h>
 
+#include "app_os.h"
+
 static uint32_t s_last_cycles;
 static uint64_t s_total_cycles;
 
@@ -32,6 +34,7 @@ uint32_t Perf_UsToCycles(uint32_t us)
     return (uint32_t)(((uint64_t)us * Platform_CpuHz()) / 1000000U);
 }
 
+/* Лише під App_CriticalEnter(): накопичувач спільний для всіх задач (ЛР4) */
 static uint64_t time_cycles64(void)
 {
     uint32_t c = Platform_Cycles();
@@ -51,13 +54,23 @@ static uint64_t cycles64_to_us(uint64_t c)
 
 uint64_t Perf_TimeUs64(void)
 {
-    return cycles64_to_us(time_cycles64());
+    uint64_t c;
+
+    App_CriticalEnter();
+    c = time_cycles64();
+    App_CriticalExit();
+    return cycles64_to_us(c);
 }
 
 uint64_t Perf_CyclesStampToUs64(uint32_t t_cycles)
 {
-    uint64_t now   = time_cycles64();
-    uint32_t delta = s_last_cycles - t_cycles;   /* скільки тактів тому */
+    uint64_t now;
+    uint32_t delta;
+
+    App_CriticalEnter();
+    now   = time_cycles64();
+    delta = s_last_cycles - t_cycles;   /* скільки тактів тому */
+    App_CriticalExit();
 
     return cycles64_to_us((delta <= now) ? (now - delta) : 0U);
 }

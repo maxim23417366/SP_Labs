@@ -48,7 +48,7 @@ DRV_BINS  := $(DRIVERS:%=$(BUILD)/test_%)
 # ЛР3 (I04): evt — подієві мітки EVT; (I07): cam_test — CAM TEST, fake_camera;
 # (I08): frame_export — експорт кадру на ПК; (I09): test_camera — з camera.c (див. нижче)
 # (I10): sl_diag — рядки DIAG у STATS; test_firmware — набір App/*.c прошивки (див. нижче)
-APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak event_queue stats cmd evt cam_test frame_export \
+APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak app_os_weak event_queue stats cmd evt cam_test frame_export \
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
              sl_camera_frames sl_diag
 APP_TESTS := stand_test app sched fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \

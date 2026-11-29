@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "app_os.h"
 #include "platform.h"
 #include "smartlock_hooks.h"
 
@@ -60,10 +61,15 @@ uint32_t SmartLock_LogEventRef(sl_log_type_t type, uint32_t arg, uint32_t ref)
     bool closing = (type == SL_LOG_PHOTO) || (type == SL_LOG_PHOTO_ERR);
     unsigned limit = closing ? TBD_JOURNAL_FIFO_LEN : (TBD_JOURNAL_FIFO_LEN - TBD_JOURNAL_FIFO_RESERVE);
 
+    uint32_t seq;
+
     if ((type <= SL_LOG_NONE) || (type >= SL_LOG_COUNT))
     {
         return SL_LOG_ID_NONE;
     }
+    /* ЛР4: seq і FIFO — одна секція, щоб ID не дублювались і не мали «дірок»
+     * між задачами (rtos-design.md §3.1, qJournal; §3.2, seq) */
+    App_CriticalEnter();
     s_last_seq++;
     if (s_last_seq == SL_LOG_ID_NONE)   /* після 2^32 записів — пропустити 0 */
     {
@@ -72,6 +78,7 @@ uint32_t SmartLock_LogEventRef(sl_log_type_t type, uint32_t arg, uint32_t ref)
     if (s_count >= limit)
     {
         s_dropped++;
+        App_CriticalExit();
         return SL_LOG_ID_NONE;
     }
     r = &s_fifo[s_head];
@@ -86,7 +93,10 @@ uint32_t SmartLock_LogEventRef(sl_log_type_t type, uint32_t arg, uint32_t ref)
     {
         s_max_depth = s_count;
     }
-    return s_last_seq;
+    seq = s_last_seq;
+    App_CriticalExit();
+    App_OsWake(APP_TASK_STORAGE);
+    return seq;
 }
 
 uint32_t SmartLock_LogEvent(sl_log_type_t type, uint32_t arg)
@@ -102,13 +112,16 @@ bool SmartLock_StoragePoll(uint32_t now_ms)
     dev_status_t st = DEV_ERR_STATE;
 
     (void)now_ms;
+    App_CriticalEnter();
     if (s_count == 0U)
     {
+        App_CriticalExit();
         return false;
     }
     rec = s_fifo[s_tail];
     s_tail = (s_tail + 1U) % TBD_JOURNAL_FIFO_LEN;
     s_count--;
+    App_CriticalExit();
 
     ops = SmartLock_JournalOps();
     if ((ops != NULL) && (ops->append != NULL))
@@ -167,12 +180,20 @@ uint32_t SmartLock_JournalUnsaved(void)
 
 bool SmartLock_JournalPeek(unsigned i, sl_log_rec_t *out)
 {
-    if ((out == NULL) || (i >= s_count))
+    bool ok = false;
+
+    if (out == NULL)
     {
         return false;
     }
-    *out = s_fifo[(s_tail + i) % TBD_JOURNAL_FIFO_LEN];
-    return true;
+    App_CriticalEnter();
+    if (i < s_count)
+    {
+        *out = s_fifo[(s_tail + i) % TBD_JOURNAL_FIFO_LEN];
+        ok = true;
+    }
+    App_CriticalExit();
+    return ok;
 }
 
 const char *SmartLock_LogTypeName(sl_log_type_t type)

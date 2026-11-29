@@ -6,6 +6,7 @@
   */
 #include "event_queue.h"
 
+#include "app_os.h"
 #include "evt.h"
 
 #include "app_config.h"
@@ -29,10 +30,12 @@ void SmartLock_EventsInit(void)
 
 void SmartLock_EventsResetStats(void)
 {
+    App_CriticalEnter();
     s_max_depth = s_count;
     s_dropped = 0U;
     s_posted = 0U;
     Perf_StatReset(&s_wait);
+    App_CriticalExit();
 }
 
 bool SmartLock_PostEvent(sl_event_type_t type, uint32_t arg)
@@ -41,9 +44,13 @@ bool SmartLock_PostEvent(sl_event_type_t type, uint32_t arg)
     {
         return false;
     }
+    /* ЛР4: кільце пишуть buttons, security, env, читає fsm — копія в кільце під
+     * критичною секцією, без очікування (rtos-design.md §3.1, qFsm) */
+    App_CriticalEnter();
     if (s_count >= TBD_EVQ_LEN)
     {
         s_dropped++;
+        App_CriticalExit();
         return false;
     }
     s_q[s_head].type = type;
@@ -56,6 +63,8 @@ bool SmartLock_PostEvent(sl_event_type_t type, uint32_t arg)
     {
         s_max_depth = s_count;
     }
+    App_CriticalExit();
+    App_OsWake(APP_TASK_FSM);
     return true;
 }
 
@@ -68,14 +77,21 @@ static const char *const s_fsm_evt[SL_EV_COUNT] =
 
 bool SmartLock_TakeEvent(sl_event_t *ev)
 {
-    if ((s_count == 0U) || (ev == NULL))
+    if (ev == NULL)
     {
+        return false;
+    }
+    App_CriticalEnter();
+    if (s_count == 0U)
+    {
+        App_CriticalExit();
         return false;
     }
     *ev = s_q[s_tail];
     s_tail = (s_tail + 1U) % TBD_EVQ_LEN;
     s_count--;
     Perf_StatAdd(&s_wait, Perf_Now() - ev->t_cycles);
+    App_CriticalExit();
     Evt_Log(s_fsm_evt[(ev->type < SL_EV_COUNT) ? ev->type : SL_EV_NONE]);
     return true;
 }

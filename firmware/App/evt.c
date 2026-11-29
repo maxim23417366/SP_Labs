@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "app_config.h"
+#include "app_os.h"
 #include "perf.h"
 
 typedef struct
@@ -26,17 +27,22 @@ static uint32_t  s_dropped;
 
 void Evt_Init(void)
 {
+    App_CriticalEnter();
     s_head    = 0U;
     s_tail    = 0U;
     s_count   = 0U;
     s_dropped = 0U;
+    App_CriticalExit();
 }
 
 void Evt_LogAt(uint64_t t_us, const char *name, uint32_t arg)
 {
+    /* ЛР4: пишуть усі задачі, друкує logger — запис у кільце під критичною секцією */
+    App_CriticalEnter();
     if (s_count >= EVT_RING_LEN)
     {
         s_dropped++;   /* старі записи цінніші: нову подію відкидаємо */
+        App_CriticalExit();
         return;
     }
     s_ring[s_head].t_us = t_us;
@@ -44,6 +50,8 @@ void Evt_LogAt(uint64_t t_us, const char *name, uint32_t arg)
     s_ring[s_head].arg  = arg;
     s_head = (s_head + 1U) % EVT_RING_LEN;
     s_count++;
+    App_CriticalExit();
+    App_OsWake(APP_TASK_LOGGER);
 }
 
 void Evt_LogArg(const char *name, uint32_t arg)
@@ -75,14 +83,24 @@ unsigned Evt_Flush(unsigned max_lines)
     char     line[96];
     unsigned done = 0U;
 
-    while ((s_count != 0U) && (done < max_lines))
+    while (done < max_lines)
     {
-        const evt_rec_t *r = &s_ring[s_tail];
+        evt_rec_t r;
 
-        (void)Evt_Format(line, sizeof(line), r->t_us, r->name, r->arg);
-        printf("%s\r\n", line);
+        /* Запис забирається з кільця під секцією, друк — поза нею (UART ≈ 5 мс) */
+        App_CriticalEnter();
+        if (s_count == 0U)
+        {
+            App_CriticalExit();
+            break;
+        }
+        r = s_ring[s_tail];
         s_tail = (s_tail + 1U) % EVT_RING_LEN;
         s_count--;
+        App_CriticalExit();
+
+        (void)Evt_Format(line, sizeof(line), r.t_us, r.name, r.arg);
+        printf("%s\r\n", line);
         done++;
     }
     return done;

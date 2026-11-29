@@ -14,6 +14,7 @@
 #include "app.h"
 
 #include "app_config.h"
+#include "app_os.h"
 #include "app_tasks.h"
 #include "cam_test.h"
 #include "frames.h"
@@ -104,8 +105,8 @@ static void devices_self_test(void)
  * «BUILD,fw=SmartLock,lab=LR3,git=<хеш>,», його й шукає scripts/check_firmware.sh */
 void App_PrintBuild(void)
 {
-    printf("BUILD,fw=SmartLock,lab=LR3,git=" GIT_HASH ",cpu_hz=%lu,loop=superloop\r\n",
-           (unsigned long)Platform_CpuHz());
+    printf("BUILD,fw=SmartLock,lab=LR3,git=" GIT_HASH ",cpu_hz=%lu,loop=%s\r\n",
+           (unsigned long)Platform_CpuHz(), App_LoopName());
 }
 
 /* Запуск прикладної логіки */
