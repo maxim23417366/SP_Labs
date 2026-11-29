@@ -267,7 +267,8 @@ static void test_app_tasks_table_order(void)
   {
     TEST_ASSERT_EQUAL_STRING(names[i], Sched_Task(i)->name);
   }
-  TEST_ASSERT_EQUAL_UINT32(TBD_PERIOD_BUTTONS_US, Sched_Task(1)->period_us);
+  TEST_ASSERT_EQUAL_UINT32(PERIOD_BUTTONS_US, Sched_Task(1)->period_us);   /* K06: подієва, без періоду */
+  TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(1)->period_us);
   TEST_ASSERT_EQUAL_UINT32(TBD_PERIOD_SECURITY_US, Sched_Task(2)->period_us);
   TEST_ASSERT_EQUAL_UINT32(TBD_PERIOD_ENV_US, Sched_Task(3)->period_us);
   TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(0)->period_us);
@@ -493,8 +494,10 @@ static void test_stats_prints_every_metric_line(void)
   /* runs залежить від модулів sl_*: сильна FSM на першому проході ініціалізується (серво UNLOCK) */
   TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=fsm polls=4 runs="));
   /* формат JITTER — docs/metrics-spec.md §3.4 */
-  TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=buttons period_us=10000 min_us=0 max_us=0 missed=0\r\n"));
-  TEST_ASSERT_NOT_NULL(strstr(o, "JHIST name=buttons n=3 h_lt100us=3 "));
+  /* K06: buttons без періоду — POLL замість JITTER (rtos-design.md §8, п. 2) */
+  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=buttons polls=4 runs="));
+  TEST_ASSERT_NULL(strstr(o, "JITTER name=buttons"));
+  TEST_ASSERT_NULL(strstr(o, "JHIST name=buttons"));
   TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=security period_us=20000 "));
   TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, "JHIST name=env n=0 "));   /* 2 с ще не минули */

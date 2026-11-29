@@ -30,6 +30,7 @@
 #include "app_tasks.h"
 #include "platform.h"
 #include "platform_os.h"
+#include "sl_buttons.h"
 #include "sl_fsm.h"
 #include "sl_journal.h"
 
@@ -63,6 +64,9 @@ static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
 
 static StaticTimer_t s_tmr_exit_buf;
 static TimerHandle_t s_tmr_exit;
+
+static StaticTimer_t s_tmr_keydeb_buf;
+static TimerHandle_t s_tmr_keydeb;
 
 /* Задачі, яких будять через App_OsWake() */
 static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
@@ -211,8 +215,54 @@ static void fsm_task(void *arg)
   }
 }
 
-/* buttons: біти від EXTI (B1, кнопки коду) або період опитування ЛР3 (10 мс).
- * K06 переведе на чергу з ISR і таймери антидребезгу. */
+/* ---- Таймер антидребезгу кнопок (K06, issue #54) --------------------------------- */
+
+/* Біт сповіщення від таймера: старший, поза номерами джерел EXTI (platform_irq_src_t) */
+#define KEYDEB_NOTIFY_BIT   ((uint32_t)1U << 31)
+
+/* Колбек (Tmr Svc) лише будить buttons: чи дозрів антидребезг або тайм-аут коду,
+ * вирішує SmartLock_ButtonsPoll() за часом. */
+static void keydeb_cb(TimerHandle_t t)
+{
+  (void)t;
+  if (s_irq_buttons != NULL)
+  {
+    (void)xTaskNotify(s_irq_buttons, KEYDEB_NOTIFY_BIT, eSetBits);
+  }
+}
+
+static TickType_t s_keydeb_target;   /* тік ОС, на який поставлено таймер */
+
+/* Один таймер на найближчий дедлайн з SmartLock_ButtonsNextDueMs (антидребезг п'яти
+ * кнопок і тайм-аут коду), так само, як exit_delay_sync для FSM. Недочекану
+ * мілісекунду (розбіжність тіків HAL і ОС) наступний прохід відрахує новим залишком. */
+static void keydeb_sync(void)
+{
+  uint32_t due = SmartLock_ButtonsNextDueMs(Platform_Millis());
+
+  if (due != 0U)
+  {
+    TickType_t ticks  = ms_ticks(due);
+    TickType_t target = xTaskGetTickCount() + ticks;
+    int32_t    diff   = (int32_t)(target - s_keydeb_target);
+
+    /* Перезапуск лише коли таймер стоїть або дедлайн зсунувся більш ніж на 2 тіки:
+     * кожна команда — перемикання на Tmr Svc (пр. 7) */
+    if ((xTimerIsTimerActive(s_tmr_keydeb) == pdFALSE) || (diff > 2) || (diff < -2))
+    {
+      (void)xTimerChangePeriod(s_tmr_keydeb, ticks, 0U);
+      s_keydeb_target = target;
+    }
+  }
+  else if (xTimerIsTimerActive(s_tmr_keydeb) != pdFALSE)
+  {
+    (void)xTimerStop(s_tmr_keydeb, 0U);
+  }
+}
+
+/* buttons: без періоду. Спить, поки не прийде біт від EXTI (B1, кнопки коду) або від
+ * таймера антидребезгу / тайм-ауту коду; після кожного проходу таймер переставляється
+ * на найближчий дедлайн. Втрачених натискань замість джитера: докладніше — §3.3. */
 static void buttons_task(void *arg)
 {
   uint32_t bits;
@@ -221,7 +271,8 @@ static void buttons_task(void *arg)
   for (;;)
   {
     (void)AppTasks_ButtonsPass();
-    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits, us_ticks(TBD_PERIOD_BUTTONS_US));
+    keydeb_sync();
+    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits, portMAX_DELAY);
   }
 }
 
@@ -344,6 +395,9 @@ void AppRtos_Start(void)
   s_tmr_exit = xTimerCreateStatic("tmrExit", ms_ticks(SL_EXIT_DELAY_MS), pdFALSE, NULL,
                                   exit_delay_cb, &s_tmr_exit_buf);
   configASSERT(s_tmr_exit != NULL);
+  s_tmr_keydeb = xTimerCreateStatic("tmrKeyDeb", ms_ticks(TBD_BTN_DEBOUNCE_MS), pdFALSE, NULL,
+                                    keydeb_cb, &s_tmr_keydeb_buf);
+  configASSERT(s_tmr_keydeb != NULL);
 
   CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  &s_irq_buttons);
   CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);

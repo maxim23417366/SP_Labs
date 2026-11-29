@@ -69,6 +69,8 @@ static bool task_fsm(void)
     return SmartLock_FsmStep(Platform_Millis());
 }
 
+/* ЛР4 (K06): без періоду. Задачу ОС будить фронт EXTI або таймер антидребезгу (пасивно
+ * дедлайн дає SmartLock_ButtonsNextDueMs); у Super Loop прохід іде в кожному циклі. */
 static bool task_buttons(void)
 {
     bool b1 = take(LAT_B1);
@@ -241,7 +243,7 @@ void AppTasks_Init(void)
      * mem → logger). Індекс рядка = елемент enum idx_* (див. нижче). */
     Sched_Init();
     (void)Sched_Add("fsm",      task_fsm,      PERIOD_FSM_US,          SCHED_NO_PROBE);
-    (void)Sched_Add("buttons",  task_buttons,  TBD_PERIOD_BUTTONS_US,  SCHED_NO_PROBE);
+    (void)Sched_Add("buttons",  task_buttons,  PERIOD_BUTTONS_US,      SCHED_NO_PROBE);
     (void)Sched_Add("security", task_security, TBD_PERIOD_SECURITY_US, SCHED_NO_PROBE);
     (void)Sched_Add("env",      task_env,      TBD_PERIOD_ENV_US,      SCHED_NO_PROBE);
     /* I09: PB2 / PB12 — захоплення кадру і запис кадру у Flash (camera.c; до I09 ці

@@ -64,12 +64,11 @@ typedef struct
   uint32_t     uart_overruns;
   uint32_t     uart_rx_peak;      /* Platform_UartRxPeak() */
 
-  /* issue #51: черга завершених натискань кнопок коду (Platform_TakeKey) */
-  platform_key_t key_q[PLATFORM_KEY_QUEUE];
+  /* K06 (#54): кільце фронтів кнопок коду (Platform_TakeKeyEdge), як у ISR */
+  platform_key_edge_t key_q[PLATFORM_KEY_EDGE_QUEUE];
   unsigned     key_head;
   unsigned     key_tail;
   uint32_t     key_lost;
-  uint32_t     key_min_ms;        /* останній Platform_KeySetMinPress() */
 
   uint32_t     inputs;            /* Platform_ReadInputs(): біти PLATFORM_IN_* */
 
@@ -141,14 +140,16 @@ void fake_platform_dht_script(const fake_dht_step_t *steps, size_t n);
  * попередню подію ще не забрали — лише overrun, як на платі. */
 void fake_platform_raise_event(platform_event_t ev, uint32_t t_cycles);
 
-/* issue #51: як ISR кнопок коду — завершене натискання кнопки btn (0..3), натиснули о
- * t_down_ms, відпустили о t_up_ms (шкала Platform_Millis()). Коротші за key_min_ms
- * у чергу не йдуть; повна черга — key_lost. Такт натискання = t_down_ms * 1000. */
-void fake_platform_key(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms);
+/* K06 (#54): як ISR кнопок коду — фронт кнопки btn (0..3) у момент t_cyc / t_ms. Рівень
+ * піна не змінюється (його задає тест через fake_platform_set_inputs). Повне кільце
+ * — key_lost, як на платі. */
+void fake_platform_key_edge(uint8_t btn, uint32_t t_cyc, uint32_t t_ms);
 
-/* Те саме з окремими тактами: на платі під час зйомки мілісекунди майже стоять
- * (SysTick замаскований), а такти DWT ідуть — так моделюємо цей випадок. */
-void fake_platform_key_cyc(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms,
-                           uint32_t t_down_cyc, uint32_t t_up_cyc);
+/* Те саме за мікросекундами від 0 (1 такт = 1 мкс): t_ms = t_us / 1000. */
+void fake_platform_key_edge_us(uint8_t btn, uint32_t t_us);
+
+/* Два фронти без дребезгу: натиснули о t_down_ms, відпустили о t_up_ms (шкала
+ * Platform_Millis(), такт = мс * 1000) — те, що бачить задача, коли цикл стояв. */
+void fake_platform_key(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms);
 
 #endif /* FAKE_PLATFORM_H */
