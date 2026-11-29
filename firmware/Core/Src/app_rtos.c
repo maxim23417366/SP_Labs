@@ -1,14 +1,20 @@
 /**
   ******************************************************************************
   * @file    app_rtos.c
-  * @brief   ЛР4 (K02): задачі перехідної збірки, хуки ядра, лічильник run-time stats.
+  * @brief   ЛР4 (K03): задачі FreeRTOS, шов App ↔ ОС, хуки ядра, run-time stats.
   *
-  *          Задачі (статичні, docs/rtos-design.md §1, п. 5):
-  *            blink      пр. 2  тест ядра: LD2 (PA5) перемикається кожні 500 мс (vTaskDelay)
-  *            superloop  пр. 1  App_Loop() ЛР3 без змін — до K03
-  *          Пріоритет blink вищий: superloop не блокується (крутить цикл ЛР3), тож
-  *          blink отримує процесор лише тому, що витісняє його. Якщо LD2 блимає рівно
-  *          з періодом 1 с — витіснення й тік ядра працюють.
+  *          Задачі (статичні, docs/rtos-design.md §2; пріоритети й стеки —
+  *          app_rtos_cfg.h): buttons 6, security 5, fsm 4, cmd 3, storage 3, env 2,
+  *          logger 2, camera 1. Тіло кожної — цикл «чекати подію або тайм-аут →
+  *          прохід AppTasks_*Pass()»; уся логіка лишається в App/.
+  *
+  *          Шов App ↔ ОС (App/app_os.h): критичні секції навколо спільних кілець і
+  *          сповіщення задач після того, як їм покладено роботу. Це реалізація
+  *          qFsm / qJournal з §3.1: копія в кільце, відправлення без очікування,
+  *          лічильник відкинутих, споживач спить у ulTaskNotifyTake.
+  *
+  *          Точки розширення (слабкі, порожні): OsScenario_Start() — H05, перед
+  *          стартом планувальника; AppRtos_TickExtra() — M02 / H05, у хуку тіку.
   *
   *          Хуки виводять «FATAL …» прямо в регістри USART2 з вимкненими перериваннями:
   *          система вже зламана, тому без printf, HAL і м'ютекса UART.
@@ -18,55 +24,315 @@
 
 #include "main.h"
 #include "app.h"
+#include "app_config.h"
+#include "app_os.h"
+#include "app_rtos_cfg.h"
+#include "app_tasks.h"
+#include "platform.h"
+#include "platform_os.h"
+#include "sl_fsm.h"
+#include "sl_journal.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
+#include "timers.h"
 
-/* ---- Задачі ------------------------------------------------------------------- */
+#include <stdint.h>
 
-#define BLINK_PRIO          2U
-#define BLINK_PERIOD_MS     500U
-#define BLINK_STACK_WORDS   128U
+/* ---- Об'єкти ядра: усе статичне (rtos-design.md §1, п. 5) ---------------------- */
 
-#define SUPERLOOP_PRIO      1U
-/* Найглибший ланцюжок Super Loop ЛР3 — 4 136 Б (docs/limitations.md, обмеження 6;
- * docs/metrics/memory.md §2.2) + кадр контексту ядра з FPU. Тимчасово, до K03. */
-#define SUPERLOOP_STACK_WORDS  1280U
+#define STACK_ALIGNED   __attribute__((aligned(8)))
 
-static StaticTask_t s_blink_tcb;
-static StackType_t  s_blink_stack[BLINK_STACK_WORDS];
-static StaticTask_t s_superloop_tcb;
-static StackType_t  s_superloop_stack[SUPERLOOP_STACK_WORDS];
+static StaticTask_t s_tcb_buttons;
+static StaticTask_t s_tcb_security;
+static StaticTask_t s_tcb_fsm;
+static StaticTask_t s_tcb_cmd;
+static StaticTask_t s_tcb_storage;
+static StaticTask_t s_tcb_env;
+static StaticTask_t s_tcb_logger;
+static StaticTask_t s_tcb_camera;
 
-static void blink_task(void *arg)
+static StackType_t s_stk_buttons[TBD_STACK_BUTTONS_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_security[TBD_STACK_SECURITY_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_fsm[TBD_STACK_FSM_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_storage[TBD_STACK_STORAGE_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_env[TBD_STACK_ENV_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_logger[TBD_STACK_LOGGER_WORDS] STACK_ALIGNED;
+static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
+
+static StaticTimer_t s_tmr_exit_buf;
+static TimerHandle_t s_tmr_exit;
+
+/* Задачі, яких будять через App_OsWake() */
+static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
+
+/* ---- Шов App ↔ ОС (app_os.h) ---------------------------------------------------- */
+
+/* До старту планувальника працює один потік (App_Init), секція не потрібна. Не
+ * лише RUNNING: призупинений планувальник теж не «не стартував», а вхід і вихід
+ * мусять бути парні. Критична секція до vTaskStartScheduler() була б небезпечною:
+ * лічильник вкладень порту ще не обнулено, і BASEPRI лишився б піднятим. */
+static bool os_started(void)
+{
+  return xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED;
+}
+
+void App_CriticalEnter(void)
+{
+  if (os_started())
+  {
+    taskENTER_CRITICAL();
+  }
+}
+
+void App_CriticalExit(void)
+{
+  if (os_started())
+  {
+    taskEXIT_CRITICAL();
+  }
+}
+
+void App_OsWake(app_os_task_t t)
+{
+  TaskHandle_t h = (t < APP_TASK_COUNT) ? s_wake_task[t] : NULL;
+
+  /* Лічильник сповіщень: виклик до очікування не губиться, зайві — безпечні */
+  if ((h != NULL) && os_started())
+  {
+    (void)xTaskNotifyGive(h);
+  }
+}
+
+const char *App_LoopName(void)
+{
+  return "freertos";
+}
+
+/* ---- Допоміжне ------------------------------------------------------------------ */
+
+static TickType_t ms_ticks(uint32_t ms)
+{
+  return (TickType_t)platform_os_ticks(ms);   /* з округленням угору: 1–9 мс при 100 Гц ≠ 0 */
+}
+
+static TickType_t us_ticks(uint32_t us)
+{
+  return ms_ticks((us + 999U) / 1000U);
+}
+
+/* ---- Слабкі точки розширення ------------------------------------------------------ */
+
+/* H05: сценарії ОС (інші пріоритети, додаткові задачі тесту) — у власному файлі.
+ * Викликається після створення всіх об'єктів і до vTaskStartScheduler(). */
+__attribute__((weak)) void OsScenario_Start(void)
+{
+}
+
+/* M02 / H05: імпульс тіку на PB0, трасування. Викликається з vApplicationTickHook()
+ * (ISR SysTick, NVIC 15): без API ядра, лише короткі дії над регістрами. */
+__attribute__((weak)) void AppRtos_TickExtra(void)
+{
+}
+
+/* ---- Таймер EXIT_DELAY (§3.3) ----------------------------------------------------- */
+
+/* Колбек лише будить fsm: рішення, чи відлік завершено, приймає SmartLock_FsmStep().
+ * Таймер перезапускається за залишком, який знає FSM, тож зсув на 1 мс між тіком
+ * HAL (TIM11) і тіком ОС (SysTick) нічого не ламає: недочекану мілісекунду FSM
+ * відрахує новим залишком. */
+static void exit_delay_cb(TimerHandle_t t)
+{
+  (void)t;
+  App_OsWake(APP_TASK_FSM);
+}
+
+static TickType_t s_exit_target;   /* тік ОС, на який поставлено таймер */
+
+static void exit_delay_sync(void)
+{
+  uint32_t rem = SmartLock_FsmExitDelayRemainingMs(Platform_Millis());
+
+  if (rem != 0U)
+  {
+    TickType_t ticks  = ms_ticks(rem);
+    TickType_t target = xTaskGetTickCount() + ticks;
+    int32_t    diff   = (int32_t)(target - s_exit_target);
+
+    /* Перезапуск лише коли таймер стоїть або залишок зсунувся більш ніж на 2 тіки:
+     * кожна команда — перемикання на Tmr Svc (пр. 7) */
+    if ((xTimerIsTimerActive(s_tmr_exit) == pdFALSE) || (diff > 2) || (diff < -2))
+    {
+      (void)xTimerChangePeriod(s_tmr_exit, ticks, 0U);
+      s_exit_target = target;
+    }
+  }
+  else if (xTimerIsTimerActive(s_tmr_exit) != pdFALSE)
+  {
+    (void)xTimerStop(s_tmr_exit, 0U);
+  }
+}
+
+/* ---- Задачі ------------------------------------------------------------------------ */
+
+/* fsm: подія в черзі (App_OsWake з SmartLock_PostEvent), таймер EXIT_DELAY або
+ * страхувальний тайм-аут (тайм-аути фото в sl_camera_link) */
+static void fsm_task(void *arg)
 {
   (void)arg;
   for (;;)
   {
-    HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-    vTaskDelay(pdMS_TO_TICKS(BLINK_PERIOD_MS));
+    (void)AppTasks_FsmPass();
+    exit_delay_sync();
+    (void)ulTaskNotifyTake(pdTRUE, ms_ticks(TBD_FSM_POLL_MS));
   }
 }
 
-static void superloop_task(void *arg)
+/* buttons: біти від EXTI (B1, кнопки коду) або період опитування ЛР3 (10 мс).
+ * K06 переведе на чергу з ISR і таймери антидребезгу. */
+static void buttons_task(void *arg)
+{
+  uint32_t bits;
+
+  (void)arg;
+  for (;;)
+  {
+    (void)AppTasks_ButtonsPass();
+    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits, us_ticks(TBD_PERIOD_BUTTONS_US));
+  }
+}
+
+/* security: період 20 мс від абсолютного часу (без накопичення затримки), раніше —
+ * на біти EXTI (PIR, MPU_INT) */
+static void security_task(void *arg)
+{
+  uint32_t   bits;
+  TickType_t period = us_ticks(TBD_PERIOD_SECURITY_US);
+  TickType_t next   = xTaskGetTickCount() + period;
+
+  (void)arg;
+  for (;;)
+  {
+    TickType_t now  = xTaskGetTickCount();
+    int32_t    left = (int32_t)(next - now);
+
+    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits, (left > 0) ? (TickType_t)left : 0U);
+
+    now = xTaskGetTickCount();
+    if ((int32_t)(now - next) >= 0)
+    {
+      next += period;
+      if ((int32_t)(now - next) >= 0)
+      {
+        next = now + period;   /* пропустили кілька періодів — без «боргу» (як sched.c) */
+      }
+    }
+    (void)AppTasks_SecurityPass();
+  }
+}
+
+/* env: DHT11 + BMP180 кожні 2 с; перший прохід — через період, як у ЛР3 */
+static void env_task(void *arg)
+{
+  TickType_t last   = xTaskGetTickCount();
+  TickType_t period = us_ticks(TBD_PERIOD_ENV_US);
+
+  (void)arg;
+  for (;;)
+  {
+    (void)xTaskDelayUntil(&last, period);
+    (void)AppTasks_EnvPass();
+  }
+}
+
+/* storage: запис у FIFO журналу (App_OsWake) або страхувальний тайм-аут. Поки FIFO
+ * не порожня — без очікування: одна порція за прохід, як у ЛР3 */
+static void storage_task(void *arg)
 {
   (void)arg;
   for (;;)
   {
-    App_Loop();
+    (void)AppTasks_StoragePass();
+    if (SmartLock_JournalPending() == 0U)
+    {
+      (void)ulTaskNotifyTake(pdTRUE, ms_ticks(TBD_STORAGE_POLL_MS));
+    }
   }
 }
+
+/* cmd: DMA / IDLE UART будять її в Platform_UartRxWait() (H03). Прохід бере до
+ * UART_RX_PER_PASS символів, тож, поки є байти, проходи йдуть підряд */
+static void cmd_task(void *arg)
+{
+  (void)arg;
+  for (;;)
+  {
+    Platform_UartRxWait(TBD_CMD_POLL_MS);
+    while (AppTasks_CmdPass())
+    {
+    }
+  }
+}
+
+/* logger: сповіщення від Evt_Log або тайм-аут. Після проходу з роботою (друк EVT,
+ * рядок кадру) чекає лише один тік: друк порціями не повинен розтягуватись до 10 мс
+ * на порцію */
+static void logger_task(void *arg)
+{
+  (void)arg;
+  for (;;)
+  {
+    bool did = AppTasks_LoggerPass();
+
+    (void)ulTaskNotifyTake(pdTRUE, did ? (TickType_t)1U : ms_ticks(TBD_LOGGER_PERIOD_MS));
+  }
+}
+
+/* camera (K03): період 10 мс на пріоритеті 1; сповіщення від fsm і м'ютекс SPI на
+ * сторінку — K04 */
+static void camera_task(void *arg)
+{
+  TickType_t last   = xTaskGetTickCount();
+  TickType_t period = ms_ticks(TBD_CAMERA_POLL_MS);
+
+  (void)arg;
+  for (;;)
+  {
+    (void)AppTasks_CameraPass();
+    (void)xTaskDelayUntil(&last, period);
+  }
+}
+
+#define CREATE(fn, name, words, prio, stk, tcb, slot)                                         \
+  do                                                                                          \
+  {                                                                                           \
+    TaskHandle_t h_ = xTaskCreateStatic((fn), (name), (words), NULL, (prio), (stk), (tcb));  \
+    configASSERT(h_ != NULL);                                                                 \
+    if ((slot) != NULL)                                                                       \
+    {                                                                                         \
+      *(slot) = h_;                                                                           \
+    }                                                                                         \
+  } while (0)
 
 void AppRtos_Start(void)
 {
-  TaskHandle_t h;
+  static TaskHandle_t volatile *const no_slot = NULL;
 
-  h = xTaskCreateStatic(blink_task, "blink", BLINK_STACK_WORDS, NULL, BLINK_PRIO,
-                        s_blink_stack, &s_blink_tcb);
-  configASSERT(h != NULL);
-  h = xTaskCreateStatic(superloop_task, "superloop", SUPERLOOP_STACK_WORDS, NULL,
-                        SUPERLOOP_PRIO, s_superloop_stack, &s_superloop_tcb);
-  configASSERT(h != NULL);
+  s_tmr_exit = xTimerCreateStatic("tmrExit", ms_ticks(SL_EXIT_DELAY_MS), pdFALSE, NULL,
+                                  exit_delay_cb, &s_tmr_exit_buf);
+  configASSERT(s_tmr_exit != NULL);
+
+  CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  no_slot);
+  CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, no_slot);
+  CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
+  CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      no_slot);
+  CREATE(storage_task,  "storage",  TBD_STACK_STORAGE_WORDS,  PRIO_STORAGE,  s_stk_storage,  &s_tcb_storage,  &s_wake_task[APP_TASK_STORAGE]);
+  CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      no_slot);
+  CREATE(logger_task,   "logger",   TBD_STACK_LOGGER_WORDS,   PRIO_LOGGER,   s_stk_logger,   &s_tcb_logger,   &s_wake_task[APP_TASK_LOGGER]);
+  CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
+
+  OsScenario_Start();
 
   vTaskStartScheduler();
 
@@ -120,6 +386,8 @@ void vApplicationTickHook(void)
     s_rt_hi++;
   }
   s_rt_last = now;
+
+  AppRtos_TickExtra();   /* M02 / H05 (слабка, порожня) */
 }
 
 /* ---- FATAL: вивід без переривань, HAL і printf ------------------------------- */

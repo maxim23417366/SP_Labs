@@ -1,16 +1,21 @@
 /**
   ******************************************************************************
   * @file    app_rtos.h
-  * @brief   ЛР4 (K02): старт ядра FreeRTOS після App_Init().
+  * @brief   ЛР4 (K02, K03): старт ядра FreeRTOS після App_Init().
   ******************************************************************************
   */
 #ifndef APP_RTOS_H
 #define APP_RTOS_H
 
-/* Створює задачі (статично) і запускає планувальник. Не повертається.
- * K02 — перехідна збірка: Super Loop ЛР3 працює як одна задача «superloop»
- * (усі команди, логи й FR — як у ЛР3), поруч тестова задача «blink» (LD2, 500 мс).
- * K03 замінює «superloop» задачами з docs/rtos-design.md §2. */
+/* Створює таймер і задачі (статично, docs/rtos-design.md §2) і запускає планувальник.
+ * Не повертається. Викликається після App_Init(): та лишається місцем ініціалізації
+ * пристроїв і self-test до старту ядра. */
 void AppRtos_Start(void);
+
+/* Точки розширення (слабкі, порожні за замовчуванням), щоб M02 і H05 не правили app_rtos.c:
+ *   OsScenario_Start()   — H05: сценарії ОС; після створення всіх об'єктів, до vTaskStartScheduler()
+ *   AppRtos_TickExtra()  — M02 / H05: з vApplicationTickHook() (ISR тіку; без API ядра) */
+void OsScenario_Start(void);
+void AppRtos_TickExtra(void);
 
 #endif /* APP_RTOS_H */

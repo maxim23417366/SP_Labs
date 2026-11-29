@@ -1,0 +1,85 @@
+/**
+  ******************************************************************************
+  * @file    app_rtos_cfg.h
+  * @brief   ЛР4 (K03): пріоритети, стеки й тайм-аути задач (docs/rtos-design.md §2).
+  *
+  *          Кожне значення обгорнуте в #ifndef: збірки сценаріїв H05 задають свої
+  *          через -D… з make (наприклад, інші пріоритети або менший стек), не
+  *          редагуючи вихідники. Стеки — у словах (×4 Б). Значення з префіксом
+  *          TBD_ — стартові; уточнюють виміри M02 після S3.
+  ******************************************************************************
+  */
+#ifndef APP_RTOS_CFG_H
+#define APP_RTOS_CFG_H
+
+/* Пріоритети: що жорсткіший дедлайн, то вище (Tmr Svc — 7, configTIMER_TASK_PRIORITY) */
+#ifndef PRIO_BUTTONS
+#define PRIO_BUTTONS             6U
+#endif
+#ifndef PRIO_SECURITY
+#define PRIO_SECURITY            5U
+#endif
+#ifndef PRIO_FSM
+#define PRIO_FSM                 4U
+#endif
+#ifndef PRIO_CMD
+#define PRIO_CMD                 3U
+#endif
+#ifndef PRIO_STORAGE
+#define PRIO_STORAGE             3U
+#endif
+#ifndef PRIO_ENV
+#define PRIO_ENV                 2U
+#endif
+#ifndef PRIO_LOGGER
+#define PRIO_LOGGER              2U
+#endif
+#ifndef PRIO_CAMERA
+#define PRIO_CAMERA              1U
+#endif
+
+/* Стеки, слів */
+#ifndef TBD_STACK_BUTTONS_WORDS
+#define TBD_STACK_BUTTONS_WORDS  160U
+#endif
+#ifndef TBD_STACK_SECURITY_WORDS
+#define TBD_STACK_SECURITY_WORDS 224U
+#endif
+#ifndef TBD_STACK_FSM_WORDS
+#define TBD_STACK_FSM_WORDS      160U
+#endif
+#ifndef TBD_STACK_CMD_WORDS
+#define TBD_STACK_CMD_WORDS      512U
+#endif
+#ifndef TBD_STACK_STORAGE_WORDS
+#define TBD_STACK_STORAGE_WORDS  352U
+#endif
+#ifndef TBD_STACK_ENV_WORDS
+#define TBD_STACK_ENV_WORDS      352U
+#endif
+#ifndef TBD_STACK_LOGGER_WORDS
+#define TBD_STACK_LOGGER_WORDS   320U
+#endif
+#ifndef TBD_STACK_CAMERA_WORDS
+#define TBD_STACK_CAMERA_WORDS   352U
+#endif
+
+/* Тайм-аути очікування, мс. Періоди buttons / security / env — TBD_PERIOD_*_US з
+ * App/app_config.h (як у ЛР3, щоб порівняння було чесним). */
+#ifndef TBD_CMD_POLL_MS
+#define TBD_CMD_POLL_MS          10U    /* cmd: страхувальний тайм-аут очікування UART (§2) */
+#endif
+#ifndef TBD_LOGGER_PERIOD_MS
+#define TBD_LOGGER_PERIOD_MS     10U    /* logger: найдовше очікування без Evt_Log (§2) */
+#endif
+#ifndef TBD_FSM_POLL_MS
+#define TBD_FSM_POLL_MS          100U   /* fsm: тайм-аути фото (sl_camera_link) без подій */
+#endif
+#ifndef TBD_STORAGE_POLL_MS
+#define TBD_STORAGE_POLL_MS      100U   /* storage: страховка, якщо сповіщення не прийшло */
+#endif
+#ifndef TBD_CAMERA_POLL_MS
+#define TBD_CAMERA_POLL_MS       10U    /* camera (K03): період; у K04 — сповіщення від fsm */
+#endif
+
+#endif /* APP_RTOS_CFG_H */
