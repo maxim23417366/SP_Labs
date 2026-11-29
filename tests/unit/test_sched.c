@@ -965,6 +965,10 @@ static void test_each_pass_is_counted_in_its_own_table_entry(void)
   AppTasks_Init();
   for (int i = 0; i < 8; i++)
   {
+    if (i == 3)
+    {
+      fake_platform_advance_ms(TBD_PERIOD_ENV_US / 1000U);   /* env: перший прохід — через період */
+    }
     (void)pass_ret(pass[i], &o);
     for (int j = 0; j < 8; j++)
     {

@@ -52,7 +52,7 @@ DRV_BINS  := $(DRIVERS:%=$(BUILD)/test_%)
 APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak app_os_weak event_queue stats cmd evt cam_test frame_export \
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
              sl_camera_frames sl_diag
-APP_TESTS := stand_test app sched fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
+APP_TESTS := stand_test app sched rtos_passes fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
              sl_camera_frames sl_integration frame_export camera firmware app_os os_seam
 APP_DBLS  := fake_platform fake_sensors fake_camera
 APP_OBJS  := $(APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)

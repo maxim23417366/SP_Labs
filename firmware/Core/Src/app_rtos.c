@@ -305,11 +305,13 @@ static void security_task(void *arg)
   }
 }
 
-/* env: DHT11 + BMP180 кожні 2 с; перший прохід — через період, як у ЛР3 */
+/* env: прокидається кожні TBD_ENV_WAKE_MS (1 с) — нагляд за MPU-6050 і I2C, який у ЛР3
+ * робив App_Loop() раз на TBD_MPU_RETRY_MS. DHT11 + BMP180 (раз на 2 с, перший прохід — через
+ * період, як у ЛР3) у цьому ж проході вирішує App: AppTasks_EnvPass() */
 static void env_task(void *arg)
 {
   TickType_t last   = xTaskGetTickCount();
-  TickType_t period = us_ticks(TBD_PERIOD_ENV_US);
+  TickType_t period = ms_ticks(TBD_ENV_WAKE_MS);
 
   (void)arg;
   for (;;)

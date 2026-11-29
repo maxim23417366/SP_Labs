@@ -52,6 +52,13 @@ static uint64_t cycles64_to_us(uint64_t c)
     return (c / hz) * 1000000U + ((c % hz) * 1000000U) / hz;
 }
 
+void Perf_TimeKeep(void)
+{
+    App_CriticalEnter();
+    (void)time_cycles64();
+    App_CriticalExit();
+}
+
 uint64_t Perf_TimeUs64(void)
 {
     uint64_t c;

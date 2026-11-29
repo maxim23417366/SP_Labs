@@ -14,6 +14,7 @@
   */
 #include "app_tasks.h"
 
+#include "app.h"
 #include "app_config.h"
 #include "bench.h"
 #include "cmd.h"
@@ -22,6 +23,7 @@
 #include "frame_export.h"
 #include "platform.h"
 #include "sched.h"
+#include "sl_security.h"   /* TBD_MPU_RETRY_MS: крок нагляду за MPU-6050 */
 #include "smartlock_hooks.h"
 #include "stats.h"
 
@@ -182,6 +184,12 @@ static bool task_logger(void)
 {
     bool did = false;
 
+    /* B2: 64-бітний час живе лише поки його хтось викликає частіше, ніж раз на 44,7 с
+     * (переповнення DWT при 96 МГц). Sched_RunTask() робить це в кожному проході будь-якої
+     * задачі; тут — ще раз і незалежно від таблиці: logger прокидається щонайбільше через
+     * TBD_LOGGER_PERIOD_MS, тож час не «губиться» навіть за цілком тихої системи. */
+    Perf_TimeKeep();
+
     /* mem_peak потрапляє в EVT цього ж проходу — як у ЛР3, де mem йшла перед uart */
     if (mem_check(Platform_Millis()))
     {
@@ -202,6 +210,43 @@ static bool task_logger(void)
     return did;
 }
 
+/* ---- період без «боргу» (спільна арифметика задач ОС і env) ---------------------------
+ * Одиниці довільні (мс, тіки ОС); усе — різницями uint32_t зі знаком, тож обгортання
+ * лічильника (0xFFFFFFFF → 0) і зсув на ±1 між двома джерелами часу нічого не ламають. */
+void AppPeriod_Init(app_period_t *p, uint32_t now, uint32_t period)
+{
+    p->next   = now + period;
+    p->period = period;
+}
+
+uint32_t AppPeriod_Wait(const app_period_t *p, uint32_t now, uint32_t min_wait)
+{
+    int32_t left = (int32_t)(p->next - now);
+
+    return (left > 0) ? (uint32_t)left : min_wait;
+}
+
+bool AppPeriod_Due(app_period_t *p, uint32_t now, uint32_t early)
+{
+    if ((int32_t)(p->next - now) > (int32_t)early)
+    {
+        return false;
+    }
+    p->next += p->period;
+    if ((int32_t)(p->next - now) <= (int32_t)early)
+    {
+        p->next = now + p->period;   /* пропустили кілька періодів — без «боргу» (як sched.c) */
+    }
+    return true;
+}
+
+/* Крок пробудження env вкладається в період ціле число разів і не повільніший за нагляд
+ * за MPU-6050 (TBD_MPU_RETRY_MS) — інакше відновлення датчика відбувалось би рідше, ніж у ЛР3 */
+_Static_assert((TBD_PERIOD_ENV_US / 1000U) % TBD_ENV_WAKE_MS == 0U, "env period must be a multiple of the wake step");
+_Static_assert(TBD_ENV_WAKE_MS <= TBD_MPU_RETRY_MS, "env wake step must not exceed the MPU service period");
+
+static app_period_t s_env_period;
+
 /* ---- проходи для задач ОС ------------------------------------------------------------
  * Порядок у таблиці (AppTasks_Init) = ці індекси. Прохід = Sched_RunTask(): та сама
  * статистика, що в Super Loop. До AppTasks_Init() таблиці немає — прохід нічого не робить. */
@@ -221,10 +266,46 @@ enum
 bool AppTasks_FsmPass(void)      { return Sched_RunTask(IDX_FSM); }
 bool AppTasks_ButtonsPass(void)  { return Sched_RunTask(IDX_BUTTONS); }
 bool AppTasks_SecurityPass(void) { return Sched_RunTask(IDX_SECURITY); }
-bool AppTasks_EnvPass(void)      { return Sched_RunTask(IDX_ENV); }
+bool AppTasks_EnvPass(void)
+{
+    uint32_t now_ms;
+    bool     did = false;
+
+    if (!Sched_Started())
+    {
+        return false;
+    }
+    now_ms = Platform_Millis();
+
+    /* Те, що в Super Loop робив App_Loop() після Sched_RunOnce(): нагляд за MPU-6050 і
+     * I2C (MPU,FAULT / MPU,RECOVER / I2C,RECOVER). Задача env пр. 2 і так тримає I2C
+     * (м'ютекс H02 у Platform), тож окремої задачі не потрібно. App_SensorService() сама
+     * не частіше ніж раз на TBD_MPU_RETRY_MS, зайві виклики майже безкоштовні. Поза
+     * Sched_RunTask: у ЛР3 цей виклик теж не входив у STAT жодної задачі. */
+    App_SensorService(now_ms);
+
+    /* Задача ОС будить цей прохід кожні TBD_ENV_WAKE_MS, а DHT11 + BMP180 мають
+     * період TBD_PERIOD_ENV_US: перший прохід — через період, без «боргу». Допуск
+     * півкроку гасить розбіжність тіку ОС і TIM11 (±1 мс), як у Sched_RunTask(). */
+    if (AppPeriod_Due(&s_env_period, now_ms, TBD_ENV_WAKE_MS / 2U))
+    {
+        did = Sched_RunTask(IDX_ENV);
+    }
+    return did;
+}
 bool AppTasks_CameraPass(void)   { return Sched_RunTask(IDX_CAMERA); }
 bool AppTasks_StoragePass(void)  { return Sched_RunTask(IDX_STORAGE); }
-bool AppTasks_CmdPass(void)      { return Sched_RunTask(IDX_CMD); }
+bool AppTasks_CmdPass(void)
+{
+    if (!Sched_Started())
+    {
+        return false;
+    }
+    /* Те, що в Super Loop робив App_Loop() перед Sched_RunOnce(): трафік ЛР1 (команда l),
+     * за замовчуванням вимкнено. Поза Sched_RunTask: у ЛР3 цей виклик теж не входив у STAT. */
+    Platform_Poll();
+    return Sched_RunTask(IDX_CMD);
+}
 bool AppTasks_LoggerPass(void)   { return Sched_RunTask(IDX_LOGGER); }
 
 /* ---- ініціалізація ----------------------------------------------------------------- */
@@ -238,6 +319,7 @@ void AppTasks_Init(void)
     s_mem_stack = 0U;
     s_mem_arena = 0U;
     s_mem_next_ms = Platform_Millis() + (TBD_PERIOD_MEM_US / 1000U);
+    AppPeriod_Init(&s_env_period, Platform_Millis(), TBD_PERIOD_ENV_US / 1000U);
 
     /* Імена і порядок — docs/rtos-design.md §2 і §7.1 п. 4 (ЛР3: uart → cmd + logger,
      * mem → logger). Індекс рядка = елемент enum idx_* (див. нижче). */

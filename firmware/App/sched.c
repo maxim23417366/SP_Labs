@@ -183,6 +183,11 @@ bool Sched_RunTask(int idx)
     }
     t = &s_tasks[idx];
 
+    /* B2: у прошивці Sched_RunOnce() не викликається, тож 64-бітний час (perf.h) тримає
+     * живим кожен прохід будь-якої задачі: між проходами хоч однієї з них (logger ≤ 10 мс)
+     * ніколи не минає ціле переповнення DWT. */
+    Perf_TimeKeep();
+
     if (t->period_cyc != 0U)
     {
         uint32_t now   = Perf_Now();

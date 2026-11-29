@@ -14,6 +14,7 @@
 #define APP_TASKS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "perf.h"
 
@@ -39,6 +40,24 @@ bool AppTasks_CameraPass(void);
 bool AppTasks_StoragePass(void);
 bool AppTasks_CmdPass(void);
 bool AppTasks_LoggerPass(void);
+
+/* Період без «боргу» для задач ОС: next — момент наступного запуску в одиницях
+ * лічильника, який передає викликач (мс або тіки ОС). */
+typedef struct
+{
+    uint32_t next;
+    uint32_t period;
+} app_period_t;
+
+void     AppPeriod_Init(app_period_t *p, uint32_t now, uint32_t period);   /* next = now + period */
+
+/* Скільки чекати до next; якщо момент настав — min_wait (0 — не чекати, 1 — віддати
+ * процесор нижчим задачам після затяжного проходу). */
+uint32_t AppPeriod_Wait(const app_period_t *p, uint32_t now, uint32_t min_wait);
+
+/* true — час запуску настав (допускається на early раніше: розбіжність джерел часу).
+ * Зсуває next на період, а якщо пропущено кілька періодів — на period від now. */
+bool     AppPeriod_Due(app_period_t *p, uint32_t now, uint32_t early);
 
 /* I06: рядки STACK і HEAP (docs/metrics-spec.md §3.6) — запам'ятовує надруковані
  * значення; далі logger друкує нову пару лише тоді, коли максимум зріс. */

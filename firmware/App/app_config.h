@@ -24,6 +24,12 @@
                                               * використовується (лишився як крок опитування в тестах ЛР3) */
 #define TBD_PERIOD_SECURITY_US     20000U    /* MPU-6050, геркон */
 #define TBD_PERIOD_ENV_US          2000000U  /* DHT11 + BMP180; DHT11 не частіше 1 раз/с (datasheet) */
+/* ЛР4 (K03, правки за рев'ю B1): задача env прокидається частіше за DHT11 + BMP180 —
+ * кожні TBD_ENV_WAKE_MS, щоб нагляд за MPU-6050 і I2C (App_SensorService) ішов з тим самим
+ * кроком, що й у Super Loop ЛР3 (раз на TBD_MPU_RETRY_MS = 1 с), а не раз на 2 с. Крок має
+ * вкладатись у період env ціле число разів і не перевищувати TBD_MPU_RETRY_MS (sl_security.h);
+ * обидві умови перевіряє _Static_assert в app_tasks.c. */
+#define TBD_ENV_WAKE_MS            1000U
 #define PERIOD_STORAGE_US          0U        /* подієва: черга записів журналу */
 #define PERIOD_CMD_US              0U        /* ЛР4: cmd — подієва (UART), раніше задача uart */
 #define PERIOD_LOGGER_US           0U        /* ЛР4: logger — подієва, раніше uart (друк) і mem */
