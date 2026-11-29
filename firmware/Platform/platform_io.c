@@ -109,15 +109,16 @@ void Platform_IoInit(void)
   /* ЛР3 (issue #51): кнопки коду — EXTI на обидва фронти поверх опитування.
    * У firmware.ioc вони прості входи з pull-up (gpio.c); тут той самий pull-up, лише
    * з перериванням. Лінії EXTI 1, 4, 7, 9 інші піни не займають (VSYNC — 8, MPU — 5,
-   * PIR — 0, B1 — 13). Пріоритет 0, як в інших EXTI: ISR лише пише мітки часу. */
+   * PIR — 0, B1 — 13). Пріоритет 5, як в інших EXTI: ЛР4 — не вище за
+   * configMAX_SYSCALL_INTERRUPT_PRIORITY, бо ISR будитимуть задачі (rtos-design.md §4). */
   g.Pin   = BTN_1_Pin | BTN_2_Pin | BTN_3_Pin | BTN_4_Pin;
   g.Mode  = GPIO_MODE_IT_RISING_FALLING;
   g.Pull  = GPIO_PULLUP;
   g.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &g);
-  HAL_NVIC_SetPriority(EXTI1_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI1_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI1_IRQn);
-  HAL_NVIC_SetPriority(EXTI4_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI4_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI4_IRQn);
   /* EXTI9_5 (BTN_4 — 7, BTN_1 — 9) уже ввімкнено в gpio.c для MPU_INT і VSYNC */
 
