@@ -52,7 +52,7 @@ APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
              sl_camera_frames sl_diag
 APP_TESTS := stand_test app sched fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
-             sl_camera_frames sl_integration frame_export camera firmware
+             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam
 APP_DBLS  := fake_platform fake_sensors fake_camera
 APP_OBJS  := $(APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
 APP_BINS  := $(APP_TESTS:%=$(BUILD)/test_%)
@@ -124,7 +124,7 @@ $(BUILD)/app/%.o: $(FW_APP)/%.c $(APP_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_APP) $(COVFLAGS) -c $< -o $@
 
-$(APP_DBLS:%=$(BUILD)/doubles/%.o) $(BUILD)/doubles/fake_dvp.o $(BUILD)/doubles/fake_uart_dma.o: $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(APP_HDRS) $(DEV_HDRS)
+$(APP_DBLS:%=$(BUILD)/doubles/%.o) $(BUILD)/doubles/fake_dvp.o $(BUILD)/doubles/fake_uart_dma.o $(BUILD)/doubles/fake_app_os.o: $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(APP_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_APP) -c $< -o $@
 
@@ -158,6 +158,10 @@ APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o
 # символом зламають лінкування тут, ще до ARM-збірки.
 FW_APP_SRCS := $(sort $(basename $(notdir $(wildcard $(FW_APP)/*.c))))
 APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
+
+# ЛР4 (K03): test_os_seam бачить виклики шва App ↔ ОС — сильний fake_app_os.o замість слабких
+# app_os_weak.c (лише тут; test_app_os лінкується без нього) і власний бекенд журналу
+APP_OBJS_os_seam := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS)) $(BUILD)/doubles/fake_app_os.o
 
 # Тест sl_journal підставляє власний SmartLock_JournalOps() — без storage_ops.o
 APP_OBJS_sl_journal := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS))
