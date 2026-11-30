@@ -19,6 +19,7 @@
 #include "app.h"
 #include "bench.h"
 #include "cmd.h"
+#include "fake_app_os.h"
 #include "fake_delay.h"
 #include "fake_platform.h"
 #include "fake_w25q64.h"
@@ -103,6 +104,11 @@ static unsigned count(const char *hay, const char *needle)
     n++;
   }
   return n;
+}
+
+static void write_record_run(void)
+{
+  (void)Storage_WriteRecord(FLASH_LOG_TEST, 1U, 2U, FLASH_LOG_NO_FRAME, NULL);
 }
 
 static void flash_present(void)
@@ -556,6 +562,83 @@ static void test_bench_help_lists_journal_commands(void)
                                  "z corrupt newest record | LOG ERASE erase journal\r\n"));
 }
 
+/* ---- ЛР4 (K03, C1): storage і cmd пишуть в один журнал — кожен вхід під App_LogLock ---- */
+
+static void assert_lock_used_once_and_balanced(const char *what)
+{
+  TEST_ASSERT_TRUE_MESSAGE(fake_app_os.log_locks >= 1U, what);
+  TEST_ASSERT_EQUAL_UINT_MESSAGE(fake_app_os.log_locks, fake_app_os.log_unlocks, what);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, fake_app_os.log_depth, what);
+  TEST_ASSERT_EQUAL_UINT_MESSAGE(0U, fake_app_os.log_underflows, what);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(1, fake_app_os.log_max_depth, what);   /* не рекурсивне: без самоблокування */
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, fake_app_os.depth, what);           /* секції парні */
+}
+
+static void test_every_journal_entry_runs_under_the_log_lock(void)
+{
+  flash_present();
+  (void)capture(Storage_Init);
+  fake_app_os_reset();
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.log_locks);   /* монтування — до старту задач, без блокування */
+
+  (void)SmartLock_LogEvent(SL_LOG_MOTION, 0U);         /* задача storage */
+  (void)poll_all();
+  assert_lock_used_once_and_balanced("Storage_Append");
+
+  fake_app_os_reset();
+  (void)capture(Storage_Dump);
+  assert_lock_used_once_and_balanced("Storage_Dump");
+
+  fake_app_os_reset();
+  (void)cmd("d");                                       /* Dump усередині команди — без повторного Lock */
+  assert_lock_used_once_and_balanced("d");
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.log_locks);
+
+  fake_app_os_reset();
+  (void)cmd("e");
+  assert_lock_used_once_and_balanced("e");
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.log_locks);
+
+  fake_app_os_reset();
+  (void)cmd("z");
+  assert_lock_used_once_and_balanced("z");
+
+  fake_app_os_reset();
+  (void)capture(write_record_run);
+  assert_lock_used_once_and_balanced("Storage_WriteRecord");
+
+  fake_app_os_reset();
+  (void)line("LOG ERASE");
+  assert_lock_used_once_and_balanced("LOG ERASE");
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.log_locks);
+}
+
+static void test_journal_commands_without_flash_do_not_leave_lock_held(void)
+{
+  (void)capture(Storage_Init);                          /* Flash немає: журнал вимкнено */
+  fake_app_os_reset();
+  (void)cmd("d");                                       /* журналу немає: FLOG,cmd=d,err=state */
+  assert_lock_used_once_and_balanced("d без Flash");
+  fake_app_os_reset();
+  (void)line("LOG ERASE");                              /* Flash відсутня: відмова до блокування */
+  TEST_ASSERT_EQUAL_INT(0, fake_app_os.log_depth);
+  TEST_ASSERT_EQUAL_UINT(fake_app_os.log_locks, fake_app_os.log_unlocks);
+}
+
+/* Команда cmd пише у Flash номери 2..101, а fsm тим часом уже видала ID 2 і 3 (вони ще в черзі
+ * storage): наступні ID не повторюються, а номер, менший за вже записаний, відхиляє журнал */
+static void test_bench_events_do_not_rewind_ids_issued_meanwhile(void)
+{
+  flash_present();
+  (void)capture(Storage_Init);                          /* BOOT = seq 1 */
+  TEST_ASSERT_EQUAL_UINT32(2U, SmartLock_LogEvent(SL_LOG_MOTION, 0U));
+  TEST_ASSERT_EQUAL_UINT32(3U, SmartLock_LogEvent(SL_LOG_TAMPER, 0U));
+  (void)cmd("e");                                       /* Flash: seq 2..101 */
+  TEST_ASSERT_EQUAL_UINT32(102U, SmartLock_LogEvent(SL_LOG_MOTION, 0U));
+  SmartLock_JournalSetLastSeq(50U);                     /* запізніле старе значення */
+  TEST_ASSERT_EQUAL_UINT32(103U, SmartLock_LogEvent(SL_LOG_MOTION, 0U));
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -578,5 +661,8 @@ int main(void)
   RUN_TEST(test_dump_read_error);
   RUN_TEST(test_log_erase_line_command);
   RUN_TEST(test_bench_help_lists_journal_commands);
+  RUN_TEST(test_every_journal_entry_runs_under_the_log_lock);
+  RUN_TEST(test_journal_commands_without_flash_do_not_leave_lock_held);
+  RUN_TEST(test_bench_events_do_not_rewind_ids_issued_meanwhile);
   return UNITY_END();
 }

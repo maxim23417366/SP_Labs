@@ -36,12 +36,19 @@
  * SmartLock_TakeEvent() (event_queue.h) і змінює стан. */
 bool SmartLock_FsmStep(uint32_t now_ms);
 
-/* Раз на TBD_PERIOD_BUTTONS_US. b1_edge — був фронт USER B1 (мітки часу з EXTI
- * підключає I04; до того false). Сирий рівень входів — Platform_ReadInputs(). */
+/* Super Loop: кожен прохід; FreeRTOS: за фронтом EXTI і за таймером антидребезгу
+ * (SmartLock_ButtonsNextDueMs, sl_buttons.h). b1_edge — був фронт USER B1 (мітки часу
+ * з EXTI, I04). Сирий рівень входів — Platform_ReadInputs(). */
 bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge);
 
 /* Раз на TBD_PERIOD_SECURITY_US. pir_edge / mpu_edge — фронти з EXTI (з I04). */
 bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
+
+/* ЛР4 (K03): пробудження security від EXTI між кроками сітки 20 мс. Лише фронти PIR / MPU_INT
+ * у події: без читання MPU-6050 по I2C і без антидребезгу геркона — вони лишаються на сітці
+ * SmartLock_SecurityPoll(), щоб шум на лінії PIR не міг ні зайняти шину, ні змінити інтервал
+ * вибірок TAMPER (FR-06). Слабка: MOTION за фронтом PIR. */
+bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
 
 /* Раз на TBD_PERIOD_ENV_US */
 bool SmartLock_EnvPoll(uint32_t now_ms);

@@ -10,6 +10,7 @@
 #include <stdio.h>
 
 #include "app_config.h"
+#include "app_os.h"
 #include "cam_test.h"
 #include "evt.h"
 #include "frame_store.h"
@@ -28,14 +29,22 @@ void Camera_Init(void)
 
 bool SmartLock_CameraRequest(uint32_t event_id)
 {
-    if ((event_id == 0U) || (s_req != 0U) || CamTest_FrameLocked())
+    bool ok;
+
+    /* ЛР4: fsm (пр. 4) витісняє camera (пр. 1) і читає/пише s_req та лічильники — одна секція */
+    App_CriticalEnter();
+    ok = (event_id != 0U) && (s_req == 0U) && !CamTest_FrameLocked();
+    if (ok)
+    {
+        s_req = event_id;
+        s_stats.accepted++;
+    }
+    else
     {
         s_stats.rejected++;
-        return false;
     }
-    s_req = event_id;
-    s_stats.accepted++;
-    return true;
+    App_CriticalExit();
+    return ok;
 }
 
 bool Camera_Pending(void)
@@ -43,25 +52,18 @@ bool Camera_Pending(void)
     return s_req != 0U;
 }
 
-bool SmartLock_CameraPoll(uint32_t now_ms)
+/* Захоплення і запис кадру для запиту id; ресурс (CamTest_BusyEnter) уже зайнято */
+static void process_request(uint32_t id)
 {
     platform_cam_result_t r;
     platform_cam_status_t cap;
     const uint8_t *frame;
     size_t bytes = 0U;
-    uint32_t id = s_req;
     uint32_t t0;
     uint32_t store_cyc = 0U;
     const char *result;
     bool ok;
     bool aec_ok;
-
-    (void)now_ms;
-    if (id == 0U)
-    {
-        return false;
-    }
-    s_req = 0U;
 
     PROBE_ON(PLATFORM_PROBE_CAMERA);       /* PB2: захоплення кадру */
     ok = CamTest_Capture(&cap, &r);
@@ -103,6 +105,37 @@ bool SmartLock_CameraPoll(uint32_t now_ms)
            (unsigned long)id, result, CamTest_StatusName(cap),
            (unsigned long)Perf_CyclesToUs(r.cycles), (unsigned long)Perf_CyclesToUs(store_cyc),
            aec_ok ? "ok" : "settling");
+}
+
+bool SmartLock_CameraPoll(uint32_t now_ms)
+{
+    uint32_t id = s_req;
+
+    (void)now_ms;
+    if (id == 0U)
+    {
+        return false;
+    }
+    /* ЛР4 (C2): буфер кадру, DVP і SCCB — один ресурс з командами CAM … (задача cmd, пр. 3,
+     * витісняє цю, пр. 1). Зайнято командою або експортом кадру — кадр тривоги НЕ відкидаємо:
+     * запит лишається в s_req, наступний прохід (≤ TBD_CAMERA_POLL_MS) повторить спробу. */
+    if (!CamTest_BusyEnter())
+    {
+        s_stats.deferred++;
+        return false;
+    }
+    if (CamTest_FrameLocked())
+    {
+        CamTest_BusyExit();
+        s_stats.deferred++;
+        return false;
+    }
+    App_CriticalEnter();
+    s_req = 0U;
+    App_CriticalExit();
+
+    process_request(id);
+    CamTest_BusyExit();
     return true;
 }
 

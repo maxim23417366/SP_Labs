@@ -6,6 +6,7 @@
 #                    + тест форматування self-test (selftest)
 #                    + ЛР3 (I07): OV7670 і алгоритм захоплення DVP (Platform/camera_dvp.c)
 #                    + ЛР3: прийом USART2 через DMA-кільце (Platform/uart_rx.c, test_uart_rx)
+#                    + ЛР4 (K06): кільце фронтів кнопок коду (Platform/key_edges.c, test_key_edges)
 #   make coverage  — unit-тести + покриття firmware/Devices/*.c (поріг COV_MIN)
 #                    і firmware/App/*.c (поріг COV_MIN_APP), gcov
 #   make run-<name> — зібрати і запустити один тест, напр. make run-sl_fsm
@@ -48,11 +49,11 @@ DRV_BINS  := $(DRIVERS:%=$(BUILD)/test_%)
 # ЛР3 (I04): evt — подієві мітки EVT; (I07): cam_test — CAM TEST, fake_camera;
 # (I08): frame_export — експорт кадру на ПК; (I09): test_camera — з camera.c (див. нижче)
 # (I10): sl_diag — рядки DIAG у STATS; test_firmware — набір App/*.c прошивки (див. нижче)
-APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak event_queue stats cmd evt cam_test frame_export \
+APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak app_os_weak event_queue stats cmd evt cam_test frame_export \
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
-             sl_camera_frames sl_diag
-APP_TESTS := stand_test app sched fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
-             sl_camera_frames sl_integration frame_export camera firmware
+             sl_camera_frames sl_diag app_wait
+APP_TESTS := stand_test app sched rtos_passes fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
+             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam
 APP_DBLS  := fake_platform fake_sensors fake_camera
 APP_OBJS  := $(APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
 APP_BINS  := $(APP_TESTS:%=$(BUILD)/test_%)
@@ -61,7 +62,7 @@ COV_MIN_APP ?= 90
 
 # Слабкі точки підключення (smartlock_hooks_weak.c): окремий бінарник БЕЗ модулів
 # sl_* — інакше лінкер бере сильні реалізації і слабкі ніде не виконуються
-HOOKS_WEAK_SRCS := $(filter-out sl_%,$(APP_SRCS))
+HOOKS_WEAK_SRCS := $(filter-out sl_% app_wait,$(APP_SRCS))
 HOOKS_WEAK_OBJS := $(HOOKS_WEAK_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
 HOOKS_WEAK_BIN  := $(BUILD)/test_hooks_weak
 
@@ -73,13 +74,17 @@ DVP_OBJS  := $(BUILD)/plat/camera_dvp.o $(BUILD)/doubles/fake_dvp.o $(BUILD)/dou
 UART_BIN  := $(BUILD)/test_uart_rx
 UART_OBJS := $(BUILD)/plat/uart_rx.o $(BUILD)/doubles/fake_uart_dma.o
 
-BINS      := $(DRV_BINS) $(APP_BINS) $(HOOKS_WEAK_BIN) $(DVP_BIN) $(UART_BIN)
+# ЛР4 (K06, issue #54): кільце фронтів кнопок коду з Platform/ (без HAL, збирається як є)
+KEYE_BIN  := $(BUILD)/test_key_edges
+KEYE_OBJS := $(BUILD)/plat/key_edges.o
+
+BINS      := $(DRV_BINS) $(APP_BINS) $(HOOKS_WEAK_BIN) $(DVP_BIN) $(UART_BIN) $(KEYE_BIN)
 
 DEV_HDRS  := $(wildcard $(FW_DEV)/*.h)
 DBL_HDRS  := $(wildcard doubles/*.h)
 
 .PHONY: all run periph unit selftest coverage tools clean
-.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS)
+.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS)
 
 all: run
 
@@ -124,7 +129,7 @@ $(BUILD)/app/%.o: $(FW_APP)/%.c $(APP_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_APP) $(COVFLAGS) -c $< -o $@
 
-$(APP_DBLS:%=$(BUILD)/doubles/%.o) $(BUILD)/doubles/fake_dvp.o $(BUILD)/doubles/fake_uart_dma.o: $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(APP_HDRS) $(DEV_HDRS)
+$(APP_DBLS:%=$(BUILD)/doubles/%.o) $(BUILD)/doubles/fake_dvp.o $(BUILD)/doubles/fake_uart_dma.o $(BUILD)/doubles/fake_app_os.o: $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(APP_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_APP) -c $< -o $@
 
@@ -144,6 +149,14 @@ $(BUILD)/plat/uart_rx.o: $(FW_PLAT)/uart_rx.c $(FW_PLAT)/uart_rx.h $(FW_PLAT)/pl
 $(UART_BIN): unit/test_uart_rx.c $(UART_OBJS) $(UNITY_OBJ)
 	$(CC) $(CFLAGS_APP) $(COVFLAGS) $< $(UART_OBJS) $(UNITY_OBJ) -o $@
 
+# ЛР4 (K06): справжній Platform/key_edges.c
+$(BUILD)/plat/key_edges.o: $(FW_PLAT)/key_edges.c $(FW_PLAT)/key_edges.h $(FW_PLAT)/platform.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_APP) $(COVFLAGS) -c $< -o $@
+
+$(KEYE_BIN): unit/test_key_edges.c $(KEYE_OBJS) $(UNITY_OBJ)
+	$(CC) $(CFLAGS_APP) $(COVFLAGS) $< $(KEYE_OBJS) $(UNITY_OBJ) -o $@
+
 $(UNITY_OBJ): $(UNITY)/unity.c $(UNITY)/unity.h $(UNITY)/unity_internals.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_VENDOR) -c $< -o $@
@@ -158,6 +171,13 @@ APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o
 # символом зламають лінкування тут, ще до ARM-збірки.
 FW_APP_SRCS := $(sort $(basename $(notdir $(wildcard $(FW_APP)/*.c))))
 APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
+
+# ЛР4 (K03): test_os_seam бачить виклики шва App ↔ ОС — сильний fake_app_os.o замість слабких
+# app_os_weak.c (лише тут; test_app_os лінкується без нього) і власний бекенд журналу
+APP_OBJS_os_seam := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS)) $(BUILD)/doubles/fake_app_os.o
+
+# ЛР4 (K03, C1): test_storage бачить App_LogLock / App_LogUnlock — сильний fake_app_os.o замість слабких
+APP_OBJS_storage := $(APP_OBJS) $(BUILD)/doubles/fake_app_os.o
 
 # Тест sl_journal підставляє власний SmartLock_JournalOps() — без storage_ops.o
 APP_OBJS_sl_journal := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS))
@@ -206,8 +226,8 @@ coverage:
 	    printf "  %-12s lines %6.2f%% of %4d -> %s\n", "TOTAL", pct, tot, ok ? "OK" : "BELOW THRESHOLD"; \
 	    exit !ok }'
 	@echo
-	@echo "======== coverage: firmware/Platform/camera_dvp.c, uart_rx.c (gcov, line threshold $(COV_MIN_APP)%)"
-	@gcov -n -b -o $(BUILD)/plat $(FW_PLAT)/camera_dvp.c $(FW_PLAT)/uart_rx.c | awk -v min=$(COV_MIN_APP) ' \
+	@echo "======== coverage: firmware/Platform/camera_dvp.c, uart_rx.c, key_edges.c (gcov, line threshold $(COV_MIN_APP)%)"
+	@gcov -n -b -o $(BUILD)/plat $(FW_PLAT)/camera_dvp.c $(FW_PLAT)/uart_rx.c $(FW_PLAT)/key_edges.c | awk -v min=$(COV_MIN_APP) ' \
 	  /^File / { if (keep && got_l && !got_b) printf "\n"; f = $$2; gsub(/\047/, "", f); sub(/.*\//, "", f); \
 	    keep = ($$2 ~ /Platform\/[^\/]*\.c\047$$/); got_l = 0; got_b = 0; next } \
 	  keep && !got_l && /^Lines executed:/ { p = substr($$2, 10) + 0; n = $$4; got_l = 1; \

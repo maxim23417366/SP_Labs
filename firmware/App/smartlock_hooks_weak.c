@@ -66,6 +66,17 @@ __attribute__((weak)) bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge
     return true;
 }
 
+__attribute__((weak)) bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
+{
+    (void)now_ms;
+    (void)mpu_edge;
+    if (pir_edge)
+    {
+        (void)SmartLock_PostEvent(SL_EV_MOTION, 0U);   /* як у слабкій SmartLock_SecurityPoll() */
+    }
+    return pir_edge;
+}
+
 __attribute__((weak)) bool SmartLock_EnvPoll(uint32_t now_ms)
 {
     uint16_t     us[40];

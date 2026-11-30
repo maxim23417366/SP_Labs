@@ -161,7 +161,7 @@ void tearDown(void)
 static void test_boot_banner_tasks_and_strong_modules(void)
 {
   static const char *const names[] = { "fsm", "buttons", "security", "env", "camera",
-                                       "storage", "mem", "uart" };
+                                       "storage", "cmd", "logger" };
   char banner[96];
   const char *o;
 

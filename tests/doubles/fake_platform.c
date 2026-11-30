@@ -323,51 +323,44 @@ uint32_t Platform_EventOverruns(platform_event_t ev)
   return (ev < PLATFORM_EV_COUNT) ? fake_platform.ev_overruns[ev] : 0U;
 }
 
-/* ---- issue #51: черга натискань кнопок коду ---------------------------------------- */
-void fake_platform_key(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms)
+/* ---- K06 (#54): кільце фронтів кнопок коду ---------------------------------------- */
+void fake_platform_key_edge(uint8_t btn, uint32_t t_cyc, uint32_t t_ms)
 {
-  fake_platform_key_cyc(btn, t_down_ms, t_up_ms, t_down_ms * 1000U, t_up_ms * 1000U);
-}
+  unsigned next = (fake_platform.key_head + 1U) % PLATFORM_KEY_EDGE_QUEUE;
 
-void fake_platform_key_cyc(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms,
-                           uint32_t t_down_cyc, uint32_t t_up_cyc)
-{
-  unsigned next = (fake_platform.key_head + 1U) % PLATFORM_KEY_QUEUE;
-
-  /* як ISR: тривалість — за тактами (1 такт = 1 мкс) */
-  if ((uint32_t)(t_up_cyc - t_down_cyc) < fake_platform.key_min_ms * 1000U)
-  {
-    return;
-  }
   if (next == fake_platform.key_tail)
   {
     fake_platform.key_lost++;
     return;
   }
-  fake_platform.key_q[fake_platform.key_head].btn        = btn;
-  fake_platform.key_q[fake_platform.key_head].t_down_ms  = t_down_ms;
-  fake_platform.key_q[fake_platform.key_head].t_up_ms    = t_up_ms;
-  fake_platform.key_q[fake_platform.key_head].t_down_cyc = t_down_cyc;
-  fake_platform.key_q[fake_platform.key_head].t_up_cyc   = t_up_cyc;
+  fake_platform.key_q[fake_platform.key_head].btn   = btn;
+  fake_platform.key_q[fake_platform.key_head].t_cyc = t_cyc;
+  fake_platform.key_q[fake_platform.key_head].t_ms  = t_ms;
   fake_platform.key_head = next;
 }
 
-void Platform_KeySetMinPress(uint32_t min_press_ms)
+void fake_platform_key_edge_us(uint8_t btn, uint32_t t_us)
 {
-  fake_platform.key_min_ms = min_press_ms;
+  fake_platform_key_edge(btn, t_us, t_us / 1000U);
 }
 
-int Platform_TakeKey(platform_key_t *k)
+void fake_platform_key(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms)
+{
+  fake_platform_key_edge(btn, t_down_ms * 1000U, t_down_ms);
+  fake_platform_key_edge(btn, t_up_ms * 1000U, t_up_ms);
+}
+
+int Platform_TakeKeyEdge(platform_key_edge_t *e)
 {
   if (fake_platform.key_tail == fake_platform.key_head)
   {
     return 0;
   }
-  if (k != NULL)
+  if (e != NULL)
   {
-    *k = fake_platform.key_q[fake_platform.key_tail];
+    *e = fake_platform.key_q[fake_platform.key_tail];
   }
-  fake_platform.key_tail = (fake_platform.key_tail + 1U) % PLATFORM_KEY_QUEUE;
+  fake_platform.key_tail = (fake_platform.key_tail + 1U) % PLATFORM_KEY_EDGE_QUEUE;
   return 1;
 }
 

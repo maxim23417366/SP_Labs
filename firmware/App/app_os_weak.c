@@ -1,0 +1,36 @@
+/**
+  ******************************************************************************
+  * @file    app_os_weak.c
+  * @brief   Слабкі реалізації шва App ↔ ОС (app_os.h): без ОС нічого не роблять.
+  *
+  *          Хостові тести і Super Loop ЛР3 виконуються в одному потоці — захищати
+  *          нічого, будити нікого. Прошивка ЛР4 підміняє їх у Core/Src/app_rtos.c.
+  ******************************************************************************
+  */
+#include "app_os.h"
+
+__attribute__((weak)) void App_CriticalEnter(void)
+{
+}
+
+__attribute__((weak)) void App_CriticalExit(void)
+{
+}
+
+__attribute__((weak)) void App_LogLock(void)
+{
+}
+
+__attribute__((weak)) void App_LogUnlock(void)
+{
+}
+
+__attribute__((weak)) void App_OsWake(app_os_task_t t)
+{
+    (void)t;
+}
+
+__attribute__((weak)) const char *App_LoopName(void)
+{
+    return "superloop";
+}

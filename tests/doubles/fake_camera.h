@@ -20,6 +20,7 @@ typedef struct
   uint32_t              calls;
   platform_cam_cfg_t    last_cfg;
   size_t                last_cap;
+  void                (*on_capture)(void);   /* ЛР4: «витіснення» посеред захоплення (команда CAM … з cmd) */
 } fake_camera_t;
 
 extern fake_camera_t fake_camera;

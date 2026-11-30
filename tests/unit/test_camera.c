@@ -163,6 +163,101 @@ static void test_request_rules(void)
   TEST_ASSERT_FALSE(SmartLock_CameraPoll(0U));           /* без запиту задача нічого не робить */
 }
 
+
+/* ---- ЛР4 (K03, C2): команди CAM … і задача camera ділять буфер кадру, DVP і SCCB ------ */
+
+static const char *preempt_cmds[] = { "CAM TEST", "CAM PATTERN", "CAM LOAD 1", "CAM REG 0A", "CAM EXPORT" };
+
+static void preempt_by_cmd(void)
+{
+  /* cmd (пр. 3) витісняє camera (пр. 1) посеред захоплення: усі п'ять команд мусять
+   * відмовити, нічого не чіпаючи */
+  fake_camera.on_capture = NULL;
+  for (unsigned i = 0U; i < sizeof(preempt_cmds) / sizeof(preempt_cmds[0]); i++)
+  {
+    Cmd_Execute(preempt_cmds[i]);
+  }
+}
+
+static void test_cam_commands_refuse_while_camera_task_captures(void)
+{
+  const char *o;
+  uint32_t id;
+
+  flash_present();
+  camera_present();
+  (void)capture(run_boot);
+  id = security_event(SL_LOG_MOTION);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));
+
+  fake_camera.on_capture = preempt_by_cmd;
+  o = capture(run_poll);
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,busy,op=test,reason=capture\r\n"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,busy,op=pattern,reason=capture\r\n"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,busy,op=load,reason=capture\r\n"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,busy,op=reg,reason=capture\r\n"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,busy,op=export,reason=capture\r\n"));
+  TEST_ASSERT_NULL(strstr(o, "CAM,result,"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,photo,event="));         /* кадр тривоги записано цілим */
+  TEST_ASSERT_EQUAL_UINT32(1U, fake_camera.calls);             /* одне захоплення, а не два */
+  TEST_ASSERT_EQUAL_UINT32(1U, Camera_Stats()->stored);
+  TEST_ASSERT_FALSE(CamTest_Busy());                           /* прохід звільнив ресурс */
+  TEST_ASSERT_NOT_NULL(strstr(cmd("CAM PATTERN"), "CAM,pattern,"));   /* і команди знову можливі */
+}
+
+static void test_alarm_frame_is_deferred_not_dropped_while_cam_command_runs(void)
+{
+  const char *o;
+  uint32_t id;
+
+  flash_present();
+  camera_present();
+  (void)capture(run_boot);
+  id = security_event(SL_LOG_MOTION);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));
+
+  TEST_ASSERT_TRUE(CamTest_BusyEnter());                       /* команда CAM … у розпалі */
+  TEST_ASSERT_FALSE(CamTest_BusyEnter());                      /* вдруге — не можна */
+  o = capture(run_poll);
+  TEST_ASSERT_EQUAL_STRING("", o);                             /* нічого не знято і не надруковано */
+  TEST_ASSERT_TRUE(Camera_Pending());                          /* запит не загублено */
+  TEST_ASSERT_EQUAL_UINT32(0U, fake_camera.calls);
+  TEST_ASSERT_EQUAL_UINT32(1U, Camera_Stats()->deferred);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkAwaiting(id));
+  CamTest_BusyExit();
+
+  o = capture(run_poll);                                       /* наступний прохід — кадр знято */
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,photo,event="));
+  TEST_ASSERT_FALSE(Camera_Pending());
+  TEST_ASSERT_EQUAL_UINT32(1U, Camera_Stats()->stored);
+  TEST_ASSERT_EQUAL_UINT32(1U, SmartLock_CameraLinkStats()->ok);
+}
+
+static void test_alarm_frame_waits_for_export_to_finish(void)
+{
+  uint32_t id;
+
+  flash_present();
+  camera_present();
+  (void)capture(run_boot);
+  id = security_event(SL_LOG_MOTION);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));         /* запит прийнято до експорту */
+  (void)cmd("CAM PATTERN");
+  (void)cmd("CAM EXPORT");
+  TEST_ASSERT_TRUE(FrameExport_Busy());
+
+  (void)capture(run_poll);                                     /* експорт читає буфер: не затирати */
+  TEST_ASSERT_TRUE(Camera_Pending());
+  TEST_ASSERT_EQUAL_UINT32(0U, fake_camera.calls);
+  TEST_ASSERT_EQUAL_UINT32(1U, Camera_Stats()->deferred);
+  TEST_ASSERT_FALSE(CamTest_Busy());                           /* відкладений прохід ресурс не тримає */
+
+  FrameExport_Abort();
+  (void)capture(run_poll);
+  TEST_ASSERT_FALSE(Camera_Pending());
+  TEST_ASSERT_EQUAL_UINT32(1U, fake_camera.calls);
+}
+
 /* Головний критерій I09: write_frame / read_frame побайтно і прив'язка до ID події
  * в обидва боки (заголовок кадру → seq події, PHOTO_SAVED → seq і frame_id) */
 static void test_alarm_frame_written_and_read_back_bytewise(void)
@@ -444,6 +539,9 @@ int main(void)
 {
   UNITY_BEGIN();
   RUN_TEST(test_request_rules);
+  RUN_TEST(test_cam_commands_refuse_while_camera_task_captures);
+  RUN_TEST(test_alarm_frame_is_deferred_not_dropped_while_cam_command_runs);
+  RUN_TEST(test_alarm_frame_waits_for_export_to_finish);
   RUN_TEST(test_alarm_frame_written_and_read_back_bytewise);
   RUN_TEST(test_cam_load_after_restart_and_export_with_event_id);
   RUN_TEST(test_capture_error_gives_photo_err_capture);

@@ -12,6 +12,7 @@
   */
 #include "sl_camera_link.h"
 
+#include "app_os.h"
 #include "sl_journal.h"
 
 typedef struct
@@ -151,12 +152,17 @@ bool SmartLock_CameraLinkStart(uint32_t event_id, uint32_t now_ms)
 
 void SmartLock_OnCameraResult(uint32_t event_id, uint32_t frame_id, sl_cam_status_t status)
 {
-    camlink_slot_t *s = find_slot(event_id);
+    camlink_slot_t *s;
 
+    /* ЛР4 (K03): викликає задача camera (пр. 1), а слотами користується й fsm (пр. 4),
+     * яка її витісняє, — слот оновлюється однією секцією (повний перехід — K04) */
+    App_CriticalEnter();
+    s = find_slot(event_id);
     if ((s == NULL) || s->resolved)
     {
         /* не чекали: дубль, ID = 0 або результат уже після тайм-ауту (слот звільнено) */
         s_stats.unknown++;
+        App_CriticalExit();
         return;
     }
     if (status == SL_CAM_OK)
@@ -171,6 +177,7 @@ void SmartLock_OnCameraResult(uint32_t event_id, uint32_t frame_id, sl_cam_statu
                                                                                          : (uint32_t)SL_CAM_ERR_CAPTURE);
     }
     (void)flush(s);
+    App_CriticalExit();
 }
 
 bool SmartLock_CameraLinkAwaiting(uint32_t event_id)
@@ -207,6 +214,37 @@ bool SmartLock_CameraLinkPoll(uint32_t now_ms)
         }
     }
     return changed;
+}
+
+uint32_t SmartLock_CameraLinkNextDueMs(uint32_t now_ms)
+{
+    uint32_t best = 0U;
+
+    for (unsigned i = 0U; i < TBD_CAMLINK_PENDING_MAX; i++)
+    {
+        const camlink_slot_t *s = &s_slot[i];
+        uint32_t d;
+
+        if (!s->used)
+        {
+            continue;
+        }
+        if (s->resolved)
+        {
+            d = TBD_CAMLINK_RETRY_MS;   /* результат є, журнал був повний */
+        }
+        else
+        {
+            uint32_t el = (uint32_t)(now_ms - s->t_req_ms);
+
+            d = (el < TBD_CAM_RESULT_TIMEOUT_MS) ? (TBD_CAM_RESULT_TIMEOUT_MS - el) : 1U;
+        }
+        if ((best == 0U) || (d < best))
+        {
+            best = d;
+        }
+    }
+    return best;
 }
 
 unsigned SmartLock_CameraLinkPending(void)

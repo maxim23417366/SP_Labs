@@ -46,6 +46,15 @@ static void test_weak_hooks(void)
   TEST_ASSERT_TRUE(SmartLock_ButtonsPoll(0U, true));         /* фронт B1 = LOCK_REQUEST без антидребезгу */
   TEST_ASSERT_TRUE(SmartLock_SecurityPoll(0U, true, false)); /* фронт PIR = MOTION */
   TEST_ASSERT_EQUAL_UINT(2U, SmartLock_EventsPending());
+  TEST_ASSERT_FALSE(SmartLock_SecurityEdgePoll(0U, false, true));   /* ЛР4: ранній прохід — лише фронти PIR */
+  TEST_ASSERT_EQUAL_UINT(2U, SmartLock_EventsPending());
+  TEST_ASSERT_TRUE(SmartLock_SecurityEdgePoll(0U, true, false));
+  TEST_ASSERT_EQUAL_UINT(3U, SmartLock_EventsPending());
+  TEST_ASSERT_TRUE(SmartLock_FsmStep(0U));
+  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());
+  TEST_ASSERT_TRUE(SmartLock_ButtonsPoll(0U, true));
+  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(0U, true, false));
+  TEST_ASSERT_EQUAL_UINT(2U, SmartLock_EventsPending());
   TEST_ASSERT_TRUE(SmartLock_FsmStep(0U));                   /* слабка FSM лише вибирає чергу */
   TEST_ASSERT_FALSE(SmartLock_FsmStep(0U));
   TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());

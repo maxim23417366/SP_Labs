@@ -60,8 +60,8 @@ void App_PrintBuild(void);
  *     зі сну), рядок MPU,RECOVER. Відсутній модуль коштує одне звернення з NACK
  *     (~0,1 мс) на період, а помилка друкується один раз, а не щосекунди;
  *   - відновлення шини I2C (platform_bus.c) — рядок I2C,RECOVER.
- * Без затримок і циклів очікування. Зараз викликається з App_Loop(); у таблиці
- * задач Super Loop (app_tasks.c) її місце — окрема задача з тим самим періодом. */
+ * Без затримок і циклів очікування. Super Loop ЛР3 викликає її з App_Loop(); у ЛР4
+ * її викликає прохід задачі env (AppTasks_EnvPass, app_tasks.c) кожні TBD_ENV_WAKE_MS. */
 void App_SensorService(uint32_t now_ms);
 
 /* Скидання стану App_SensorService() (тести) */

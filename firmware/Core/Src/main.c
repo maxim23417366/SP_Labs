@@ -100,7 +100,7 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   App_Init();
-  /* ЛР4 (K02): задачі й планувальник FreeRTOS; звідси не повертається */
+  /* ЛР4 (K02, K03): задачі й планувальник FreeRTOS; звідси не повертається */
   AppRtos_Start();
   /* USER CODE END 2 */
 
@@ -111,7 +111,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* ЛР4: цикл ЛР3 (App_Loop) працює в задачі «superloop» (app_rtos.c) */
+    /* ЛР4 (K03): сюди не доходимо; роботу виконують задачі FreeRTOS (app_rtos.c), App_Loop лише для хостових тестів */
   }
   /* USER CODE END 3 */
 }

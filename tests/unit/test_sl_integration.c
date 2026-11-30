@@ -225,47 +225,33 @@ static void hold(uint32_t mask, bool pressed, uint32_t ms)
   run_for(ms);
 }
 
-/* Чисте натискання: 60 мс утримання (> антидребезгу 20 мс + період 10 мс), 60 мс пауза */
+/* Чисте натискання: 60 мс утримання (> антидребезгу 20 мс), 60 мс пауза */
 static void press(uint32_t mask)
 {
   hold(mask, true, 60U);
   hold(mask, false, 60U);
 }
 
-/* Сітка опитування buttons: від AppTasks_Init() кожні TBD_PERIOD_BUTTONS_US */
-static uint32_t s_grid_ms;
-
-static void align_to_poll(void)
-{
-  while (((now() - s_grid_ms) % (TBD_PERIOD_BUTTONS_US / 1000U)) != 0U)
-  {
-    run_for(1U);
-  }
-}
-
-/* Натискання з дребезгом на фронті і на спаді. Сегменти коротші за антидребезг
- * (20 мс), але деякі довші за період опитування (10 мс): опитування бачить той
- * самий рівень двічі поспіль. Від початку (вирівняно до опитування):
- *   натискання: P 3, R 2, P 17 (опитування 10, 20), R 23 (30, 40), далі P —
- *               останній відскок на +45 мс;
- *   відпускання: R 22 (10, 20), P 23 (30, 40), далі R.
- * Антидребезг коротший за 23 мс (або «два однакові опитування») дав би тут
- * зайву подію / символ. Для B1 кожен спадний фронт — ще й EXTI (I04): мітка
- * першого, решта — OVR, як дребезг на платі. */
-#define BOUNCE_LAST_MS 45U
+/* Натискання з дребезгом на фронті і на спаді. Усі сегменти коротші за антидребезг
+ * (20 мс), але найдовші — майже поріг; задача buttons (K06) працює без періоду, тож
+ * кожну зміну рівня бачить за мілісекундою. Від початку:
+ *   натискання: P 3, R 2, P 17, R 19, далі P — останній відскок на +41 мс;
+ *   відпускання: R 18, P 19, далі R.
+ * Сегмент, довший за антидребезг, був би окремим натисканням / відпусканням, а
+ * антидребезг, коротший за 19 мс, дав би тут зайву подію / символ. Для B1 кожен
+ * спадний фронт — ще й EXTI (I04): мітка першого, решта — OVR, як дребезг на платі. */
+#define BOUNCE_LAST_MS 41U
 
 static void press_bouncy(uint32_t mask)
 {
-  static const uint32_t down[] = { 3U, 2U, 17U, 23U };   /* натиснуто / відпущено по черзі */
-  static const uint32_t up[]   = { 22U, 23U };          /* відпущено / натиснуто по черзі */
+  static const uint32_t down[] = { 3U, 2U, 17U, 19U };   /* натиснуто / відпущено по черзі */
+  static const uint32_t up[]   = { 18U, 19U };          /* відпущено / натиснуто по черзі */
 
-  align_to_poll();
   for (unsigned i = 0U; i < sizeof(down) / sizeof(down[0]); i++)
   {
     hold(mask, (i % 2U) == 0U, down[i]);
   }
   hold(mask, true, 80U);
-  align_to_poll();
   for (unsigned i = 0U; i < sizeof(up) / sizeof(up[0]); i++)
   {
     hold(mask, (i % 2U) != 0U, up[i]);
@@ -368,7 +354,6 @@ static void boot(uint32_t t0, bool door_closed)
   (void)capture(mount);               /* LOG,MOUNT; BOOT; нумерація з Flash */
   TEST_ASSERT_TRUE(Storage_Ready());
   AppTasks_Init();                    /* час, черга, таблиця задач */
-  s_grid_ms = t0;
   run_for(300U);                      /* security фіксує початковий стан дверей */
   TEST_ASSERT_EQUAL(SL_STATE_UNLOCKED, SmartLock_FsmState());
   TEST_ASSERT_EQUAL(door_closed ? SL_DOOR_CLOSED : SL_DOOR_OPEN, SmartLock_FsmDoor());
@@ -427,7 +412,6 @@ static void b1_bounce_then_15s_lock(uint32_t t0)
 
   boot(t0, true);
   fake_platform.servo_set_calls = 0U;   /* лише команди сценарію */
-  align_to_poll();
   t_press = now();
   /* дребезг 45 мс, утримання, дребезг відпускання: це одне натискання */
   t_acc = press_b1(true);
@@ -450,10 +434,10 @@ static void b1_bounce_then_15s_lock(uint32_t t0)
   TEST_ASSERT_EQUAL_UINT32(SL_EXIT_DELAY_MS, servo_first_ms(TBD_SERVO_LOCK_US) - t_acc);   /* ±1 прохід = 1 мс */
 
   /* від першого дотику контакту: не менше антидребезгу 20 мс і не більше
-   * останнього відскоку + антидребезгу 20 мс + фази опитування 10 мс + прохід */
+   * останнього відскоку + антидребезгу 20 мс + прохід */
   TEST_ASSERT_TRUE((servo_first_ms(TBD_SERVO_LOCK_US) - t_press) >= SL_EXIT_DELAY_MS + TBD_BTN_DEBOUNCE_MS);
   TEST_ASSERT_TRUE((servo_first_ms(TBD_SERVO_LOCK_US) - t_press) <=
-                   SL_EXIT_DELAY_MS + BOUNCE_LAST_MS + TBD_BTN_DEBOUNCE_MS + (TBD_PERIOD_BUTTONS_US / 1000U) + 1U);
+                   SL_EXIT_DELAY_MS + BOUNCE_LAST_MS + TBD_BTN_DEBOUNCE_MS + 1U);
 
   run_for(20U);
   TEST_ASSERT_EQUAL_UINT(1U, count_type(SL_LOG_LOCK_ACTIVATED));   /* одне натискання = одна команда */

@@ -19,18 +19,34 @@
 
 /* ---- періоди runtime-задач, мкс (0 = перевірка в кожному проході) ----------- */
 #define PERIOD_FSM_US              0U        /* FR-03: 15 с рахує сам FSM за часом */
-#define TBD_PERIOD_BUTTONS_US      10000U    /* опитування 4 кнопок / B1 */
+#define PERIOD_BUTTONS_US          0U        /* ЛР4 (K06): buttons подієва: фронти EXTI + таймер антидребезгу */
+#define TBD_PERIOD_BUTTONS_US      10000U    /* ЛР3: період опитування 4 кнопок / B1; з K06 у таблиці задач не
+                                              * використовується (лишився як крок опитування в тестах ЛР3) */
 #define TBD_PERIOD_SECURITY_US     20000U    /* MPU-6050, геркон */
 #define TBD_PERIOD_ENV_US          2000000U  /* DHT11 + BMP180; DHT11 не частіше 1 раз/с (datasheet) */
+/* ЛР4 (K03, правки за рев'ю B1): задача env прокидається частіше за DHT11 + BMP180 —
+ * кожні TBD_ENV_WAKE_MS, щоб нагляд за MPU-6050 і I2C (App_SensorService) ішов з тим самим
+ * кроком, що й у Super Loop ЛР3 (раз на TBD_MPU_RETRY_MS = 1 с), а не раз на 2 с. Крок має
+ * вкладатись у період env ціле число разів і не перевищувати TBD_MPU_RETRY_MS (sl_security.h);
+ * обидві умови перевіряє _Static_assert в app_tasks.c. */
+#define TBD_ENV_WAKE_MS            1000U
 #define PERIOD_STORAGE_US          0U        /* подієва: черга записів журналу */
-#define PERIOD_UART_US             0U
-/* I06: перевірка максимуму стека / heap; рядок MEM друкується лише при зростанні */
+#define PERIOD_CMD_US              0U        /* ЛР4: cmd — подієва (UART), раніше задача uart */
+#define PERIOD_LOGGER_US           0U        /* ЛР4: logger — подієва, раніше uart (друк) і mem */
+/* I06: перевірка максимуму стека / heap (logger); рядок STACK / HEAP — лише при зростанні */
 #define TBD_PERIOD_MEM_US          1000000U
+
+/* ЛР4 (K03): найдовше очікування задачі fsm без подій, мс. Рішення про пробудження приймає
+ * AppTasks_FsmWaitMs() (залишок EXIT_DELAY, тайм-аути camera link); це лише довгий страхувальний
+ * запас на випадок пропущеного сповіщення, а не період опитування. */
+#ifndef TBD_FSM_POLL_MS
+#define TBD_FSM_POLL_MS            1000U
+#endif
 
 /* ---- вимірювання ---------------------------------------------------------------- */
 #define PERF_CPU_WINDOW_MS         1000U     /* вікно CPU Load (методичка §5.1, приклад 4) */
 #define EVT_RING_LEN               64U       /* I04: EVT-записи в RAM до виводу */
-#define EVT_FLUSH_PER_PASS         2U        /* I04: рядків EVT за один прохід uart-задачі */
+#define EVT_FLUSH_PER_PASS         2U        /* I04: рядків EVT за один прохід logger */
 #define UART_RX_PER_PASS           32U       /* символів за один прохід (решта — наступного разу) */
 #define TBD_LOAD_PRINT             1U        /* I03: рядок LOAD pct= раз на секунду (0 — вимкнено) */
 #define CMD_LINE_MAX               48U       /* I03: довжина рядкової команди (STATS, PING ...) */

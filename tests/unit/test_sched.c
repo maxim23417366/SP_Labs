@@ -256,8 +256,9 @@ static void test_event_queue_fifo_overflow_and_wait(void)
 /* ---- таблиця задач SmartLock і слабкі точки підключення --------------------------- */
 static void test_app_tasks_table_order(void)
 {
-  /* I09: camera — подієва задача між env і storage (metrics-spec M-01) */
-  static const char *const names[] = { "fsm", "buttons", "security", "env", "camera", "storage", "mem", "uart" };
+  /* I09: camera — подієва задача між env і storage (metrics-spec M-01);
+   * ЛР4 (K03): uart → cmd + logger, mem → logger (rtos-design.md §7.1 п. 4) */
+  static const char *const names[] = { "fsm", "buttons", "security", "env", "camera", "storage", "cmd", "logger" };
 
   AppTasks_Init();
   TEST_ASSERT_TRUE(Sched_Started());
@@ -266,7 +267,8 @@ static void test_app_tasks_table_order(void)
   {
     TEST_ASSERT_EQUAL_STRING(names[i], Sched_Task(i)->name);
   }
-  TEST_ASSERT_EQUAL_UINT32(TBD_PERIOD_BUTTONS_US, Sched_Task(1)->period_us);
+  TEST_ASSERT_EQUAL_UINT32(PERIOD_BUTTONS_US, Sched_Task(1)->period_us);   /* K06: подієва, без періоду */
+  TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(1)->period_us);
   TEST_ASSERT_EQUAL_UINT32(TBD_PERIOD_SECURITY_US, Sched_Task(2)->period_us);
   TEST_ASSERT_EQUAL_UINT32(TBD_PERIOD_ENV_US, Sched_Task(3)->period_us);
   TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(0)->period_us);
@@ -418,14 +420,14 @@ static const char *capture_cmd(const char *line)
   return out;
 }
 
-static void test_mem_task_prints_stack_heap_only_on_new_maximum(void)
+static void test_logger_prints_stack_heap_only_on_new_maximum(void)
 {
   AppTasks_Init();
   fake_platform.stack_used = 600U;
   fake_platform.heap.arena = 1460U;
   AppTasks_PrintMem();                                  /* як App_Init() після self-test */
 
-  fake_platform.now_ms = 1000U;                         /* період mem — 1 с */
+  fake_platform.now_ms = 1000U;                         /* період перевірки піків — 1 с */
   TEST_ASSERT_NULL(strstr(capture_pass(), "STACK "));   /* нічого не зросло */
 
   fake_platform.stack_used = 712U;                      /* сценарій дійшов глибше */
@@ -492,12 +494,17 @@ static void test_stats_prints_every_metric_line(void)
   /* runs залежить від модулів sl_*: сильна FSM на першому проході ініціалізується (серво UNLOCK) */
   TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=fsm polls=4 runs="));
   /* формат JITTER — docs/metrics-spec.md §3.4 */
-  TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=buttons period_us=10000 min_us=0 max_us=0 missed=0\r\n"));
-  TEST_ASSERT_NOT_NULL(strstr(o, "JHIST name=buttons n=3 h_lt100us=3 "));
+  /* K06: buttons без періоду — POLL замість JITTER (rtos-design.md §8, п. 2) */
+  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=buttons polls=4 runs="));
+  TEST_ASSERT_NULL(strstr(o, "JITTER name=buttons"));
+  TEST_ASSERT_NULL(strstr(o, "JHIST name=buttons"));
   TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=security period_us=20000 "));
   TEST_ASSERT_NOT_NULL(strstr(o, "JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, "JHIST name=env n=0 "));   /* 2 с ще не минули */
-  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=uart "));
+  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=cmd "));
+  TEST_ASSERT_NOT_NULL(strstr(o, "POLL name=logger "));
+  TEST_ASSERT_NULL(strstr(o, "name=uart"));
+  TEST_ASSERT_NULL(strstr(o, "name=mem "));
   TEST_ASSERT_NOT_NULL(strstr(o, "STAT name=evq_wait n=0 "));
   TEST_ASSERT_NOT_NULL(strstr(o, "EVQ len=8 pending=0 max_depth=0 posted=0 dropped=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, "UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=0\r\n"));
@@ -834,15 +841,178 @@ static void test_strong_hooks_replace_weak(void)
   TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());   /* відмова DHT11 подій не дає */
 }
 
-static void test_uart_task_runs_lr2_commands(void)
+static void test_cmd_task_runs_lr2_commands(void)
 {
   AppTasks_Init();
   fake_platform.uart_rx = "?";
   fake_platform.uart_pos = 0U;
   Sched_RunOnce();
-  TEST_ASSERT_EQUAL_UINT(1U, (unsigned)fake_platform.uart_pos);   /* символ забрала uart-задача */
-  TEST_ASSERT_EQUAL_STRING("uart", Sched_Task(7)->name);
-  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(7)->exec.count);
+  TEST_ASSERT_EQUAL_UINT(1U, (unsigned)fake_platform.uart_pos);   /* символ забрала задача cmd */
+  TEST_ASSERT_EQUAL_STRING("cmd", Sched_Task(6)->name);
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(6)->exec.count);
+}
+
+/* ---- ЛР4 (K03): Sched_RunTask і проходи AppTasks_*Pass() --------------------------- */
+static void test_run_task_bookkeeping_matches_run_once(void)
+{
+  (void)Sched_Add("evt", event_task, 0U, SCHED_NO_PROBE);
+  (void)Sched_Add("per", periodic, 10000U, SCHED_NO_PROBE);
+  Sched_Start();
+
+  TEST_ASSERT_FALSE(Sched_RunTask(-1));
+  TEST_ASSERT_FALSE(Sched_RunTask(2));
+  TEST_ASSERT_EQUAL_UINT(0U, n_event);
+
+  /* подієва без роботи: polls++, у exec не йде */
+  TEST_ASSERT_FALSE(Sched_RunTask(0));
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(0)->polls);
+  TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(0)->exec.count);
+  event_has_work = true;
+  TEST_ASSERT_TRUE(Sched_RunTask(0));
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(0)->exec.count);
+  TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(0)->jit_n);   /* без періоду — без джитера */
+
+  /* періодична: на сітці (10, 20 мс) — джитер 0; прохід за подією посеред періоду
+   * (22 мс, до вузла 30 мс ще 8 мс > півперіоду) у джитер не йде, вузол не зсувається */
+  fake_platform.now_ms = 10U;
+  TEST_ASSERT_TRUE(Sched_RunTask(1));
+  fake_platform.now_ms = 20U;
+  (void)Sched_RunTask(1);
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(1)->jit_n);
+  fake_platform.now_ms = 22U;
+  (void)Sched_RunTask(1);
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(1)->jit_n);
+  TEST_ASSERT_EQUAL_UINT32(3U, Sched_Task(1)->exec.count);   /* періодичний прохід — завжди робота */
+  fake_platform.now_ms = 30U;
+  (void)Sched_RunTask(1);
+  TEST_ASSERT_EQUAL_UINT32(2U, Sched_Task(1)->jit_n);
+  TEST_ASSERT_EQUAL_INT32(0, Sched_Task(1)->jit_min);
+  TEST_ASSERT_EQUAL_UINT32(0U, Sched_Task(1)->missed);
+
+  /* трохи раніше вузла (в межах півперіоду) — теж «за розкладом» */
+  fake_platform.now_ms = 38U;
+  (void)Sched_RunTask(1);
+  TEST_ASSERT_EQUAL_UINT32(3U, Sched_Task(1)->jit_n);
+  TEST_ASSERT_EQUAL_INT32(-2000, Sched_Task(1)->jit_min);   /* 30 → 38: 8 мс замість 10 */
+
+  /* пропуск кількох періодів — «missed», без боргу */
+  fake_platform.now_ms = 100U;
+  (void)Sched_RunTask(1);
+  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(1)->missed);
+  TEST_ASSERT_EQUAL_UINT32(0U, Sched_Loops());   /* лічильник проходів Super Loop не чіпає */
+}
+
+static void test_run_task_closes_cpu_window(void)
+{
+  (void)Sched_Add("per", periodic, 100000U, SCHED_NO_PROBE);
+  Sched_Start();
+  work_ms = 100U;   /* кожен запуск — 100 мс роботи */
+
+  for (uint32_t ms = 100U; ms <= 1100U; ms += 100U)
+  {
+    fake_platform.now_ms = ms;
+    (void)Sched_RunTask(0);
+  }
+  TEST_ASSERT_TRUE(Sched_CpuStat()->count >= 1U);
+  TEST_ASSERT_TRUE(Sched_CpuLastPm() <= 1000U);   /* вікно, не більше 100 % (витіснення обрізається) */
+  TEST_ASSERT_TRUE(Sched_CpuLastPm() > 0U);
+}
+
+static bool pass_ret(bool (*pass)(void), const char **text)
+{
+  FILE *tmp = tmpfile();
+  int saved;
+  size_t n;
+  bool r;
+
+  out[0] = '\0';
+  *text = out;
+  if (tmp == NULL) { return false; }
+  fflush(stdout);
+  saved = dup(1);
+  dup2(fileno(tmp), 1);
+  r = pass();
+  fflush(stdout);
+  dup2(saved, 1);
+  close(saved);
+  rewind(tmp);
+  n = fread(out, 1U, sizeof(out) - 1U, tmp);
+  out[n] = '\0';
+  fclose(tmp);
+  return r;
+}
+
+static void test_passes_do_nothing_without_table(void)
+{
+  Sched_Init();
+  TEST_ASSERT_FALSE(AppTasks_FsmPass());
+  TEST_ASSERT_FALSE(AppTasks_ButtonsPass());
+  TEST_ASSERT_FALSE(AppTasks_SecurityPass());
+  TEST_ASSERT_FALSE(AppTasks_EnvPass());
+  TEST_ASSERT_FALSE(AppTasks_CameraPass());
+  TEST_ASSERT_FALSE(AppTasks_StoragePass());
+  TEST_ASSERT_FALSE(AppTasks_CmdPass());
+  TEST_ASSERT_FALSE(AppTasks_LoggerPass());
+}
+
+static void test_each_pass_is_counted_in_its_own_table_entry(void)
+{
+  bool (*const pass[])(void) = { AppTasks_FsmPass, AppTasks_ButtonsPass, AppTasks_SecurityPass,
+                                 AppTasks_EnvPass, AppTasks_CameraPass, AppTasks_StoragePass,
+                                 AppTasks_CmdPass, AppTasks_LoggerPass };
+  const char *o;
+
+  AppTasks_Init();
+  for (int i = 0; i < 8; i++)
+  {
+    if (i == 3)
+    {
+      fake_platform_advance_ms(TBD_PERIOD_ENV_US / 1000U);   /* env: перший прохід — через період */
+    }
+    (void)pass_ret(pass[i], &o);
+    for (int j = 0; j < 8; j++)
+    {
+      TEST_ASSERT_EQUAL_UINT32((j <= i) ? 1U : 0U, Sched_Task(j)->polls);
+    }
+  }
+}
+
+static void test_cmd_pass_runs_commands_and_leaves_logging_to_logger(void)
+{
+  const char *o;
+
+  AppTasks_Init();
+  Evt_Log("probe");
+  fake_platform.uart_rx = "PING 5\r";
+  fake_platform.uart_pos = 0U;
+  TEST_ASSERT_TRUE(pass_ret(AppTasks_CmdPass, &o));
+  TEST_ASSERT_NOT_NULL(strstr(o, "PONG seq=5 "));
+  TEST_ASSERT_NULL(strstr(o, "EVT t_us="));             /* друк EVT — не справа cmd */
+  TEST_ASSERT_TRUE(Evt_Pending() >= 1U);
+  TEST_ASSERT_FALSE(pass_ret(AppTasks_CmdPass, &o));    /* байтів немає — роботи немає */
+
+  TEST_ASSERT_TRUE(pass_ret(AppTasks_LoggerPass, &o));
+  TEST_ASSERT_NOT_NULL(strstr(o, "EVT t_us=0 name=probe\r\n"));
+  for (unsigned n = 0U; (Evt_Pending() != 0U) && (n < EVT_RING_LEN); n++)
+  {
+    (void)pass_ret(AppTasks_LoggerPass, &o);
+  }
+  TEST_ASSERT_EQUAL_UINT(0U, Evt_Pending());
+  TEST_ASSERT_FALSE(pass_ret(AppTasks_LoggerPass, &o));
+}
+
+static void test_logger_pass_prints_load_once_per_window(void)
+{
+  const char *o;
+
+  AppTasks_Init();
+  fake_platform.now_ms = 1100U;
+  (void)Sched_RunTask(0);                                /* закрити вікно CPU Load */
+  fake_platform.now_ms = 1200U;
+  (void)Sched_RunTask(0);
+  TEST_ASSERT_TRUE(pass_ret(AppTasks_LoggerPass, &o));
+  TEST_ASSERT_NOT_NULL(strstr(o, "LOAD pct="));
+  TEST_ASSERT_FALSE(pass_ret(AppTasks_LoggerPass, &o));  /* те саме вікно двічі не друкується */
 }
 
 int main(void)
@@ -858,7 +1028,7 @@ int main(void)
   RUN_TEST(test_app_tasks_table_order);
   RUN_TEST(test_posted_event_reaches_fsm_next_pass);
   RUN_TEST(test_strong_hooks_replace_weak);
-  RUN_TEST(test_uart_task_runs_lr2_commands);
+  RUN_TEST(test_cmd_task_runs_lr2_commands);
   RUN_TEST(test_loop_probe_pulses_every_pass);
   RUN_TEST(test_task_probe_wraps_only_its_task);
   RUN_TEST(test_react_probe_on_event_take);
@@ -867,11 +1037,17 @@ int main(void)
   RUN_TEST(test_evt_format_ring_and_drop);
   RUN_TEST(test_mark_uart_cmd_evt_and_uart_overrun);
   RUN_TEST(test_uart_rx_lost_drops_damaged_line);
-  RUN_TEST(test_mem_task_prints_stack_heap_only_on_new_maximum);
+  RUN_TEST(test_logger_prints_stack_heap_only_on_new_maximum);
   RUN_TEST(test_perf_format_helpers);
   RUN_TEST(test_stats_prints_every_metric_line);
   RUN_TEST(test_line_commands);
   RUN_TEST(test_uart_routes_lines_and_lr2_letters);
+  RUN_TEST(test_run_task_bookkeeping_matches_run_once);
+  RUN_TEST(test_run_task_closes_cpu_window);
+  RUN_TEST(test_passes_do_nothing_without_table);
+  RUN_TEST(test_each_pass_is_counted_in_its_own_table_entry);
+  RUN_TEST(test_cmd_pass_runs_commands_and_leaves_logging_to_logger);
+  RUN_TEST(test_logger_pass_prints_load_once_per_window);
   RUN_TEST(test_load_line_once_per_cpu_window);
   return UNITY_END();
 }

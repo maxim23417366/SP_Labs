@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "app_config.h"
+#include "app_os.h"
 #include "app_tasks.h"
 #include "cam_test.h"
 #include "cmd.h"
@@ -19,6 +20,17 @@
 #include "platform.h"
 #include "sched.h"
 #include "smartlock_hooks.h"
+
+/* ЛР4 (K03, правки за рев'ю C4): STATS виконує cmd (пр. 3), а лічильники пишуть вищі задачі
+ * (buttons 6, security 5, fsm 4) і витісняють її посеред Perf_StatAdd (sum — 64 біти, count / min /
+ * max узгоджені лише разом). Тому кожна структура копіюється під App_CriticalEnter (≈ 40–120 Б,
+ * кілька мікросекунд), а друк — з копії, поза секцією. */
+static void snapshot(void *dst, const void *src, size_t n)
+{
+    App_CriticalEnter();
+    (void)memcpy(dst, src, n);
+    App_CriticalExit();
+}
 
 static void print_stat(const perf_stat_t *s, bool raw)
 {
@@ -57,25 +69,33 @@ static void print_task(const sched_task_t *t, bool raw)
 void Stats_Print(bool raw)
 {
     char t_us[21];
-    const perf_stat_t *cpu = Sched_CpuStat();
+    perf_stat_t cpu;
+    perf_stat_t st;
 
+    snapshot(&cpu, Sched_CpuStat(), sizeof(cpu));
     (void)Perf_FormatU64(t_us, sizeof(t_us), Perf_TimeUs64());
     printf("STATS_BEGIN git=%s t_us=%s loops=%lu\r\n", GIT_HASH, t_us,
            (unsigned long)Sched_Loops());
-    print_stat(Sched_LoopStat(), raw);
+    snapshot(&st, Sched_LoopStat(), sizeof(st));
+    print_stat(&st, raw);
     printf("CPU name=cpu_load windows=%lu min_pm=%lu avg_pm=%lu max_pm=%lu\r\n",
-           (unsigned long)cpu->count, (unsigned long)cpu->min,
-           (unsigned long)Perf_StatAvg(cpu), (unsigned long)cpu->max);
+           (unsigned long)cpu.count, (unsigned long)cpu.min,
+           (unsigned long)Perf_StatAvg(&cpu), (unsigned long)cpu.max);
 
     for (int i = 0; i < Sched_Count(); i++)
     {
-        print_task(Sched_Task(i), raw);
+        sched_task_t t;
+
+        snapshot(&t, Sched_Task(i), sizeof(t));
+        print_task(&t, raw);
     }
 
     for (int i = 0; i < AppTasks_LatencyCount(); i++)
     {
-        const perf_latency_t *l = AppTasks_Latency(i);
+        perf_latency_t lc;
+        const perf_latency_t *l = &lc;
 
+        snapshot(&lc, AppTasks_Latency(i), sizeof(lc));
         /* затримка — звичайний STAT (metrics-spec §3.2, M-03); повторні фронти до
          * обробки — окремим рядком OVR, щоб рядок STAT лишився за регулярним виразом */
         print_stat(&l->st, raw);
@@ -83,9 +103,12 @@ void Stats_Print(bool raw)
                (unsigned long)Platform_EventOverruns(l->ev));
     }
 
-    print_stat(CamTest_Stat(), raw);   /* I07: тривалість захоплення кадру (CAM TEST) */
-    print_stat(CamTest_StoreStat(), raw);   /* I09: запис кадру у W25Q64 (camera.c) */
-    print_stat(SmartLock_EventsWaitStat(), raw);
+    snapshot(&st, CamTest_Stat(), sizeof(st));
+    print_stat(&st, raw);   /* I07: тривалість захоплення кадру (CAM TEST) */
+    snapshot(&st, CamTest_StoreStat(), sizeof(st));
+    print_stat(&st, raw);   /* I09: запис кадру у W25Q64 (camera.c) */
+    snapshot(&st, SmartLock_EventsWaitStat(), sizeof(st));
+    print_stat(&st, raw);
     printf("EVQ len=%u pending=%u max_depth=%u posted=%lu dropped=%lu\r\n", (unsigned)TBD_EVQ_LEN,
            SmartLock_EventsPending(), SmartLock_EventsMaxDepth(),
            (unsigned long)SmartLock_EventsPosted(), (unsigned long)SmartLock_EventsDropped());

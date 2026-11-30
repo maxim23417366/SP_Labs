@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "app_config.h"
+#include "app_os.h"
 #include "crc32.h"
 #include "evt.h"
 #include "frame_export.h"
@@ -26,6 +27,12 @@ static ov7670_t    s_cam;
 static bool        s_ready;
 static uint32_t    s_init_ms;       /* коли камеру налаштовано — відлік сходження AEC/AWB */
 static uint32_t    s_settle_ms;     /* скільки чекали сходження перед останнім кадром */
+/* ЛР4 (K03, правки за рев'ю C2): буфер кадру, DVP і SCCB — один ресурс. CAM TEST / PATTERN / LOAD /
+ * REG (задача cmd, пр. 3) можуть витіснити задачу camera (пр. 1) посеред охоронного кадру. Прапорець
+ * «зайнято» ставить прохід camera на весь час захоплення і запису і кожна з цих команд на час
+ * виконання; хто прийшов другим, дістає CAM,busy (cmd) або відкладає кадр до звільнення (camera —
+ * запит не губиться). Повне рішення (черга запитів, м'ютекс на сторінку) — K04. */
+static bool        s_busy;
 static perf_stat_t s_stat = PERF_STAT_INIT("camera");
 static perf_stat_t s_store_stat = PERF_STAT_INIT("flash_frame");   /* I09: запис кадру (camera.c) */
 
@@ -317,15 +324,46 @@ static void cam_load(const char *arg)
            (unsigned long)s_frame_bytes, (unsigned long)crc32_compute(s_frame, s_frame_bytes));
 }
 
-/* Буфер кадру не змінюється, поки йде експорт (I08) */
-static bool frame_locked(const char *op)
+bool CamTest_BusyEnter(void)
 {
-    if (FrameExport_Busy())
+    bool ok;
+
+    App_CriticalEnter();
+    ok = !s_busy;
+    s_busy = true;
+    App_CriticalExit();
+    return ok;
+}
+
+void CamTest_BusyExit(void)
+{
+    App_CriticalEnter();
+    s_busy = false;
+    App_CriticalExit();
+}
+
+bool CamTest_Busy(void)
+{
+    return s_busy;
+}
+
+/* Почати команду над буфером кадру: true — можна, прапорець «зайнято» поставлено (зняти
+ * CamTest_BusyExit()). Інакше CAM,busy уже надруковано. Буфер кадру не змінюється, поки
+ * йде експорт (I08), а у ЛР4 ще й поки його заповнює задача camera. */
+static bool begin_op(const char *op, bool check_export)
+{
+    if (!CamTest_BusyEnter())
     {
-        printf("CAM,busy,op=%s,reason=export\r\n", op);
-        return true;
+        printf("CAM,busy,op=%s,reason=capture\r\n", op);
+        return false;
     }
-    return false;
+    if (check_export && FrameExport_Busy())
+    {
+        CamTest_BusyExit();
+        printf("CAM,busy,op=%s,reason=export\r\n", op);
+        return false;
+    }
+    return true;
 }
 
 bool CamTest_LineCommand(const char *line)
@@ -336,22 +374,24 @@ bool CamTest_LineCommand(const char *line)
     }
     if (strcmp(line, "CAM TEST") == 0)
     {
-        if (!frame_locked("test"))
+        if (begin_op("test", true))
         {
             cam_capture();
+            CamTest_BusyExit();
         }
         return true;
     }
     if (strcmp(line, "CAM PATTERN") == 0)
     {
         /* I08: відомий кадр без камери — перевірка передачі й відновлення на ПК */
-        if (!frame_locked("pattern"))
+        if (begin_op("pattern", true))
         {
             CamTest_FillTestPattern(s_frame, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT);
             s_frame_bytes = CAMERA_FRAME_BYTES;
             s_frame_event = 0U;
             printf("CAM,pattern,bytes=%lu,crc=0x%08lX\r\n", (unsigned long)s_frame_bytes,
                    (unsigned long)crc32_compute(s_frame, s_frame_bytes));
+            CamTest_BusyExit();
         }
         return true;
     }
@@ -359,21 +399,30 @@ bool CamTest_LineCommand(const char *line)
     {
         /* I09: кадр із W25Q64 за frame_id назад у буфер (після рестарту теж) —
          * далі CAM EXPORT передає його на ПК з id = event_seq із заголовка */
-        if (!frame_locked("load"))
+        if (begin_op("load", true))
         {
             cam_load(line + 9);
+            CamTest_BusyExit();
         }
         return true;
     }
     if (strncmp(line, "CAM REG ", 8U) == 0)
     {
-        cam_reg(line + 8);
+        if (begin_op("reg", false))   /* SCCB спільний із захопленням, експорт йому не заважає */
+        {
+            cam_reg(line + 8);
+            CamTest_BusyExit();
+        }
         return true;
     }
     if (strcmp(line, "CAM EXPORT") == 0)
     {
         /* I08: останній кадр (CAM TEST або CAM PATTERN) на ПК — FRAME_BEGIN/FRM/FRAME_END */
-        if (s_frame_bytes != CAMERA_FRAME_BYTES)
+        if (CamTest_Busy())
+        {
+            printf("CAM,busy,op=export,reason=capture\r\n");   /* буфер зараз заповнюється */
+        }
+        else if (s_frame_bytes != CAMERA_FRAME_BYTES)
         {
             printf("CAM,export,status=no_frame\r\n");
         }
@@ -393,8 +442,12 @@ const perf_stat_t *CamTest_Stat(void)
 
 void CamTest_ResetStats(void)
 {
+    /* статистику пише задача camera (пр. 1), скидає cmd (пр. 3): секція, щоб не обнулити
+     * посеред Perf_StatAdd */
+    App_CriticalEnter();
     Perf_StatReset(&s_stat);
     Perf_StatReset(&s_store_stat);
+    App_CriticalExit();
 }
 
 perf_stat_t *CamTest_StoreStat(void)
@@ -418,6 +471,7 @@ bool CamTest_FrameLocked(void)
 
 void CamTest_Reset(void)
 {
+    s_busy = false;
     s_ready = false;
     s_frame_bytes = 0U;
     s_frame_event = 0U;

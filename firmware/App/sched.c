@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "app_config.h"
+#include "app_os.h"
 #include "platform.h"
 
 static sched_task_t s_tasks[SCHED_MAX_TASKS];
@@ -85,16 +86,23 @@ bool Sched_Started(void)
 
 void Sched_ResetStats(void)
 {
+    /* ЛР4: виконує cmd (пр. 3), а записи таблиці оновлюють вищі задачі (Sched_RunTask) — кожен запис
+     * скидається однією короткою секцією (≈ 100 Б), не всі разом: затримка вищих задач — на один
+     * запис, а не на всю таблицю */
     for (int i = 0; i < s_count; i++)
     {
+        App_CriticalEnter();
         task_reset_stats(&s_tasks[i]);
         s_tasks[i].started = false;   /* перший інтервал після скидання не рахуємо */
+        App_CriticalExit();
     }
+    App_CriticalEnter();
     Perf_StatReset(&s_loop);
     Perf_StatReset(&s_cpu);
     s_loops        = 0U;
     s_busy_cycles  = 0U;
     s_window_start = Perf_Now();
+    App_CriticalExit();
 }
 
 static void note_jitter(sched_task_t *t, uint32_t now)
@@ -129,10 +137,116 @@ static void note_jitter(sched_task_t *t, uint32_t now)
     t->started = true;
 }
 
+/* Закрити вікно CPU Load, якщо воно закінчилось. Викликає той, хто щойно додав
+ * busy: у Super Loop — кінець проходу, у ЛР4 — кінець проходу будь-якої задачі. */
+static void close_cpu_window(void)
+{
+    uint32_t window;
+    uint64_t busy = 0U;
+    bool     closed = false;
+
+    App_CriticalEnter();
+    window = Perf_Now() - s_window_start;
+    if (window >= Perf_UsToCycles(PERF_CPU_WINDOW_MS * 1000U))
+    {
+        busy           = s_busy_cycles;
+        s_busy_cycles  = 0U;
+        s_window_start = Perf_Now();
+        closed         = true;
+    }
+    App_CriticalExit();
+
+    if (closed)
+    {
+        /* ділення — поза секцією; cpu_last_pm і s_cpu пише лише той, хто закрив вікно
+         * (Perf_StatAdd сама бере секцію) */
+        uint64_t b = (busy > window) ? window : busy;
+
+        s_cpu_last_pm = (uint32_t)((b * 1000U) / window);
+        Perf_StatAdd(&s_cpu, s_cpu_last_pm);
+    }
+}
+
+static void add_busy(uint32_t dur)
+{
+    App_CriticalEnter();
+    s_busy_cycles += dur;
+    App_CriticalExit();
+}
+
+bool Sched_RunTask(int idx)
+{
+    sched_task_t *t;
+    uint32_t t0;
+    uint32_t dur;
+    bool     did;
+
+    if ((idx < 0) || (idx >= s_count))
+    {
+        return false;
+    }
+    t = &s_tasks[idx];
+
+    /* B2: у прошивці Sched_RunOnce() не викликається, тож 64-бітний час (perf.h) тримає
+     * живим кожен прохід будь-якої задачі: між проходами хоч однієї з них (logger ≤ 10 мс)
+     * ніколи не минає ціле переповнення DWT. */
+    Perf_TimeKeep();
+
+    if (t->period_cyc != 0U)
+    {
+        uint32_t now   = Perf_Now();
+        int32_t  ahead = (int32_t)(t->t_next - now);   /* > 0 — до вузла сітки ще далеко */
+
+        /* Проходи за подією (EXTI будить security раніше за період) — не запуск за
+         * розкладом: джитер їм не рахується, вузол сітки не зсувається. Решта
+         * проходів — на сітці в межах півперіоду (тік ОС і DWT не синхронні). */
+        if (ahead <= (int32_t)(t->period_cyc / 2U))
+        {
+            /* запис таблиці читає STATS (cmd) — оновлення одною короткою секцією */
+            App_CriticalEnter();
+            note_jitter(t, now);
+            if (ahead > 0)
+            {
+                t->t_next += t->period_cyc;
+            }
+            else
+            {
+                t->t_next += ((now - t->t_next) / t->period_cyc + 1U) * t->period_cyc;
+            }
+            App_CriticalExit();
+        }
+    }
+
+    t0 = Perf_Now();
+    if (t->probe >= 0)
+    {
+        PROBE_ON((unsigned)t->probe);
+    }
+    did = t->fn();
+    if (t->probe >= 0)
+    {
+        PROBE_OFF((unsigned)t->probe);
+    }
+    dur = Perf_Now() - t0;
+
+    App_CriticalEnter();
+    t->polls++;
+    if (did || (t->period_cyc != 0U))
+    {
+        Perf_StatAdd(&t->exec, dur);
+    }
+    App_CriticalExit();
+    if (did || (t->period_cyc != 0U))
+    {
+        add_busy(dur);
+    }
+    close_cpu_window();
+    return did;
+}
+
 void Sched_RunOnce(void)
 {
     uint32_t t_loop = Perf_Now();
-    uint32_t window;
 
     (void)Perf_TimeUs64();   /* тримати 64-бітний час: прохід < 44 с */
     PROBE_ON(PLATFORM_PROBE_LOOP);
@@ -176,7 +290,7 @@ void Sched_RunOnce(void)
         if (did || (t->period_cyc != 0U))
         {
             Perf_StatAdd(&t->exec, dur);
-            s_busy_cycles += dur;
+            add_busy(dur);
         }
     }
 
@@ -184,16 +298,7 @@ void Sched_RunOnce(void)
     Perf_StatAdd(&s_loop, Perf_Now() - t_loop);
     s_loops++;
 
-    window = Perf_Now() - s_window_start;
-    if (window >= Perf_UsToCycles(PERF_CPU_WINDOW_MS * 1000U))
-    {
-        uint64_t busy = (s_busy_cycles > window) ? window : s_busy_cycles;
-
-        s_cpu_last_pm = (uint32_t)((busy * 1000U) / window);
-        Perf_StatAdd(&s_cpu, s_cpu_last_pm);
-        s_busy_cycles  = 0U;
-        s_window_start = Perf_Now();
-    }
+    close_cpu_window();
 }
 
 int Sched_Count(void)
