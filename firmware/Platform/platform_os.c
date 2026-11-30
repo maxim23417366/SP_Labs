@@ -25,7 +25,7 @@ static StaticSemaphore_t s_mutex_buf[PLATFORM_LOCK_COUNT];
 static SemaphoreHandle_t s_mutex[PLATFORM_LOCK_COUNT];
 static volatile uint32_t s_timeouts[PLATFORM_LOCK_COUNT];
 
-static const char *const s_names[PLATFORM_LOCK_COUNT] = { "mI2c", "mSpi" };
+static const char *const s_names[PLATFORM_LOCK_COUNT] = { "mI2c", "mSpi", "mUartTx" };
 
 int platform_os_running(void)
 {
@@ -39,6 +39,11 @@ static TickType_t ms_to_ticks(uint32_t ms)
   uint64_t t = (((uint64_t)ms * configTICK_RATE_HZ) + 999U) / 1000U;
 
   return (t > (uint64_t)portMAX_DELAY - 1U) ? (portMAX_DELAY - 1U) : (TickType_t)t;
+}
+
+uint32_t platform_os_ticks(uint32_t ms)
+{
+  return (uint32_t)ms_to_ticks(ms);
 }
 
 void Platform_DelayMs(uint32_t ms)
@@ -99,10 +104,16 @@ void platform_os_unlock(platform_lock_t which)
     return;
   }
   /* Блокування, пропущене до старту ядра, нічого не взяло — і віддавати нічого */
-  if (xSemaphoreGetMutexHolder(s_mutex[which]) == xTaskGetCurrentTaskHandle())
+  if (platform_os_held(which))
   {
     (void)xSemaphoreGive(s_mutex[which]);
   }
+}
+
+bool platform_os_held(platform_lock_t which)
+{
+  return (which < PLATFORM_LOCK_COUNT) && platform_os_running() && (s_mutex[which] != NULL) &&
+         (xSemaphoreGetMutexHolder(s_mutex[which]) == xTaskGetCurrentTaskHandle());
 }
 
 uint32_t platform_os_lock_timeouts(platform_lock_t which)
