@@ -42,6 +42,16 @@ static void self_test_uart_output(const char *line, void *context)
     }
 }
 
+/* ЛР4 (H04): поріг і тривалість апаратного детектора руху MPU-6050. Стартові
+ * значення: поріг нижчий за TBD_TAMPER_THRESHOLD_MG (200 mg суми трьох осей), бо
+ * детектор порівнює кожну вісь окремо; уточнює I06 (10 ударів під час зйомки). */
+#ifndef TBD_MPU_MOT_THR_MG
+#define TBD_MPU_MOT_THR_MG   100U
+#endif
+#ifndef TBD_MPU_MOT_DUR_MS
+#define TBD_MPU_MOT_DUR_MS   1U
+#endif
+
 /* Ініціалізація пристроїв SmartLock */
 static void devices_init(void)
 {
@@ -52,6 +62,12 @@ static void devices_init(void)
         Platform_SensorI2c(),
         MPU6050_I2C_ADDR
     );
+    /* ЛР4 (H04, issue #57): удар піднімає MPU_INT (PB5) і тримає до наступного
+     * читання — ISR EXTI9_5 фіксує момент (mpu_lat), удар не губиться під час зйомки */
+    if (d->mpu_status == DEV_OK)
+    {
+        d->mpu_status = mpu6050_enable_motion_int(&d->mpu, TBD_MPU_MOT_THR_MG, TBD_MPU_MOT_DUR_MS);
+    }
 
     d->baro_status = bmp180_init(
         &d->baro,

@@ -33,13 +33,72 @@ dev_status_t mpu6050_check(mpu6050_t *dev)
   return (pwr == MPU6050_PWR_CLK_PLL_XGYRO) ? DEV_OK : DEV_ERR_STATE;
 }
 
-dev_status_t mpu6050_recover(mpu6050_t *dev)
+/* Записати налаштування детектора руху, що вже лежать у dev */
+static dev_status_t apply_motion_int(mpu6050_t *dev)
 {
+  const uint8_t on = (dev->mot_thr != 0U);
+  const uint8_t seq[][2] =
+  {
+    { MPU6050_REG_ACCEL_CONFIG, on ? MPU6050_ACCEL_HPF_5HZ : 0x00U },   /* ±2 g, як в init */
+    { MPU6050_REG_MOT_THR,      dev->mot_thr },
+    { MPU6050_REG_MOT_DUR,      dev->mot_dur },
+    { MPU6050_REG_INT_PIN_CFG,  MPU6050_INT_PIN_LATCH | MPU6050_INT_PIN_RD_CLEAR },
+    { MPU6050_REG_INT_ENABLE,   on ? MPU6050_INT_MOT : 0x00U },
+  };
+  dev_status_t st = DEV_OK;
+
+  for (size_t i = 0U; (i < sizeof(seq) / sizeof(seq[0])) && (st == DEV_OK); i++)
+  {
+    st = write_reg(dev, seq[i][0], seq[i][1]);
+  }
+  return st;
+}
+
+dev_status_t mpu6050_enable_motion_int(mpu6050_t *dev, uint16_t thr_mg, uint8_t dur_ms)
+{
+  uint32_t lsb;
+
   if ((dev == NULL) || (dev->bus == NULL))
   {
     return DEV_ERR_PARAM;
   }
-  return mpu6050_init(dev, dev->bus, dev->addr7);
+  /* Округлення вгору, щоб поріг не став нижчим за заданий; 1..255 */
+  lsb = (thr_mg + 1U) / 2U;
+  dev->mot_thr = (thr_mg == 0U) ? 0U : (uint8_t)((lsb > 255U) ? 255U : lsb);
+  dev->mot_dur = (dur_ms == 0U) ? 1U : dur_ms;
+  return apply_motion_int(dev);
+}
+
+dev_status_t mpu6050_read_int_status(mpu6050_t *dev, uint8_t *status)
+{
+  if ((dev == NULL) || (dev->bus == NULL) || (status == NULL))
+  {
+    return DEV_ERR_PARAM;
+  }
+  return dev->bus->read_reg(dev->bus->ctx, dev->addr7, MPU6050_REG_INT_STATUS, status, 1U);
+}
+
+dev_status_t mpu6050_recover(mpu6050_t *dev)
+{
+  uint8_t thr;
+  uint8_t dur;
+  dev_status_t st;
+
+  if ((dev == NULL) || (dev->bus == NULL))
+  {
+    return DEV_ERR_PARAM;
+  }
+  thr = dev->mot_thr;
+  dur = dev->mot_dur;
+  st  = mpu6050_init(dev, dev->bus, dev->addr7);
+  if ((st == DEV_OK) && (thr != 0U))
+  {
+    /* Після скидання чипа INT_ENABLE = 0 — без цього #57 повернувся б після recover */
+    dev->mot_thr = thr;
+    dev->mot_dur = dur;
+    st = apply_motion_int(dev);
+  }
+  return st;
 }
 
 dev_status_t mpu6050_init(mpu6050_t *dev, const dev_i2c_bus_t *bus, uint8_t addr7)
@@ -58,8 +117,10 @@ dev_status_t mpu6050_init(mpu6050_t *dev, const dev_i2c_bus_t *bus, uint8_t addr
   {
     return DEV_ERR_PARAM;
   }
-  dev->bus   = bus;
-  dev->addr7 = addr7;
+  dev->bus     = bus;
+  dev->addr7   = addr7;
+  dev->mot_thr = 0U;   /* переривання руху вмикає окремо mpu6050_enable_motion_int() */
+  dev->mot_dur = 0U;
 
   st = bus->read_reg(bus->ctx, addr7, MPU6050_REG_WHO_AM_I, &who, 1U);
   if (st != DEV_OK)
