@@ -274,7 +274,7 @@ static dev_status_t fake_transfer(void *ctx, const uint8_t *tx, uint8_t *rx, siz
   return DEV_OK;
 }
 
-static const dev_spi_bus_t bus = { NULL, fake_select, fake_deselect, fake_transfer };
+static const dev_spi_bus_t bus = { NULL, fake_select, fake_deselect, fake_transfer, NULL, NULL };
 
 const dev_spi_bus_t *fake_w25q64_bus(void)
 {

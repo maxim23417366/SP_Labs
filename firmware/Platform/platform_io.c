@@ -9,7 +9,11 @@
   */
 #include "board.h"
 #include "platform.h"
+#include "platform_os.h"
 #include "uart_rx.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
 
 /* ---- піни, яких немає в firmware.ioc ЛР1 ------------------------------------ */
 #define DOOR_PORT   GPIOB
@@ -162,15 +166,29 @@ static uint32_t wait_level(uint32_t level, uint32_t timeout_us)
   return ((cyc() - start) / cycles_per_us) + 1U;
 }
 
+/* ЛР4 (H02): замість одного вікна __disable_irq ≈ 5 мс (до 4 загублених тіків ОС —
+ * rtos-design.md §4.1):
+ *   - на весь обмін призупиняється планувальник (vTaskSuspendAll): жодна задача не
+ *     витіснить env посеред біта, а тіки ядро накопичує й доганяє в xTaskResumeAll;
+ *   - переривання вимикаються лише на одне коротке вікно — відповідь датчика
+ *     (≤ 370 мкс) або один біт (очікування фронту + HIGH, ≤ 200 мкс). Між бітами
+ *     відкладені ISR (тік, EXTI, DMA UART — кілька мкс) виконуються на початку
+ *     LOW-фази біта (≈ 50 мкс), тож тривалість HIGH вони не спотворюють.
+ * Вікно < 1 мс — SysTick (один відкладений запит) не губиться. */
 dev_status_t Platform_Dht11Capture(uint16_t high_us[40])
 {
   dev_status_t st = DEV_OK;
+  int os = platform_os_running();
 
-  /* Старт: МК тримає LOW >= 18 мс, потім відпускає лінію */
+  /* Старт: МК тримає LOW >= 18 мс, потім відпускає лінію. У задачі — vTaskDelay. */
   HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_RESET);
-  HAL_Delay(20U);
+  Platform_DelayMs(20U);
 
-  __disable_irq();   /* ~5 мс: переривання зіпсували б мікросекундні таймінги */
+  if (os)
+  {
+    vTaskSuspendAll();
+  }
+  __disable_irq();
   HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_SET);
   delay_us(30U);
 
@@ -179,25 +197,35 @@ dev_status_t Platform_Dht11Capture(uint16_t high_us[40])
   {
     st = DEV_ERR_TIMEOUT;
   }
+  __enable_irq();
 
   for (uint32_t i = 0U; (i < 40U) && (st == DEV_OK); i++)
   {
     /* кожен біт: ~50 мкс LOW, потім HIGH 26–28 мкс (0) або ~70 мкс (1) */
+    __disable_irq();
     if (wait_level(1U, 80U) == 0U)
     {
       st = DEV_ERR_TIMEOUT;
-      break;
     }
-    uint32_t start = cyc();
-    if (wait_level(0U, 120U) == 0U)
+    else
     {
-      st = DEV_ERR_TIMEOUT;
-      break;
+      uint32_t start = cyc();
+      if (wait_level(0U, 120U) == 0U)
+      {
+        st = DEV_ERR_TIMEOUT;
+      }
+      else
+      {
+        high_us[i] = (uint16_t)((cyc() - start) / cycles_per_us);
+      }
     }
-    high_us[i] = (uint16_t)((cyc() - start) / cycles_per_us);
+    __enable_irq();
   }
-  __enable_irq();
 
+  if (os)
+  {
+    (void)xTaskResumeAll();
+  }
   return st;
 }
 

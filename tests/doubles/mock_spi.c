@@ -19,6 +19,12 @@ static frame_script_t   script[MOCK_SPI_MAX_FRAMES];
 static size_t           frame_count;
 static int              cs_active;
 static unsigned         protocol_errors;
+/* ЛР4 (H02): блокування шини (mock_spi_bus_locked) */
+static int              lock_held;
+static unsigned         lock_calls;
+static unsigned         unlock_calls;
+static dev_status_t     lock_result;
+static int              use_lock;
 
 /* Довгі опитування BUSY (стирання — до 400 кадрів) не вміщаються в журнал:
  * такі кадри отримують відповідь останнього кадру сценарію. */
@@ -38,6 +44,10 @@ static void mock_select(void *ctx)
   if (cs_active)
   {
     protocol_errors++;
+  }
+  if (use_lock && !lock_held)
+  {
+    protocol_errors++;   /* кадр поза lock()/unlock() */
   }
   cs_active = 1;
   current_frame()->len = 0U;
@@ -87,7 +97,62 @@ static dev_status_t mock_transfer(void *ctx, const uint8_t *tx, uint8_t *rx, siz
   return DEV_OK;
 }
 
-static const dev_spi_bus_t bus = { NULL, mock_select, mock_deselect, mock_transfer };
+static dev_status_t mock_lock(void *ctx)
+{
+  (void)ctx;
+  lock_calls++;
+  if (lock_result != DEV_OK)
+  {
+    return lock_result;
+  }
+  if (lock_held)
+  {
+    protocol_errors++;   /* повторний lock() — операції не вкладаються */
+  }
+  lock_held = 1;
+  return DEV_OK;
+}
+
+static void mock_unlock(void *ctx)
+{
+  (void)ctx;
+  unlock_calls++;
+  if (!lock_held || cs_active)
+  {
+    protocol_errors++;   /* unlock() без lock() або посеред кадру */
+  }
+  lock_held = 0;
+}
+
+static const dev_spi_bus_t bus = { NULL, mock_select, mock_deselect, mock_transfer, NULL, NULL };
+static const dev_spi_bus_t bus_locked = { NULL, mock_select, mock_deselect, mock_transfer,
+                                          mock_lock, mock_unlock };
+
+const dev_spi_bus_t *mock_spi_bus_locked(void)
+{
+  use_lock = 1;
+  return &bus_locked;
+}
+
+void mock_spi_lock_result(dev_status_t st)
+{
+  lock_result = st;
+}
+
+unsigned mock_spi_lock_calls(void)
+{
+  return lock_calls;
+}
+
+unsigned mock_spi_unlock_calls(void)
+{
+  return unlock_calls;
+}
+
+int mock_spi_lock_held(void)
+{
+  return lock_held;
+}
 
 void mock_spi_reset(void)
 {
@@ -96,6 +161,11 @@ void mock_spi_reset(void)
   frame_count     = 0U;
   cs_active       = 0;
   protocol_errors = 0U;
+  lock_held       = 0;
+  lock_calls      = 0U;
+  unlock_calls    = 0U;
+  lock_result     = DEV_OK;
+  use_lock        = 0;
 }
 
 const dev_spi_bus_t *mock_spi_bus(void)

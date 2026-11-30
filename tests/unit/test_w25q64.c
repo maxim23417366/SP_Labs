@@ -301,6 +301,72 @@ static void test_erase_sector_without_wel(void)
   TEST_ASSERT_EQUAL_size_t(3U, mock_spi_frame_count());
 }
 
+/* ---- ЛР4 (H02): шина під м'ютексом на всю операцію ------------------------ */
+
+static void init_locked(void)
+{
+  mock_spi_set_miso(0U, miso_jedec, sizeof(miso_jedec));
+  TEST_ASSERT_EQUAL(DEV_OK, w25q64_init(&dev, mock_spi_bus_locked(), fake_delay_ms));
+}
+
+static void test_lock_wraps_whole_write_page(void)
+{
+  static const uint8_t data[] = { 0x01, 0x02 };
+
+  init_locked();
+  mock_spi_set_miso(2U, miso_sr_wel, sizeof(miso_sr_wel));
+  mock_spi_set_miso(4U, miso_sr_busy, sizeof(miso_sr_busy));
+  mock_spi_set_miso(5U, miso_sr_ready, sizeof(miso_sr_ready));
+
+  TEST_ASSERT_EQUAL(DEV_OK, w25q64_write_page(&dev, 0x000100UL, data, sizeof(data)));
+
+  /* init + write_page: по одному lock() на операцію, хоча кадрів у запису п'ять */
+  TEST_ASSERT_EQUAL_size_t(6U, mock_spi_frame_count());
+  TEST_ASSERT_EQUAL_UINT(2U, mock_spi_lock_calls());
+  TEST_ASSERT_EQUAL_UINT(2U, mock_spi_unlock_calls());
+  TEST_ASSERT_FALSE(mock_spi_lock_held());
+  TEST_ASSERT_EQUAL_UINT(0U, mock_spi_protocol_errors());   /* жодного кадру поза lock() */
+}
+
+static void test_lock_released_after_error(void)
+{
+  static const uint8_t data[] = { 0x01 };
+
+  init_locked();
+  mock_spi_set_miso(2U, miso_sr_ready, sizeof(miso_sr_ready));   /* WEL = 0 */
+
+  TEST_ASSERT_EQUAL(DEV_ERR_STATE, w25q64_write_page(&dev, 0U, data, sizeof(data)));
+  TEST_ASSERT_FALSE(mock_spi_lock_held());
+  TEST_ASSERT_EQUAL_UINT(mock_spi_lock_calls(), mock_spi_unlock_calls());
+  TEST_ASSERT_EQUAL_UINT(0U, mock_spi_protocol_errors());
+}
+
+static void test_lock_timeout_sends_nothing(void)
+{
+  uint8_t buf[4];
+
+  init_locked();
+  mock_spi_lock_result(DEV_ERR_TIMEOUT);   /* шину тримає інша задача */
+
+  TEST_ASSERT_EQUAL(DEV_ERR_TIMEOUT, w25q64_read(&dev, 0U, buf, sizeof(buf)));
+  TEST_ASSERT_EQUAL(DEV_ERR_TIMEOUT, w25q64_erase_sector(&dev, 0U));
+  TEST_ASSERT_EQUAL_size_t(1U, mock_spi_frame_count());   /* лише кадр init */
+  TEST_ASSERT_EQUAL_UINT(1U, mock_spi_unlock_calls());     /* unlock() лише після init */
+}
+
+static void test_lock_wraps_read_and_status(void)
+{
+  uint8_t buf[2];
+  uint8_t sr1 = 0U;
+
+  init_locked();
+  TEST_ASSERT_EQUAL(DEV_OK, w25q64_read(&dev, 0U, buf, sizeof(buf)));
+  TEST_ASSERT_EQUAL(DEV_OK, w25q64_read_status(&dev, &sr1));
+  TEST_ASSERT_EQUAL_UINT(3U, mock_spi_lock_calls());
+  TEST_ASSERT_EQUAL_UINT(3U, mock_spi_unlock_calls());
+  TEST_ASSERT_EQUAL_UINT(0U, mock_spi_protocol_errors());
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -324,5 +390,9 @@ int main(void)
   RUN_TEST(test_erase_sector_spi_error_on_command);
   RUN_TEST(test_erase_sector_rejects_unaligned);
   RUN_TEST(test_erase_sector_without_wel);
+  RUN_TEST(test_lock_wraps_whole_write_page);
+  RUN_TEST(test_lock_released_after_error);
+  RUN_TEST(test_lock_timeout_sends_nothing);
+  RUN_TEST(test_lock_wraps_read_and_status);
   return UNITY_END();
 }
