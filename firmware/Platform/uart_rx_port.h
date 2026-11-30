@@ -51,9 +51,19 @@ static inline void uart_rx_hw_start(uint8_t *buf, uint32_t n)
   HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, UART_RX_DMA_IRQ_PRIO, 0U);
   HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
 
+  /* ЛР4 (H03): IDLE лінії — коротка команда закінчилась, а до HT ще 1 024 Б.
+   * Обробник (uart_os.c) лише знімає прапорець і будить задачу cmd. */
+  HAL_NVIC_SetPriority(USART2_IRQn, UART_RX_DMA_IRQ_PRIO, 0U);
+  HAL_NVIC_EnableIRQ(USART2_IRQn);
+  USART2->CR1 |= USART_CR1_IDLEIE;
+
   s->CR |= DMA_SxCR_EN;
   USART2->CR3 |= USART_CR3_DMAR;           /* USART2 просить DMA на кожен прийнятий байт */
 }
+
+/* ЛР4 (H03): з ISR — є нові байти, розбудити задачу, що чекає в Platform_UartRxWait() */
+void uart_os_rx_kick_from_isr(void);
+#define uart_rx_hw_kick()   uart_os_rx_kick_from_isr()
 
 /* Обробник переривання DMA, який визначає uart_rx.c */
 #define UART_RX_DMA_IRQHandler  DMA1_Stream5_IRQHandler

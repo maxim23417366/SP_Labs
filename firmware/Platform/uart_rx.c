@@ -45,6 +45,7 @@ static uint32_t          s_peak;
 void UART_RX_DMA_IRQHandler(void)
 {
   s_halves += uart_rx_hw_take_halves();
+  uart_rx_hw_kick();   /* ЛР4 (H03): розбудити задачу cmd (uart_os.c) */
 }
 
 void UartRx_Start(void)

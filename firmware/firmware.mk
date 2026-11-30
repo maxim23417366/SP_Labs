@@ -97,7 +97,10 @@ WARN_VENDOR := -Wall -Wextra -Wno-unused-parameter
 
 LDSCRIPT := STM32F411xx_FLASH.ld
 # ЛР3 (I06): --print-memory-usage — заповнення FLASH / RAM після кожної збірки
-LDFLAGS  := $(MCU) -specs=nano.specs -T$(LDSCRIPT) -lc -lm -lnosys \
+# ЛР4 (H03): printf / puts / putchar → обгортки з Platform/uart_os.c (рядок під mUartTx).
+# puts і putchar теж: GCC сам замінює printf("…\n") на puts, а printf("x") — на putchar.
+WRAP_STDIO := -Wl,--wrap=printf -Wl,--wrap=puts -Wl,--wrap=putchar
+LDFLAGS  := $(MCU) -specs=nano.specs -T$(LDSCRIPT) $(WRAP_STDIO) -lc -lm -lnosys \
             -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref -Wl,--gc-sections \
             -Wl,--print-memory-usage
 
