@@ -52,7 +52,8 @@ CORE_SOURCES := \
   Core/Src/sysmem.c \
   Core/Src/syscalls.c \
   Core/Src/stm32f4xx_hal_timebase_tim.c \
-  Core/Src/app_rtos.c
+  Core/Src/app_rtos.c \
+  Core/Src/os_scenario.c
 
 # Лише модулі, увімкнені в Core/Inc/stm32f4xx_hal_conf.h (STM32Cube FW_F4 V1.28.3).
 # Навіщо кожен — docs/architecture.md, розділ «Модулі HAL».
@@ -74,7 +75,9 @@ ASM_SOURCES := startup_stm32f411xe.s
 
 # ---- Прапорці ------------------------------------------------------------------
 
-C_DEFS := -DUSE_HAL_DRIVER -DSTM32F411xE -DGIT_HASH=\"$(GIT_HASH)\"
+# ЛР4 (H05): додаткові -D для збірок сценаріїв ОС (кореневий Makefile, OS_SCENARIO=N)
+EXTRA_DEFS ?=
+C_DEFS := -DUSE_HAL_DRIVER -DSTM32F411xE -DGIT_HASH=\"$(GIT_HASH)\" $(EXTRA_DEFS)
 C_INCLUDES := \
   -ICore/Inc -IPlatform -IDevices -IApp \
   -IDrivers/STM32F4xx_HAL_Driver/Inc \

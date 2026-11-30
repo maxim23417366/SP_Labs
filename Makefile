@@ -58,15 +58,66 @@ DOCKER_RUN = docker run --rm $(DOCKER_USER) -v "$(CURDIR):/workspace" -w /worksp
 
 .DEFAULT_GOAL := build
 .PHONY: build clean test coverage check-deps flash monitor image help mem-report tools-test \
-        fw-check lab3 version host-checks
+        fw-check lab3 version host-checks os-scenarios
 REQUIRE_GIT ?= 0
 
 # Образ збирається з кешу за секунду, тому build завжди спирається на актуальний Dockerfile
 image:
 	docker build -q -t $(IMAGE) docker/
 
+# ---- ЛР4 (H05): збірки сценаріїв ОС (docs/lab_4/os-scenarios.md §1) ----------------
+# make build OS_SCENARIO=N [OS_VARIANT=A|B] — одна збірка в firmware/build/os/<лог>/;
+# make flash OS_SCENARIO=N …               — прошити її;
+# make os-scenarios                         — усі 10, копії .bin у firmware/build/os/<лог>.bin.
+# Без OS_SCENARIO — звичайна прошивка ЛР4, жоден сценарій не ввімкнений.
+OS_SCENARIO ?=
+OS_VARIANT  ?= A
+# №2: стек env = виміряний пік (STACK task=env used=…, M02) − 64 Б, у словах. Стартова оцінка.
+OS_ENV_STACK_WORDS ?= 160
+# №5: heap ОС, менший за динамічний запит OS_DYN_BYTES з Core/Src/os_scenario.c
+OS_HEAP_BYTES ?= 1024
+
+OS_LIST := 1A 1B 2A 2B 3A 4A 4B 5A 6A 6B
+OS_NAME_1A := OS-1-mutex
+OS_NAME_1B := OS-1-sem
+OS_NAME_2A := OS-2-check2
+OS_NAME_2B := OS-2-check0
+OS_NAME_3A := OS-3-starvation
+OS_NAME_4A := OS-4-nowait
+OS_NAME_4B := OS-4-timeout
+OS_NAME_5A := OS-5-heap
+OS_NAME_6A := OS-6-tick1000
+OS_NAME_6B := OS-6-tick100
+OS_DEFS_1A := -DOS_SCENARIO=1 -DTBD_SPI_MUTEX_MS=0xFFFFFFFFU
+OS_DEFS_1B := $(OS_DEFS_1A) -DPLATFORM_SPI_BINARY_SEM
+OS_DEFS_2A := -DOS_SCENARIO=2 -DTBD_STACK_ENV_WORDS=$(OS_ENV_STACK_WORDS)U -DconfigCHECK_FOR_STACK_OVERFLOW=2
+OS_DEFS_2B := -DOS_SCENARIO=2 -DTBD_STACK_ENV_WORDS=$(OS_ENV_STACK_WORDS)U -DconfigCHECK_FOR_STACK_OVERFLOW=0
+OS_DEFS_3A := -DOS_SCENARIO=3
+OS_DEFS_4A := -DOS_SCENARIO=4 -DOS_VARIANT_B=0
+OS_DEFS_4B := -DOS_SCENARIO=4 -DOS_VARIANT_B=1
+OS_DEFS_5A := -DOS_SCENARIO=5 -DconfigTOTAL_HEAP_SIZE=$(OS_HEAP_BYTES)U
+OS_DEFS_6A := -DOS_SCENARIO=6 -DconfigTICK_RATE_HZ=1000
+OS_DEFS_6B := -DOS_SCENARIO=6 -DconfigTICK_RATE_HZ=100
+
+ifneq ($(OS_SCENARIO),)
+  # Сценарії 3 і 5 без варіантів: OS_VARIANT ігнорується
+  OS_KEY  := $(OS_SCENARIO)$(if $(filter 3 5,$(OS_SCENARIO)),A,$(OS_VARIANT))
+  OS_NAME := $(OS_NAME_$(OS_KEY))
+  ifeq ($(OS_NAME),)
+    $(error OS_SCENARIO=$(OS_SCENARIO) OS_VARIANT=$(OS_VARIANT): такої збірки немає, є: $(OS_LIST))
+  endif
+  FW_BUILD_ARGS := BUILD_DIR=build/os/$(OS_NAME) 'EXTRA_DEFS=$(OS_DEFS_$(OS_KEY)) -DOS_SCENARIO_NAME=\"$(OS_NAME)\"'
+  BUILD_DIR     := $(FW_DIR)/build/os/$(OS_NAME)
+endif
+
 build: image
-	$(DOCKER_RUN) $(FW_MAKE) -j$(JOBS) all GIT_HASH=$(GIT_HASH)
+	$(DOCKER_RUN) $(FW_MAKE) -j$(JOBS) all GIT_HASH=$(GIT_HASH) $(FW_BUILD_ARGS)
+
+# Усі 10 збірок сценаріїв ОС однією командою (критерій Done H05)
+os-scenarios: image
+	$(foreach k,$(OS_LIST),$(MAKE) --no-print-directory build OS_SCENARIO=$(firstword $(subst A, ,$(subst B, ,$(k)))) OS_VARIANT=$(lastword $(subst 1, ,$(subst 2, ,$(subst 3, ,$(subst 4, ,$(subst 5, ,$(subst 6, ,$(k)))))))) && cp $(FW_DIR)/build/os/$(OS_NAME_$(k))/$(TARGET).bin $(FW_DIR)/build/os/$(OS_NAME_$(k)).bin && ) true
+	@echo "OS-SCENARIOS: PASS — 10 збірок, git=$(GIT_HASH):"
+	@ls -1 $(FW_DIR)/build/os/*.bin
 
 mem-report: build
 	$(DOCKER_RUN) $(FW_MAKE) mem-report GIT_HASH=$(GIT_HASH)
@@ -132,5 +183,7 @@ help:
 	@echo make host-checks - LR3 all checks without board + tests/build/I11_host_checks.log
 	@echo make version - print GIT_HASH that the next build will embed
 	@echo make flash   - build and flash the board via ST-Link
+	@echo "make build OS_SCENARIO=N [OS_VARIANT=A|B] - LR4 OS scenario build (make flash OS_SCENARIO=... to flash it)"
+	@echo make os-scenarios - all 10 OS scenario builds into firmware/build/os/NAME.bin
 	@echo make monitor - open UART terminal, PORT=$(PORT) BAUD=$(BAUD)
 	@echo make image   - rebuild Docker image
