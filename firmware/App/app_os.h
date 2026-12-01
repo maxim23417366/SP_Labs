@@ -17,6 +17,8 @@
 #ifndef APP_OS_H
 #define APP_OS_H
 
+#include <stdbool.h>
+
 /* Задачі, яких будять після того, як для них покладено роботу */
 typedef enum
 {
@@ -47,4 +49,12 @@ void App_OsWake(app_os_task_t t);
  * тому ім'я дає функція, а не прапорець, який виставляє AppRtos_Start(). */
 const char *App_LoopName(void);
 
+/* ЛР4 (M01): метрики ОС у UART (metrics-spec.md §3.7). Викликаються лише з команд у cmd.c.
+ * App_OsPrintMem — рядки STACK task=… для кожної задачі і OSHEAP (після рядків MEM ЛР3).
+ * App_OsTasksCommand — «TASKS» і «TASKS RESET»; true, якщо рядок — одна з цих команд.
+ * Без ОС (ЛР3, тести) нічого не друкують, а TASKS — невідома команда. */
+void App_OsPrintMem(void);
+bool App_OsTasksCommand(const char *line);
+
 #endif /* APP_OS_H */
+

@@ -52,7 +52,8 @@ CORE_SOURCES := \
   Core/Src/sysmem.c \
   Core/Src/syscalls.c \
   Core/Src/stm32f4xx_hal_timebase_tim.c \
-  Core/Src/app_rtos.c
+  Core/Src/app_rtos.c \
+  Core/Src/os_metrics.c
 
 # Лише модулі, увімкнені в Core/Inc/stm32f4xx_hal_conf.h (STM32Cube FW_F4 V1.28.3).
 # Навіщо кожен — docs/architecture.md, розділ «Модулі HAL».
