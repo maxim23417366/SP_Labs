@@ -182,13 +182,15 @@ const char *App_LoopName(void)
 
 /* ---- Вікно зйомки кадру (K04, capture_gate.h) -------------------------------------- */
 
-static UBaseType_t s_cap_prio;   /* пріоритет тієї, що знімає, до підняття (camera або cmd) */
+static UBaseType_t s_cap_base;   /* БАЗОВИЙ пріоритет тієї, що знімає (PRIO_CAMERA або PRIO_CMD) */
 static bool        s_cap_boosted;
 static uint32_t    s_cap_cyc0;   /* DWT на початку вікна */
 static uint32_t    s_cap_os0;    /* тік ОС (xTaskGetTickCount) на початку вікна */
 static uint32_t    s_cap_hal0;   /* тік HAL (Platform_Millis) на початку вікна */
 #if SL_CAPTURE_TICKCHECK
-static uint32_t    s_cap_os_total;   /* накопичено догнаних тіків ОС */
+static uint32_t    s_cap_os_win;     /* догнано за поточне вікно (по лініях + у End) */
+static uint32_t    s_cap_hal_win;
+static uint32_t    s_cap_os_total;   /* накопичено догнаних тіків ОС за всі вікна */
 static uint32_t    s_cap_hal_total;
 #endif
 
@@ -221,32 +223,13 @@ static void cap_sample(uint32_t *cyc, uint32_t *os, uint32_t *hal)
   taskEXIT_CRITICAL();
 }
 
-/* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
- * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
- * ВЖЕ почалися і сплять (BMP180, очікування Flash, м'ютекс UART): без нього вони прокинулись би
- * посеред кадру й витіснили б camera між лініями на довше за ≈ 6,7 мс. Вікно відкриває або
- * camera (кадр тривоги), або cmd (CAM TEST) — повертаємо те, що було. Знімає лише одна задача
- * за раз (CamTest_BusyEnter), тож статичних змінних досить. */
-void App_CaptureBegin(void)
-{
-  if (!os_started())
-  {
-    return;
-  }
-  cap_sample(&s_cap_cyc0, &s_cap_os0, &s_cap_hal0);
-  s_cap_prio    = uxTaskPriorityGet(NULL);
-  s_cap_boosted = (s_cap_prio < (UBaseType_t)PRIO_CAMERA_CAPTURE);
-  if (s_cap_boosted)
-  {
-    vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
-  }
-}
-
-/* Кінець вікна: догнати втрачені тіки (capture_gate.h, O4), потім повернути пріоритет.
- * Спершу HAL: задачі, що прокинуться від додавання тіків ОС, одразу читають Platform_Millis().
- * xTaskCatchUpTicks() кличемо не з призупиненого планувальника (вимога API) і до повернення
- * пріоритету: тіки, що не мали пройти, не зачепляють задач нижче за рівень зйомки. */
-void App_CaptureEnd(void)
+/* Догнати тіки HAL і ОС до часу за DWT (capture_gate.h, CaptureGate_LostTicks). Лічильники ВЖЕ
+ * містять раніше догнане, тож формула та сама на кожній лінії й у End — різниця «має бути мінус
+ * порахуто» не накопичує похибки, а лишається в межах ±1 тіка. Спершу HAL: задачі, що
+ * прокинуться від тіків ОС, одразу читають Platform_Millis(). xTaskCatchUpTicks() кличемо із
+ * задачі, не з призупиненого планувальника (вимога API). Повертає DWT кінця. */
+static uint32_t cap_catch_up(uint32_t *os_lost_out, uint32_t *hal_lost_out, uint32_t *os_cnt,
+                             uint32_t *hal_cnt)
 {
   uint32_t cyc1;
   uint32_t os1;
@@ -254,10 +237,6 @@ void App_CaptureEnd(void)
   uint32_t os_lost;
   uint32_t hal_lost;
 
-  if (!os_started())
-  {
-    return;
-  }
   cap_sample(&cyc1, &os1, &hal1);
   os_lost  = CaptureGate_LostTicks(s_cap_cyc0, cyc1, Platform_CpuHz(), (uint32_t)configTICK_RATE_HZ,
                                    s_cap_os0, os1);
@@ -270,23 +249,103 @@ void App_CaptureEnd(void)
   {
     (void)xTaskCatchUpTicks((TickType_t)os_lost);
   }
+  *os_lost_out  = os_lost;
+  *hal_lost_out = hal_lost;
+  *os_cnt  = os1;
+  *hal_cnt = hal1;
+  return cyc1;
+}
+
+/* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
+ * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
+ * ВЖЕ почалися і сплять (BMP180, очікування Flash, м'ютекс UART): без нього вони прокинулись би
+ * посеред кадру й витіснили б camera між лініями на довше за ≈ 6,7 мс. Вікно відкриває або
+ * camera (кадр тривоги), або cmd (CAM TEST) — повертаємо їхній базовий пріоритет. Знімає лише
+ * одна задача за раз (CamTest_BusyEnter), тож статичних змінних досить. */
+void App_CaptureBegin(void)
+{
+  if (!os_started())
+  {
+    return;
+  }
+  cap_sample(&s_cap_cyc0, &s_cap_os0, &s_cap_hal0);
+#if SL_CAPTURE_TICKCHECK
+  s_cap_os_win  = 0U;
+  s_cap_hal_win = 0U;
+#endif
+  s_cap_base    = uxTaskPriorityGet(NULL);
+  s_cap_boosted = (s_cap_base < (UBaseType_t)PRIO_CAMERA_CAPTURE);
   if (s_cap_boosted)
   {
-    vTaskPrioritySet(NULL, s_cap_prio);
+    vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
+  }
+}
+
+/* Проміжок між лініями (K04, С4 + С5). Спершу тіки: після кожної лінії відставання HAL і ОС не
+ * більше однієї маски (≈ 1,7 мс), а не ≈ 85 мс до кінця вікна — мітки часу, взяті у вікні
+ * (фронт кнопки, t_ms журналу), і відносні таймери (антидебаунс 20 мс, tmrKeyDeb) не стискаються
+ * на «стрибку» в End. Тоді taskYIELD(): якщо fsm (рівний пріоритет 4) готова, вона виконується
+ * ЗАРАЗ, на початку проміжку ≈ 6,7 мс, а не за round-robin на найближчому тіку — можливо, за
+ * мікросекунди до HREF наступної лінії, коли повернення посеред лінії дає short_frame. Якщо
+ * готових задач рівного пріоритету немає, taskYIELD() повертається одразу. */
+void App_CaptureLineGap(void)
+{
+  uint32_t os_lost;
+  uint32_t hal_lost;
+  uint32_t os_cnt;
+  uint32_t hal_cnt;
+
+  if (!os_started())
+  {
+    return;
+  }
+  (void)cap_catch_up(&os_lost, &hal_lost, &os_cnt, &hal_cnt);
+#if SL_CAPTURE_TICKCHECK
+  s_cap_os_win  += os_lost;
+  s_cap_hal_win += hal_lost;
+#endif
+}
+
+/* Кінець вікна: остаточна звірка тіків (рядок кадру після останньої лінії і гасіння), потім
+ * повернути базовий пріоритет. Тіки догонимо до повернення пріоритету: тіки, що не мали
+ * пройти, не зачепляють задач нижче за рівень зйомки. */
+void App_CaptureEnd(void)
+{
+  uint32_t cyc1;
+  uint32_t os_lost;
+  uint32_t hal_lost;
+  uint32_t os_cnt;
+  uint32_t hal_cnt;
+
+  if (!os_started())
+  {
+    return;
+  }
+  cyc1 = cap_catch_up(&os_lost, &hal_lost, &os_cnt, &hal_cnt);
+  if (s_cap_boosted)
+  {
+    vTaskPrioritySet(NULL, s_cap_base);
   }
   s_cap_boosted = false;
 
 #if SL_CAPTURE_TICKCHECK
   /* Стенд (K04): скільки тіків втратила зйомка і скільки догнали. Лише в окремих прогонах —
-   * формат логів ЛР3 не змінюється. dwt_ms — за DWT, os / hal — за тіками ДО догону. */
-  s_cap_os_total  += os_lost;
-  s_cap_hal_total += hal_lost;
-  printf("CAM,tickcheck,dwt_ms=%lu,os_ticks=%lu,hal_ms=%lu,os_lost=%lu,hal_lost=%lu,os_total=%lu,"
-         "hal_total=%lu\r\n",
+   * формат логів ЛР3 не змінюється. dwt_ms — за DWT; os_ticks / hal_ms — лічильники ПІСЛЯ догону
+   * (мусять збігатись з dwt_ms ±2); os_lost / hal_lost — догнано за вікно (по лініях і в End),
+   * os_end / hal_end — з них у End (≲ 2 — по-лінійний догон працює), *_total — за всі вікна. */
+  s_cap_os_win   += os_lost;
+  s_cap_hal_win  += hal_lost;
+  s_cap_os_total  += s_cap_os_win;
+  s_cap_hal_total += s_cap_hal_win;
+  printf("CAM,tickcheck,dwt_ms=%lu,os_ticks=%lu,hal_ms=%lu,os_lost=%lu,hal_lost=%lu,os_end=%lu,"
+         "hal_end=%lu,os_total=%lu,hal_total=%lu\r\n",
          (unsigned long)(((uint64_t)(uint32_t)(cyc1 - s_cap_cyc0) * 1000U) / Platform_CpuHz()),
-         (unsigned long)(os1 - s_cap_os0), (unsigned long)(hal1 - s_cap_hal0),
-         (unsigned long)os_lost, (unsigned long)hal_lost, (unsigned long)s_cap_os_total,
-         (unsigned long)s_cap_hal_total);
+         (unsigned long)((os_cnt - s_cap_os0) + os_lost),
+         (unsigned long)((hal_cnt - s_cap_hal0) + hal_lost), (unsigned long)s_cap_os_win,
+         (unsigned long)s_cap_hal_win, (unsigned long)os_lost, (unsigned long)hal_lost,
+         (unsigned long)s_cap_os_total, (unsigned long)s_cap_hal_total);
+#else
+  (void)cyc1;
 #endif
 }
 
@@ -526,16 +585,24 @@ static void security_task(void *arg)
 
 /* env: прокидається кожні TBD_ENV_WAKE_MS (1 с) — нагляд за MPU-6050 і I2C, який у ЛР3
  * робив App_Loop() раз на TBD_MPU_RETRY_MS. DHT11 + BMP180 (раз на 2 с, перший прохід — через
- * період, як у ЛР3) у цьому ж проході вирішує App: AppTasks_EnvPass() */
+ * період, як у ЛР3) у цьому ж проході вирішує App: AppTasks_EnvPass().
+ * K04 (С3): чекає на сповіщенні з тайм-аутом «до сітки», а не xTaskDelayUntil. Прохід, що потрапив
+ * у вікно зйомки, App відкладає, а CaptureGate_End() будить env (App_OsWake(APP_TASK_ENV)) — на
+ * серії зйомок підряд сітка в 90 % випадків влучає у вікно, і без пробудження нагляд за I2C /
+ * DHT11 / BMP180 зникав би на хвилини. Сітка без «боргу» (AppPeriod_*): після затяжного вікна — один
+ * прохід, а не наздоганяння пропущених. Зайвий прохід на пробудженні безпечний: DHT11 / BMP180 мають
+ * власний період у App, App_SensorService — свій мінімальний інтервал. */
 static void env_task(void *arg)
 {
-  TickType_t last   = xTaskGetTickCount();
-  TickType_t period = ms_ticks(TBD_ENV_WAKE_MS);
+  app_period_t period;
 
   (void)arg;
+  AppPeriod_Init(&period, (uint32_t)xTaskGetTickCount(), (uint32_t)ms_ticks(TBD_ENV_WAKE_MS));
   for (;;)
   {
-    (void)xTaskDelayUntil(&last, period);
+    (void)ulTaskNotifyTake(pdTRUE,
+                           (TickType_t)AppPeriod_Wait(&period, (uint32_t)xTaskGetTickCount(), 1U));
+    (void)AppPeriod_Due(&period, (uint32_t)xTaskGetTickCount(), 0U);
     (void)AppTasks_EnvPass();
   }
 }
@@ -645,7 +712,7 @@ void AppRtos_Start(void)
   CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      no_slot);
   CREATE(storage_task,  "storage",  TBD_STACK_STORAGE_WORDS,  PRIO_STORAGE,  s_stk_storage,  &s_tcb_storage,  &s_wake_task[APP_TASK_STORAGE]);
-  CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      no_slot);
+  CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      &s_wake_task[APP_TASK_ENV]);
   CREATE(logger_task,   "logger",   TBD_STACK_LOGGER_WORDS,   PRIO_LOGGER,   s_stk_logger,   &s_tcb_logger,   &s_wake_task[APP_TASK_LOGGER]);
   CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
 

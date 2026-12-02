@@ -26,6 +26,7 @@ typedef enum
     APP_TASK_STORAGE,   /* запис у FIFO журналу (sl_journal.c) */
     APP_TASK_LOGGER,    /* запис у кільці EVT (evt.c) */
     APP_TASK_CAMERA,    /* запит кадру з ID тривоги (camera.c), кінець команди CAM / експорту */
+    APP_TASK_ENV,       /* K04 (С3): вікно зйомки закрилось — наздогнати відкладений прохід env */
     APP_TASK_COUNT
 } app_os_task_t;
 

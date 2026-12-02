@@ -50,6 +50,10 @@ void CaptureGate_End(void)
         App_CaptureEnd();
         App_OsWake(APP_TASK_STORAGE);
         App_OsWake(APP_TASK_LOGGER);
+        /* env чекає на сітці (1 с), але на серії зйомок підряд її тік потрапляє у вікно щоразу
+         * з тією ж імовірністю, що й частка вікон у часі (≈ 90 %): без пробудження нагляд за
+         * I2C / DHT11 / BMP180 зникав би на хвилини (К04, С3) */
+        App_OsWake(APP_TASK_ENV);
     }
 }
 

@@ -374,11 +374,16 @@ bool CamTest_BusyEnter(void)
     return ok;
 }
 
-void CamTest_BusyExit(void)
+void CamTest_BusyRelease(void)
 {
     App_CriticalEnter();
     s_busy = false;
     App_CriticalExit();
+}
+
+void CamTest_BusyExit(void)
+{
+    CamTest_BusyRelease();
     /* K04: кадр тривоги міг чекати, поки команда CAM … звільнить буфер, — розбудити camera.
      * Прохід camera сам викликає BusyExit після кадру, і тоді запиту вже немає: не будимо. */
     if (SmartLock_CameraPending())

@@ -331,7 +331,8 @@ static void test_vsync_timeout_never_opens_the_window(void)
   TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_begins);
   TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_ends);
   TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_gaps);
-  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_STORAGE]);   /* закривати нічого — нічого й будити */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_STORAGE] +
+                             fake_app_os.wakes[APP_TASK_ENV]);   /* закривати нічого — нічого й будити */
   TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_Stats()->windows);
   TEST_ASSERT_FALSE(App_CaptureActive());
 
@@ -369,6 +370,25 @@ static void test_line_gap_outside_window_does_nothing(void)
   TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.capture_gaps);
 }
 
+static void test_end_wakes_env_so_the_grid_tick_inside_the_window_is_not_lost(void)
+{
+  CaptureGate_Begin();
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_ENV]);
+  CaptureGate_End();
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.wakes[APP_TASK_ENV]);
+
+  /* серія зйомок підряд: кожне вікно будить env, а прохід після нього виконується (не «борг») */
+  camera_ok();
+  fake_platform.now_ms = TBD_PERIOD_ENV_US / 1000U;
+  fake_platform_dht_values(40U, 21U);
+  for (unsigned k = 0U; k < 5U; k++)
+  {
+    (void)capture(run_capture);
+  }
+  TEST_ASSERT_EQUAL_UINT(1U + 5U, fake_app_os.wakes[APP_TASK_ENV]);
+  (void)AppTasks_EnvPass();                                    /* пробуджена env працює одразу після вікна */
+  TEST_ASSERT_EQUAL_UINT32(1U, fake_platform.dht_calls);
+}
 
 
 static void test_capture_without_camera_never_opens_window(void)
@@ -494,7 +514,75 @@ static void test_model_catch_up_leaves_at_most_one_tick_error_for_every_phase(vo
 }
 
 
+/* K04 (С4): догін після КОЖНОЇ лінії (App_CaptureLineGap). Модель та сама, але тіки лічаться до
+ * моменту t — кінця маски лінії k (відкладений тік уже доставлено при розмаскуванні), а після кожної
+ * лінії догоняється різниця (лічильник уже містить раніше догнане). Тоді відставання годинника в
+ * будь-який момент вікна ≤ 1 тік (≈ 1 мс), а не ≈ 85 мс, як без догону до кінця вікна. */
+static uint32_t model_delivered_until(uint32_t phase, uint32_t t_end)
+{
+  uint32_t delivered = 0U;
 
+  for (uint32_t t = phase; t <= t_end; t += MODEL_TICK_US)
+  {
+    if (!model_in_window(t))
+    {
+      delivered++;
+    }
+  }
+  for (uint32_t k = 0U; k < MODEL_LINES; k++)
+  {
+    uint32_t w0 = k * MODEL_STEP_US;
+    uint32_t first = (w0 > phase) ? (phase + (((w0 - phase) + MODEL_TICK_US - 1U) / MODEL_TICK_US) * MODEL_TICK_US)
+                                  : phase;
+
+    if (((w0 + MODEL_WIN_US) <= t_end) && (first < (w0 + MODEL_WIN_US)))
+    {
+      delivered++;
+    }
+  }
+  return delivered;
+}
+
+static void test_model_per_line_catch_up_keeps_clock_within_one_tick_all_through_the_window(void)
+{
+  uint32_t worst_with = 0U;
+  uint32_t worst_without = 0U;
+
+  for (uint32_t phase = 0U; phase < MODEL_TICK_US; phase += 10U)
+  {
+    uint32_t caught = 0U;
+
+    for (uint32_t k = 0U; k < MODEL_LINES; k++)
+    {
+      uint32_t t = (k * MODEL_STEP_US) + MODEL_WIN_US;                  /* кінець маски лінії k */
+      uint32_t true_ticks = (t >= phase) ? (((t - phase) / MODEL_TICK_US) + 1U) : 0U;
+      uint32_t delivered = model_delivered_until(phase, t);
+      uint32_t counter = delivered + caught;
+      uint32_t lost = CaptureGate_LostTicks(0U, t * (HZ96 / 1000000U), HZ96, 1000U, 0U, counter);
+      int32_t  err_with = (int32_t)(counter + lost) - (int32_t)true_ticks;
+      int32_t  err_without = (int32_t)delivered - (int32_t)true_ticks;   /* догін лише в End */
+
+      caught += lost;
+      if ((uint32_t)(err_with < 0 ? -err_with : err_with) > worst_with)
+      {
+        worst_with = (uint32_t)(err_with < 0 ? -err_with : err_with);
+      }
+      if ((uint32_t)(err_without < 0 ? -err_without : err_without) > worst_without)
+      {
+        worst_without = (uint32_t)(err_without < 0 ? -err_without : err_without);
+      }
+    }
+  }
+  TEST_ASSERT_TRUE_MESSAGE(worst_with <= 1U, "після догону по лініях — не більш як 1 тік (< 2 мс)");
+  TEST_ASSERT_TRUE_MESSAGE(worst_without >= 60U, "без нього відставання в кінці вікна ≈ 85 тіків");
+}
+
+static void test_per_line_catch_up_is_idempotent_when_nothing_is_lost(void)
+{
+  /* лічильник уже догнано до DWT: повторний виклик у наступному проміжку нічого не додає */
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 8360U * 96U, HZ96, 1000U, 0U, 8U));
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 8360U * 96U, HZ96, 1000U, 0U, 9U));
+}
 
 int main(void)
 {
@@ -513,6 +601,7 @@ int main(void)
   RUN_TEST(test_vsync_timeout_never_opens_the_window);
   RUN_TEST(test_line_gap_hook_runs_after_each_read_line_inside_the_window);
   RUN_TEST(test_line_gap_outside_window_does_nothing);
+  RUN_TEST(test_end_wakes_env_so_the_grid_tick_inside_the_window_is_not_lost);
   RUN_TEST(test_capture_without_camera_never_opens_window);
   RUN_TEST(test_lost_ticks_none_when_ticks_kept_up);
   RUN_TEST(test_lost_ticks_catches_up_the_masked_frame);
@@ -521,5 +610,7 @@ int main(void)
   RUN_TEST(test_lost_ticks_survives_dwt_and_tick_wraparound);
   RUN_TEST(test_lost_ticks_zero_for_zero_clock);
   RUN_TEST(test_model_catch_up_leaves_at_most_one_tick_error_for_every_phase);
+  RUN_TEST(test_model_per_line_catch_up_keeps_clock_within_one_tick_all_through_the_window);
+  RUN_TEST(test_per_line_catch_up_is_idempotent_when_nothing_is_lost);
   return UNITY_END();
 }

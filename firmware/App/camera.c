@@ -142,7 +142,10 @@ bool SmartLock_CameraPoll(uint32_t now_ms)
     }
     if (CamTest_FrameLocked())
     {
-        CamTest_BusyExit();
+        /* K04 (С2): віддати ресурс БЕЗ пробудження — CamTest_BusyExit() будить camera, поки є
+         * запит, і задача крутилась би сама собою без блокування весь експорт (≈ 8 с, idle і
+         * STATS «брешуть»). Далі — повтор через TBD_CAMERA_RETRY_MS і пробудження з кінця експорту. */
+        CamTest_BusyRelease();
         s_stats.deferred++;
         return false;
     }

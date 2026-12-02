@@ -89,6 +89,10 @@ bool CamTest_FrameLocked(void);
  * camera відкладає кадр до наступного проходу. Прапорець ставиться під App_CriticalEnter. */
 bool CamTest_BusyEnter(void);
 void CamTest_BusyExit(void);
+/* K04: звільнити ресурс БЕЗ пробудження camera — для самої camera, яка його лише що взяла і
+ * віддає назад (буфер зайнятий експортом): пробудження самої себе крутило б цикл без блокування
+ * весь експорт (С2). Повтор дає TBD_CAMERA_RETRY_MS, кінець експорту будить у frame_export.c. */
+void CamTest_BusyRelease(void);
 bool CamTest_Busy(void);
 
 const char *CamTest_StatusName(platform_cam_status_t s);
