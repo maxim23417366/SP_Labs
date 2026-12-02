@@ -70,6 +70,10 @@ void CamTest_FillTestPattern(uint8_t *buf, uint16_t width, uint16_t height);
  * камера не відповіла по SCCB — PLATFORM_CAM_ERR_ARG (причина в рядку CAM,init). */
 bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res);
 
+/* K04: скільки разів CamTest_Capture викликали без CamTest_BusyEnter() (порушення інваріанта:
+ * буфер кадру і стан вікна зйомки — один ресурс). У нормальній роботі 0; друкується в DIAG. */
+uint32_t CamTest_UnguardedCaptures(void);
+
 /* K04: розміри кадру в буфері і його формат для запису у Flash (FRAME_FORMAT_RGB565 або
  * FRAME_FORMAT_RGB565_SKIP2, якщо кадр знятий із пропуском пікселів). Для CAM LOAD — з заголовка. */
 void CamTest_FrameGeometry(uint16_t *w, uint16_t *h, uint8_t *format);

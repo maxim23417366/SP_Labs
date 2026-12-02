@@ -306,6 +306,14 @@ static void test_cam_skip_default_off_and_command_params(void)
   TEST_ASSERT_FALSE(CamTest_SkipMode());
   TEST_ASSERT_FALSE(CamTest_LineCommand("CAM SKIPX"));
 
+  /* K04 (Д1): пробіли після команди — те саме, що без параметра; перед параметром — пропускаються */
+  TEST_ASSERT_EQUAL_STRING("CAM,skip,mode=0\r\n", cmd("CAM SKIP "));
+  TEST_ASSERT_EQUAL_STRING("CAM,skip,mode=0\r\n", cmd("CAM SKIP   "));
+  TEST_ASSERT_EQUAL_STRING("CAM,skip,mode=1\r\n", cmd("CAM SKIP  1"));
+  TEST_ASSERT_EQUAL_STRING("CAM,skip,mode=1\r\n", cmd("CAM SKIP "));
+  TEST_ASSERT_EQUAL_STRING("CAM,skip,status=param\r\n", cmd("CAM SKIP 1 "));   /* хвіст після параметра — помилка */
+  TEST_ASSERT_EQUAL_STRING("CAM,skip,mode=0\r\n", cmd("CAM SKIP 0"));
+
   /* під час захоплення режим не міняється */
   TEST_ASSERT_TRUE(CamTest_BusyEnter());
   TEST_ASSERT_EQUAL_STRING("CAM,busy,op=skip,reason=capture\r\n", cmd("CAM SKIP 1"));
@@ -367,6 +375,63 @@ static void test_cam_export_refuses_short_frame_of_any_geometry(void)
   TEST_ASSERT_EQUAL_STRING("CAM,export,status=no_frame\r\n", cmd("CAM EXPORT"));
 }
 
+
+/* K04 (Д2): CAM PATTERN у режимі skip — той самий малюнок, прорідений як кадр камери: еталон
+ * для tools/frame_decode.py --expect-test-pattern (subsample() у Python: рядки й стовпці 0, 2, 4, …) */
+static void test_cam_pattern_in_skip_mode_is_the_decimated_full_pattern(void)
+{
+  static uint8_t full[CAMERA_FRAME_BYTES];
+  uint8_t ref[(CAMERA_WIDTH / 2) * (CAMERA_HEIGHT / 2) * CAMERA_BPP];
+  size_t k = 0U;
+  size_t bytes = 0U;
+  uint16_t w = 0U;
+  uint16_t h = 0U;
+  uint8_t fmt = 0U;
+  const uint8_t *frame;
+  const char *o;
+  char expect[64];
+
+  CamTest_FillTestPattern(full, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT);
+  for (unsigned y = 0U; y < CAMERA_HEIGHT; y += 2U)
+  {
+    for (unsigned x = 0U; x < CAMERA_WIDTH; x += 2U)
+    {
+      ref[k++] = full[((y * CAMERA_WIDTH) + x) * 2U];
+      ref[k++] = full[(((y * CAMERA_WIDTH) + x) * 2U) + 1U];
+    }
+  }
+  TEST_ASSERT_EQUAL_size_t(sizeof(ref), k);
+
+  /* режим 0: повний кадр, рядок без skip (ЛР3) */
+  o = cmd("CAM PATTERN");
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,pattern,bytes=38400,crc="));
+  TEST_ASSERT_NULL(strstr(o, "skip="));
+
+  (void)cmd("CAM SKIP 1");
+  o = cmd("CAM PATTERN");
+  snprintf(expect, sizeof(expect), "CAM,pattern,bytes=9600,crc=0x%08lX,skip=2\r\n",
+           (unsigned long)crc32_compute(ref, sizeof(ref)));
+  TEST_ASSERT_EQUAL_STRING(expect, o);
+  frame = CamTest_Frame(&bytes);
+  TEST_ASSERT_EQUAL_size_t(sizeof(ref), bytes);
+  TEST_ASSERT_EQUAL_MEMORY(ref, frame, sizeof(ref));
+  CamTest_FrameGeometry(&w, &h, &fmt);
+  TEST_ASSERT_EQUAL_UINT16(80U, w);
+  TEST_ASSERT_EQUAL_UINT16(60U, h);
+  TEST_ASSERT_EQUAL_UINT8(FRAME_FORMAT_RGB565_SKIP2, fmt);
+
+  o = cmd("CAM EXPORT");                                         /* експорт бачить зменшений кадр із позначкою */
+  TEST_ASSERT_NOT_NULL(strstr(o, "FRAME_BEGIN id=0 seq=0 w=80 h=60 fmt=RGB565 len=9600 crc32="));
+  TEST_ASSERT_NOT_NULL(strstr(o, " chunk=32 skip=2\r\n"));
+  FrameExport_Abort();
+
+  (void)cmd("CAM SKIP 0");                                       /* знову повний кадр: геометрія повернулась */
+  (void)cmd("CAM PATTERN");
+  CamTest_FrameGeometry(&w, &h, &fmt);
+  TEST_ASSERT_EQUAL_UINT16(160U, w);
+  TEST_ASSERT_EQUAL_UINT8(FRAME_FORMAT_RGB565, fmt);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -380,5 +445,6 @@ int main(void)
   RUN_TEST(test_cam_skip_default_off_and_command_params);
   RUN_TEST(test_cam_test_in_skip_mode_gives_reduced_frame_with_marker);
   RUN_TEST(test_cam_export_refuses_short_frame_of_any_geometry);
+  RUN_TEST(test_cam_pattern_in_skip_mode_is_the_decimated_full_pattern);
   return UNITY_END();
 }

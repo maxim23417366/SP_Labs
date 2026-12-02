@@ -20,6 +20,9 @@
   *            DIAG name=journal pending=<n> max_depth=<n> stored=<n> unsaved=<n> dropped=<n> last_seq=<n>
   *            DIAG name=camlink requested=<n> rejected=<n> ok=<n> failed=<n> timeouts=<n> unknown=<n> no_id=<n> pending=<n>
   *            DIAG name=camera accepted=<n> rejected=<n> stored=<n> capture_err=<n> store_err=<n> pending=0|1
+  *            DIAG name=capgate windows=<n> deferred_logger=<n> deferred_env=<n> deferred_storage=<n>
+  *              deferred_cmd=<n> unguarded=<n>   (K04: вікно зйомки; друкує Camera_PrintDiag одразу
+  *              після рядка camera; відсутній у збірці без camera.c; unguarded мусить бути 0)
   *          Нормальний стенд: усі dropped / lost / unsaved / post_failed = 0.
   ******************************************************************************
   */

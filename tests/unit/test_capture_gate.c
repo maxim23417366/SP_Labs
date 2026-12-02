@@ -390,6 +390,18 @@ static void test_end_wakes_env_so_the_grid_tick_inside_the_window_is_not_lost(vo
   TEST_ASSERT_EQUAL_UINT32(1U, fake_platform.dht_calls);
 }
 
+/* K04 (Питання 4): CamTest_Capture лише під CamTest_BusyEnter — порушення лічиться */
+static void test_capture_without_busy_enter_is_counted_as_unguarded(void)
+{
+  camera_ok();
+  TEST_ASSERT_EQUAL_UINT32(0U, CamTest_UnguardedCaptures());
+  TEST_ASSERT_TRUE(CamTest_BusyEnter());
+  (void)capture(run_capture);
+  CamTest_BusyExit();
+  TEST_ASSERT_EQUAL_UINT32(0U, CamTest_UnguardedCaptures());   /* під захистом — 0 */
+  (void)capture(run_capture);                                  /* без BusyEnter */
+  TEST_ASSERT_EQUAL_UINT32(1U, CamTest_UnguardedCaptures());
+}
 
 static void test_capture_without_camera_never_opens_window(void)
 {
@@ -602,6 +614,7 @@ int main(void)
   RUN_TEST(test_line_gap_hook_runs_after_each_read_line_inside_the_window);
   RUN_TEST(test_line_gap_outside_window_does_nothing);
   RUN_TEST(test_end_wakes_env_so_the_grid_tick_inside_the_window_is_not_lost);
+  RUN_TEST(test_capture_without_busy_enter_is_counted_as_unguarded);
   RUN_TEST(test_capture_without_camera_never_opens_window);
   RUN_TEST(test_lost_ticks_none_when_ticks_kept_up);
   RUN_TEST(test_lost_ticks_catches_up_the_masked_frame);

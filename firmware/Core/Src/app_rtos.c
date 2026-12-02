@@ -79,6 +79,9 @@ static SemaphoreHandle_t s_log_mutex;
 /* Задачі, яких будять через App_OsWake() */
 static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
 
+/* cmd: не будиться через шов, але App_CaptureBegin() мусить знати її базовий пріоритет */
+static TaskHandle_t volatile s_cmd_task;
+
 /* Задачі, яких будять переривання EXTI (Platform_IrqWake) */
 static TaskHandle_t volatile s_irq_buttons;
 static TaskHandle_t volatile s_irq_security;
@@ -182,6 +185,11 @@ const char *App_LoopName(void)
 
 /* ---- Вікно зйомки кадру (K04, capture_gate.h) -------------------------------------- */
 
+/* K04 (Д5): індекс сповіщень camera має існувати в масиві задач — інакше xTaskNotifyIndexed
+ * спрацював би як configASSERT уже під час роботи, а не при збірці */
+_Static_assert(CAMERA_NOTIFY_INDEX < configTASK_NOTIFICATION_ARRAY_ENTRIES,
+               "CAMERA_NOTIFY_INDEX має бути меншим за configTASK_NOTIFICATION_ARRAY_ENTRIES");
+
 static UBaseType_t s_cap_base;   /* БАЗОВИЙ пріоритет тієї, що знімає (PRIO_CAMERA або PRIO_CMD) */
 static bool        s_cap_boosted;
 static uint32_t    s_cap_cyc0;   /* DWT на початку вікна */
@@ -256,6 +264,25 @@ static uint32_t cap_catch_up(uint32_t *os_lost_out, uint32_t *hal_lost_out, uint
   return cyc1;
 }
 
+/* Базовий пріоритет задачі, що відкриває вікно: camera (кадр тривоги) або cmd (CAM TEST). Не
+ * uxTaskPriorityGet(): під час Begin задача може тримати м'ютекс (UART, I2C), на якому чекає
+ * вища, і тоді вона має УСПАДКОВАНИЙ пріоритет — повернення «збереженого» зробило б його
+ * базовим назавжди (К04, Питання 1). 0 — інша задача, її не піднімаємо. */
+static UBaseType_t cap_base_priority(void)
+{
+  TaskHandle_t cur = xTaskGetCurrentTaskHandle();
+
+  if (cur == s_wake_task[APP_TASK_CAMERA])
+  {
+    return (UBaseType_t)PRIO_CAMERA;
+  }
+  if (cur == s_cmd_task)
+  {
+    return (UBaseType_t)PRIO_CMD;
+  }
+  return 0U;
+}
+
 /* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
  * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
  * ВЖЕ почалися і сплять (BMP180, очікування Flash, м'ютекс UART): без нього вони прокинулись би
@@ -273,8 +300,8 @@ void App_CaptureBegin(void)
   s_cap_os_win  = 0U;
   s_cap_hal_win = 0U;
 #endif
-  s_cap_base    = uxTaskPriorityGet(NULL);
-  s_cap_boosted = (s_cap_base < (UBaseType_t)PRIO_CAMERA_CAPTURE);
+  s_cap_base    = cap_base_priority();
+  s_cap_boosted = (s_cap_base != 0U) && (s_cap_base < (UBaseType_t)PRIO_CAMERA_CAPTURE);
   if (s_cap_boosted)
   {
     vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
@@ -304,6 +331,7 @@ void App_CaptureLineGap(void)
   s_cap_os_win  += os_lost;
   s_cap_hal_win += hal_lost;
 #endif
+  taskYIELD();
 }
 
 /* Кінець вікна: остаточна звірка тіків (рядок кадру після останньої лінії і гасіння), потім
@@ -693,8 +721,6 @@ static void camera_task(void *arg)
 
 void AppRtos_Start(void)
 {
-  static TaskHandle_t volatile *const no_slot = NULL;
-
   s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
   configASSERT(s_log_mutex != NULL);
 
@@ -710,7 +736,7 @@ void AppRtos_Start(void)
   CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  &s_irq_buttons);
   CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
   CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
-  CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      no_slot);
+  CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
   CREATE(storage_task,  "storage",  TBD_STACK_STORAGE_WORDS,  PRIO_STORAGE,  s_stk_storage,  &s_tcb_storage,  &s_wake_task[APP_TASK_STORAGE]);
   CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      &s_wake_task[APP_TASK_ENV]);
   CREATE(logger_task,   "logger",   TBD_STACK_LOGGER_WORDS,   PRIO_LOGGER,   s_stk_logger,   &s_tcb_logger,   &s_wake_task[APP_TASK_LOGGER]);
@@ -722,6 +748,7 @@ void AppRtos_Start(void)
   {
     configASSERT(s_wake_task[i] != NULL);
   }
+  configASSERT(s_cmd_task != NULL);
   configASSERT(s_irq_buttons != NULL);
   configASSERT(s_irq_security != NULL);
 

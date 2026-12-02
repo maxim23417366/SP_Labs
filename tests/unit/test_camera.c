@@ -389,6 +389,37 @@ static void test_deferred_poll_during_cam_command_does_not_wake_camera_itself(vo
   TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.wakes[APP_TASK_CAMERA]);
 }
 
+/* K04 (Д3): «відкладено» лічиться один раз на запит, а не кожен повтор через 10 мс */
+static void test_deferred_counts_once_per_request_not_per_retry(void)
+{
+  uint32_t id;
+
+  flash_present();
+  camera_present();
+  (void)capture(run_boot);
+  id = security_event(SL_LOG_MOTION);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));
+  TEST_ASSERT_TRUE(CamTest_BusyEnter());
+  for (unsigned k = 0U; k < 30U; k++)
+  {
+    (void)capture(run_poll);
+  }
+  TEST_ASSERT_EQUAL_UINT32(1U, Camera_Stats()->deferred);
+  CamTest_BusyExit();
+  (void)capture(run_poll);                                     /* знято */
+  TEST_ASSERT_FALSE(Camera_Pending());
+
+  id = security_event(SL_LOG_MOTION);                          /* наступний запит — знову відкладено */
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));
+  (void)cmd("CAM PATTERN");
+  (void)cmd("CAM EXPORT");
+  for (unsigned k = 0U; k < 30U; k++)
+  {
+    (void)capture(run_poll);
+  }
+  TEST_ASSERT_EQUAL_UINT32(2U, Camera_Stats()->deferred);
+  FrameExport_Abort();
+}
 
 /* Головний критерій I09: write_frame / read_frame побайтно і прив'язка до ID події
  * в обидва боки (заголовок кадру → seq події, PHOTO_SAVED → seq і frame_id) */
@@ -719,6 +750,7 @@ int main(void)
   RUN_TEST(test_alarm_frame_waits_for_export_to_finish);
   RUN_TEST(test_deferred_poll_during_export_does_not_wake_camera_itself);
   RUN_TEST(test_deferred_poll_during_cam_command_does_not_wake_camera_itself);
+  RUN_TEST(test_deferred_counts_once_per_request_not_per_retry);
   RUN_TEST(test_alarm_frame_written_and_read_back_bytewise);
   RUN_TEST(test_cam_load_after_restart_and_export_with_event_id);
   RUN_TEST(test_alarm_frame_in_skip_mode_is_stored_reduced_and_marked);

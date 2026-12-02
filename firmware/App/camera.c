@@ -12,6 +12,7 @@
 #include "app_config.h"
 #include "app_os.h"
 #include "cam_test.h"
+#include "capture_gate.h"
 #include "evt.h"
 #include "frame_store.h"
 #include "sl_camera_frames.h"
@@ -19,11 +20,13 @@
 #include "smartlock_hooks.h"
 
 static uint32_t       s_req;                 /* ID події, для якої чекає кадр; 0 — немає */
+static bool           s_defer_counted;       /* K04 (Д3): відкладення цього запиту вже пораховано */
 static camera_stats_t s_stats;
 
 void Camera_Init(void)
 {
     s_req = 0U;
+    s_defer_counted = false;
     s_stats = (camera_stats_t){ 0U };
 }
 
@@ -37,6 +40,7 @@ bool SmartLock_CameraRequest(uint32_t event_id)
     if (ok)
     {
         s_req = event_id;
+        s_defer_counted = false;
         s_stats.accepted++;
     }
     else
@@ -122,6 +126,19 @@ static void process_request(uint32_t id)
            aec_ok ? "ok" : "settling", CamTest_SkipMode() ? ",skip=2" : "");
 }
 
+/* K04 (Д3): «відкладено» — це перехід запит → відкладений, а не кожен повтор через 10 мс, поки
+ * команда або експорт тримають буфер (сотні за експорт). Лічимо один раз на запит. */
+static void note_deferred(void)
+{
+    App_CriticalEnter();   /* прапорець скидає fsm (SmartLock_CameraRequest) у тій самій секції */
+    if (!s_defer_counted)
+    {
+        s_defer_counted = true;
+        s_stats.deferred++;
+    }
+    App_CriticalExit();
+}
+
 bool SmartLock_CameraPoll(uint32_t now_ms)
 {
     uint32_t id = s_req;
@@ -137,7 +154,7 @@ bool SmartLock_CameraPoll(uint32_t now_ms)
      * FrameExport) або повтор через TBD_CAMERA_RETRY_MS (AppTasks_CameraWaitMs). */
     if (!CamTest_BusyEnter())
     {
-        s_stats.deferred++;
+        note_deferred();
         return false;
     }
     if (CamTest_FrameLocked())
@@ -146,7 +163,7 @@ bool SmartLock_CameraPoll(uint32_t now_ms)
          * запит, і задача крутилась би сама собою без блокування весь експорт (≈ 8 с, idle і
          * STATS «брешуть»). Далі — повтор через TBD_CAMERA_RETRY_MS і пробудження з кінця експорту. */
         CamTest_BusyRelease();
-        s_stats.deferred++;
+        note_deferred();
         return false;
     }
     App_CriticalEnter();
@@ -165,9 +182,18 @@ const camera_stats_t *Camera_Stats(void)
 
 void Camera_PrintDiag(void)
 {
+    const capture_gate_stats_t *g = CaptureGate_Stats();
+
     printf("DIAG name=camera accepted=%lu rejected=%lu stored=%lu capture_err=%lu store_err=%lu "
            "pending=%u\r\n",
            (unsigned long)s_stats.accepted, (unsigned long)s_stats.rejected,
            (unsigned long)s_stats.stored, (unsigned long)s_stats.capture_err,
            (unsigned long)s_stats.store_err, Camera_Pending() ? 1U : 0U);
+    /* K04: вікно зйомки — скільки відкрито і скільки проходів відкладено (критерії rtos-design.md
+     * §4.1); unguarded — виклики CamTest_Capture без BusyEnter (мусить бути 0) */
+    printf("DIAG name=capgate windows=%lu deferred_logger=%lu deferred_env=%lu "
+           "deferred_storage=%lu deferred_cmd=%lu unguarded=%lu\r\n",
+           (unsigned long)g->windows, (unsigned long)g->deferred[CAPG_LOGGER],
+           (unsigned long)g->deferred[CAPG_ENV], (unsigned long)g->deferred[CAPG_STORAGE],
+           (unsigned long)g->deferred[CAPG_CMD], (unsigned long)CamTest_UnguardedCaptures());
 }

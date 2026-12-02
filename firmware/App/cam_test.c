@@ -139,6 +139,15 @@ static void cb_frame_end(void)
     CaptureGate_End();
 }
 
+/* K04 (інваріант): статичні s_cap_* і буфер кадру безпечні лише під CamTest_BusyEnter(); виклик
+ * CamTest_Capture без нього лічиться (DIAG name=capgate unguarded=…, тест) — нормальний стенд 0 */
+static uint32_t s_unguarded;
+
+uint32_t CamTest_UnguardedCaptures(void)
+{
+    return s_unguarded;
+}
+
 /* I09: захоплення в спільний буфер — і для CAM TEST, і для задачі camera.
  * Камера ініціалізується при першому виклику (рядок CAM,init). */
 bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
@@ -162,6 +171,10 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
     if ((status == NULL) || (res == NULL))
     {
         return false;
+    }
+    if (!s_busy)
+    {
+        s_unguarded++;
     }
     memset(res, 0, sizeof(*res));
     *status = PLATFORM_CAM_ERR_ARG;
@@ -441,9 +454,34 @@ bool CamTest_LineCommand(const char *line)
             s_frame_w = (uint16_t)CAMERA_WIDTH;
             s_frame_h = (uint16_t)CAMERA_HEIGHT;
             s_frame_skip = false;
+            if (s_skip)
+            {
+                /* K04 (Д2): у режимі skip еталон — той самий малюнок, прорідений як на кадрі камери
+                 * (кожен 2-й піксель і кожна 2-га лінія, починаючи з 0): tools/frame_decode.py
+                 * --expect-test-pattern порівнює саме з таким. Проріджування на місці: адреса
+                 * призначення ніколи не більша за адресу джерела, тож прямий прохід безпечний. */
+                size_t dst = 0U;
+
+                for (uint32_t y = 0U; y < (uint32_t)CAMERA_HEIGHT; y += 2U)
+                {
+                    for (uint32_t x = 0U; x < (uint32_t)CAMERA_WIDTH; x += 2U)
+                    {
+                        size_t src = (((size_t)y * (size_t)CAMERA_WIDTH) + x) * CAMERA_BPP;
+
+                        for (uint32_t b = 0U; b < (uint32_t)CAMERA_BPP; b++)
+                        {
+                            s_frame[dst++] = s_frame[src + b];
+                        }
+                    }
+                }
+                s_frame_w = (uint16_t)(((uint32_t)CAMERA_WIDTH + 1U) / 2U);
+                s_frame_h = (uint16_t)(((uint32_t)CAMERA_HEIGHT + 1U) / 2U);
+                s_frame_bytes = dst;
+                s_frame_skip = true;
+            }
             s_frame_event = 0U;
-            printf("CAM,pattern,bytes=%lu,crc=0x%08lX\r\n", (unsigned long)s_frame_bytes,
-                   (unsigned long)crc32_compute(s_frame, s_frame_bytes));
+            printf("CAM,pattern,bytes=%lu,crc=0x%08lX%s\r\n", (unsigned long)s_frame_bytes,
+                   (unsigned long)crc32_compute(s_frame, s_frame_bytes), s_skip ? ",skip=2" : "");
             CamTest_BusyExit();
         }
         return true;
@@ -468,19 +506,26 @@ bool CamTest_LineCommand(const char *line)
         }
         return true;
     }
-    if ((strcmp(line, "CAM SKIP") == 0) || (strncmp(line, "CAM SKIP ", 9U) == 0))
+    if ((strncmp(line, "CAM SKIP", 8U) == 0) && ((line[8] == '\0') || (line[8] == ' ')))
     {
         /* K04: режим читання кадру — 0 усе (за замовчуванням), 1 кожен 2-й піксель і лінія.
-         * Без параметра — лише показати. Змінюється між кадрами, тож не під час захоплення. */
+         * Без параметра (і з самими пробілами після команди) — лише показати. Змінюється між
+         * кадрами, тож не під час захоплення. */
+        const char *arg = line + 8;
+
+        while (*arg == ' ')
+        {
+            arg++;
+        }
         if (begin_op("skip", false))
         {
-            if (line[8] == '\0')
+            if (*arg == '\0')
             {
                 printf("CAM,skip,mode=%u\r\n", s_skip ? 1U : 0U);
             }
-            else if ((strcmp(line + 9, "0") == 0) || (strcmp(line + 9, "1") == 0))
+            else if ((strcmp(arg, "0") == 0) || (strcmp(arg, "1") == 0))
             {
-                s_skip = (line[9] == '1');
+                s_skip = (*arg == '1');
                 printf("CAM,skip,mode=%u\r\n", s_skip ? 1U : 0U);
             }
             else
@@ -571,6 +616,7 @@ bool CamTest_FrameLocked(void)
 void CamTest_Reset(void)
 {
     s_busy = false;
+    s_unguarded = 0U;
     s_ready = false;
     s_frame_bytes = 0U;
     s_frame_w = (uint16_t)CAMERA_WIDTH;

@@ -172,7 +172,7 @@ FRAME_END id=<event> len=38400 crc32=<hex8> lines=1200
 
 | Команда | Що робить | Відповідь |
 |---|---|---|
-| `CAM PATTERN` | відомий кадр без камери: 8 кольорових смуг зверху, градієнт сірого знизу | `CAM,pattern,bytes=38400,crc=0x...` |
+| `CAM PATTERN` | відомий кадр без камери: 8 кольорових смуг зверху, градієнт сірого знизу. ЛР4 (K04): у режимі `CAM SKIP 1` — той самий малюнок, прорідений як кадр камери (кожен 2-й піксель і кожна 2-га лінія, 80 × 60), тож `--expect-test-pattern` перевіряє й кадр `skip=2` | `CAM,pattern,bytes=38400,crc=0x...`; у режимі skip `CAM,pattern,bytes=9600,crc=0x...,skip=2` |
 | `CAM EXPORT` | останній кадр (`CAM TEST` або `CAM PATTERN`) на ПК | `FRAME_BEGIN ...` … `FRAME_END ...`; без кадру — `CAM,export,status=no_frame` |
 | `CAM SKIP [0\|1]` | ЛР4 (K04): режим читання з пропуском — кожен 2-й піксель і кожна 2-га лінія (80 × 60, 9 600 Б). Без параметра показує режим. За замовчуванням 0 (макрос `TBD_CAM_SKIP`), як у ЛР3 | `CAM,skip,mode=0\|1`; під час захоплення `CAM,busy,op=skip,reason=capture`. У режимі 1 рядки `CAM,result` і `CAM,photo` мають у кінці `,skip=2`, `FRAME_BEGIN` — ` skip=2`, заголовок кадру у Flash — формат 3 (`FRAME_FORMAT_RGB565_SKIP2`), `w`/`h` уже зменшені; `frame_decode.py` відновлює такий кадр без змін |
 
