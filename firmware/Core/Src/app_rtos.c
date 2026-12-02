@@ -178,6 +178,40 @@ const char *App_LoopName(void)
   return "freertos";
 }
 
+/* ---- Вікно зйомки кадру (K04, capture_gate.h) -------------------------------------- */
+
+static UBaseType_t s_cap_prio;   /* пріоритет тієї, що знімає, до підняття (camera або cmd) */
+static bool        s_cap_boosted;
+
+/* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
+ * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
+ * ВЖЕ почалися і сплять (BMP180, очікування Flash, м'ютекс UART): без нього вони прокинулись би
+ * посеред кадру й витіснили б camera між лініями на довше за ≈ 6,7 мс. Вікно відкриває або
+ * camera (кадр тривоги), або cmd (CAM TEST) — повертаємо те, що було. Знімає лише одна задача
+ * за раз (CamTest_BusyEnter), тож статичних змінних досить. */
+void App_CaptureBegin(void)
+{
+  if (!os_started())
+  {
+    return;
+  }
+  s_cap_prio    = uxTaskPriorityGet(NULL);
+  s_cap_boosted = (s_cap_prio < (UBaseType_t)PRIO_CAMERA_CAPTURE);
+  if (s_cap_boosted)
+  {
+    vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
+  }
+}
+
+void App_CaptureEnd(void)
+{
+  if (s_cap_boosted && os_started())
+  {
+    vTaskPrioritySet(NULL, s_cap_prio);
+  }
+  s_cap_boosted = false;
+}
+
 /* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */
 
 /* Викликається з EXTI (NVIC 5, не вище за configMAX_SYSCALL_INTERRUPT_PRIORITY), коли

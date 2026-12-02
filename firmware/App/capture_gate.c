@@ -1,0 +1,84 @@
+/**
+  ******************************************************************************
+  * @file    capture_gate.c
+  * @brief   ЛР4 (K04): прапорець «вікно зйомки» і рішення відкласти прохід (capture_gate.h).
+  ******************************************************************************
+  */
+#include "capture_gate.h"
+
+#include "app_os.h"
+
+static volatile uint32_t s_depth;     /* 0 — вікно закрите; > 0 — відкрите (вкладення не розтягує вікно) */
+static capture_gate_stats_t s_stats;
+
+void CaptureGate_Begin(void)
+{
+    bool first;
+
+    /* Begin і End викликає той, хто знімає (camera або cmd), а читають прапорець усі задачі:
+     * лічильник змінюється в секції, щоб вкладений виклик не загубив зміну */
+    App_CriticalEnter();
+    first = (s_depth == 0U);
+    s_depth++;
+    if (first)
+    {
+        s_stats.windows++;
+    }
+    App_CriticalExit();
+    if (first)
+    {
+        App_CaptureBegin();   /* прапорець уже піднято: задачі, що прокинулись, бачать вікно */
+    }
+}
+
+void CaptureGate_End(void)
+{
+    bool last = false;
+
+    App_CriticalEnter();
+    if (s_depth != 0U)
+    {
+        s_depth--;
+        last = (s_depth == 0U);
+    }
+    App_CriticalExit();
+    if (last)
+    {
+        /* Прапорець уже знято, а пріоритет ще піднятий: хук (тіки, пріоритет) завершує зйомку,
+         * і лише потім відкладена робота починається. Будимо тих, хто чекав: без цього вони
+         * спали б до власного тайм-ауту. */
+        App_CaptureEnd();
+        App_OsWake(APP_TASK_STORAGE);
+        App_OsWake(APP_TASK_LOGGER);
+    }
+}
+
+bool App_CaptureActive(void)
+{
+    return s_depth != 0U;
+}
+
+bool CaptureGate_Defers(capture_gate_task_t t)
+{
+    if (s_depth == 0U)
+    {
+        return false;
+    }
+    if ((unsigned)t < (unsigned)CAPG_COUNT)
+    {
+        /* Лічильник пише лише прохід своєї задачі */
+        s_stats.deferred[t]++;
+    }
+    return true;
+}
+
+const capture_gate_stats_t *CaptureGate_Stats(void)
+{
+    return &s_stats;
+}
+
+void CaptureGate_Reset(void)
+{
+    s_depth = 0U;
+    s_stats = (capture_gate_stats_t){ 0U };
+}

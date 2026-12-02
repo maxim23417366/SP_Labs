@@ -64,7 +64,7 @@ uint32_t AppTasks_ExitDelayRemainingMs(uint32_t now_ms);
 /* Найближчий дедлайн кнопок (антидребезг, тайм-аут коду), мс; 0 — дедлайнів немає */
 uint32_t AppTasks_ButtonsNextDueMs(uint32_t now_ms);
 
-/* У журналі є записи, які storage ще не забрала */
+/* У журналі є записи, які storage ще не забрала (і вікно зйомки закрите, capture_gate.h) */
 bool AppTasks_StoragePending(void);
 
 /* Період без «боргу» для задач ОС: next — момент наступного запуску в одиницях

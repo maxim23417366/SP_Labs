@@ -12,6 +12,7 @@
 
 #include "app_config.h"
 #include "app_os.h"
+#include "capture_gate.h"
 #include "crc32.h"
 #include "evt.h"
 #include "frame_export.h"
@@ -141,7 +142,11 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
         return false;               /* камера не відповідає по SCCB — кадру немає */
     }
     Evt_Log("capture_start");
+    /* K04: вікно зйомки — лише читання ліній (запис у Flash і друк — поза ним). Логер, env,
+     * storage і cmd у цей час нічого не починають (capture_gate.h). */
+    CaptureGate_Begin();
     st = Platform_CameraCapture(&cfg, s_frame, sizeof(s_frame), res);
+    CaptureGate_End();
 #if CAMERA_RGB565_SWAP
     ov7670_rgb565_swap_bytes(s_frame, res->bytes);   /* датчик: молодший байт першим */
 #endif
