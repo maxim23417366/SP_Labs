@@ -47,6 +47,12 @@ int FrameExport_FormatChunk(char *buf, size_t size, uint32_t off, const uint8_t 
 
 bool FrameExport_Start(const uint8_t *pixels, uint32_t len, uint32_t event_id)
 {
+    return FrameExport_StartEx(pixels, len, event_id, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT, false);
+}
+
+bool FrameExport_StartEx(const uint8_t *pixels, uint32_t len, uint32_t event_id, uint16_t w,
+                         uint16_t h, bool skip)
+{
     if (s_busy || (pixels == NULL) || (len == 0U))
     {
         return false;
@@ -59,9 +65,9 @@ bool FrameExport_Start(const uint8_t *pixels, uint32_t len, uint32_t event_id)
     s_crc   = crc32_compute(pixels, len);
     s_busy  = true;
     Evt_LogArg("export_start", event_id);
-    printf("FRAME_BEGIN id=%lu seq=0 w=%u h=%u fmt=RGB565 len=%lu crc32=%08lX chunk=%u\r\n",
-           (unsigned long)event_id, (unsigned)CAMERA_WIDTH, (unsigned)CAMERA_HEIGHT,
-           (unsigned long)len, (unsigned long)s_crc, (unsigned)FRAME_EXPORT_CHUNK);
+    printf("FRAME_BEGIN id=%lu seq=0 w=%u h=%u fmt=RGB565 len=%lu crc32=%08lX chunk=%u%s\r\n",
+           (unsigned long)event_id, (unsigned)w, (unsigned)h, (unsigned long)len,
+           (unsigned long)s_crc, (unsigned)FRAME_EXPORT_CHUNK, skip ? " skip=2" : "");
     return true;
 }
 

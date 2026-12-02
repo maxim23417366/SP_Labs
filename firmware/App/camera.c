@@ -73,6 +73,9 @@ static void process_request(uint32_t id)
     size_t bytes = 0U;
     uint32_t t0;
     uint32_t store_cyc = 0U;
+    uint16_t fw = 0U;
+    uint16_t fh = 0U;
+    uint8_t fmt = (uint8_t)FRAME_FORMAT_RGB565;
     const char *result;
     bool ok;
     bool aec_ok;
@@ -92,12 +95,12 @@ static void process_request(uint32_t id)
     else
     {
         frame = CamTest_Frame(&bytes);
+        CamTest_FrameGeometry(&fw, &fh, &fmt);   /* K04: з пропуском кадр менший, формат — окремий код */
         CamTest_SetFrameEvent(id);
         Evt_Log("flash_wr_start");
         PROBE_ON(PLATFORM_PROBE_STORAGE);  /* PB12: запис кадру у W25Q64 */
         t0 = Platform_Cycles();
-        ok = (SmartLock_CameraStoreFrame(id, FRAME_FORMAT_RGB565, (uint16_t)CAMERA_WIDTH,
-                                         (uint16_t)CAMERA_HEIGHT, frame, (uint32_t)bytes) == DEV_OK);
+        ok = (SmartLock_CameraStoreFrame(id, fmt, fw, fh, frame, (uint32_t)bytes) == DEV_OK);
         store_cyc = Platform_Cycles() - t0;
         PROBE_OFF(PLATFORM_PROBE_STORAGE);
         if (ok)
@@ -113,10 +116,10 @@ static void process_request(uint32_t id)
         }
         Evt_Log("flash_wr_done");
     }
-    printf("CAM,photo,event=%lu,status=%s,cap=%s,capture_us=%lu,store_us=%lu,aec=%s\r\n",
+    printf("CAM,photo,event=%lu,status=%s,cap=%s,capture_us=%lu,store_us=%lu,aec=%s%s\r\n",
            (unsigned long)id, result, CamTest_StatusName(cap),
            (unsigned long)Perf_CyclesToUs(r.cycles), (unsigned long)Perf_CyclesToUs(store_cyc),
-           aec_ok ? "ok" : "settling");
+           aec_ok ? "ok" : "settling", CamTest_SkipMode() ? ",skip=2" : "");
 }
 
 bool SmartLock_CameraPoll(uint32_t now_ms)

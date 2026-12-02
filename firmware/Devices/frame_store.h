@@ -41,6 +41,7 @@
 
 #define FRAME_FORMAT_RGB565  1U
 #define FRAME_FORMAT_Y8      2U      /* лише яскравість, 1 Б на піксель */
+#define FRAME_FORMAT_RGB565_SKIP2  3U   /* RGB565, знятий із пропуском (кожен 2-й піксель і лінія), K04; width / height — вже зменшені */
 #define FRAME_FORMAT_UNSET   0xFFU   /* формат кадру ще не затверджено */
 
 #define FRAME_HEADER_SIZE    32U

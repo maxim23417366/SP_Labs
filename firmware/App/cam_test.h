@@ -16,6 +16,10 @@
   *          I09: CAM LOAD <frame_id> — кадр із W25Q64 назад у буфер (CAM,load,...,
   *          event=<event_seq>); CAM EXPORT передає його з id = ID події.
   *
+  *          K04: CAM SKIP [0|1] — режим читання з пропуском кожного 2-го пікселя і лінії
+  *          (80 × 60); за замовчуванням 0, як у ЛР3. У режимі 1 рядки CAM,result і
+  *          CAM,photo мають у кінці «,skip=2», FRAME_BEGIN — « skip=2».
+  *
   *          I08: CAM PATTERN — синтетичний кадр у той самий буфер (без камери);
   *          CAM EXPORT — передача останнього кадру на ПК (frame_export.c,
   *          tools/frame_decode.py). Поки йде експорт, CAM TEST / CAM PATTERN
@@ -65,6 +69,13 @@ void CamTest_FillTestPattern(uint8_t *buf, uint16_t width, uint16_t height);
  * STAT camera). true — кадр повний; *status — статус Platform_CameraCapture(), а якщо
  * камера не відповіла по SCCB — PLATFORM_CAM_ERR_ARG (причина в рядку CAM,init). */
 bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res);
+
+/* K04: розміри кадру в буфері і його формат для запису у Flash (FRAME_FORMAT_RGB565 або
+ * FRAME_FORMAT_RGB565_SKIP2, якщо кадр знятий із пропуском пікселів). Для CAM LOAD — з заголовка. */
+void CamTest_FrameGeometry(uint16_t *w, uint16_t *h, uint8_t *format);
+
+/* K04: режим читання наступних кадрів (CAM SKIP 0|1); початково TBD_CAM_SKIP (0). */
+bool CamTest_SkipMode(void);
 
 /* I09: кадр у буфері належить події event_id — CAM EXPORT передасть id=event_id */
 void CamTest_SetFrameEvent(uint32_t event_id);

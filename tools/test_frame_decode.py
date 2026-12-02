@@ -25,12 +25,12 @@ def run_cli(args):
         return fd.main(args)
 
 
-def make_log(data, event_id=5, chunk=32, noise=True, drop_off=None, flip_off=None):
-    """Лог у форматі frame_export.c (CRLF, EVT посередині)."""
+def make_log(data, event_id=5, chunk=32, noise=True, drop_off=None, flip_off=None, w=160, h=120, skip=1):
+    """Лог у форматі frame_export.c (CRLF, EVT посередині). skip=2 — режим пропуску (K04)."""
     crc = zlib.crc32(data) & 0xFFFFFFFF
     lines = ["BUILD,fw=SmartLock,lab=LR3,git=test",
-             "FRAME_BEGIN id=%d seq=0 w=160 h=120 fmt=RGB565 len=%d crc32=%08X chunk=%d"
-             % (event_id, len(data), crc, chunk)]
+             "FRAME_BEGIN id=%d seq=0 w=%d h=%d fmt=RGB565 len=%d crc32=%08X chunk=%d%s"
+             % (event_id, w, h, len(data), crc, chunk, (" skip=%d" % skip) if skip > 1 else "")]
     n = 0
     for off in range(0, len(data), chunk):
         d = bytearray(data[off:off + chunk])
@@ -116,6 +116,35 @@ class FrameDecodeTest(unittest.TestCase):
                 r, p_, f_ = a.read(), b.read(), c.read()
             self.assertNotEqual(r, p_)
             self.assertEqual(r, f_)
+
+    def test_skip_mode_frame_is_decoded_and_compared_with_subsampled_pattern(self):
+        """K04: кадр 80 × 60 з хвостом « skip=2» — той самий розбір, PNG зменшеного розміру,
+        еталон — прорідений малюнок CAM PATTERN; без skip рядок як у ЛР3 (skip = 1)."""
+        small = fd.subsample(self.data, 160, 120, 2)
+        self.assertEqual(len(small), 80 * 60 * 2)
+        self.assertEqual(small[0:2], self.data[0:2])
+        self.assertEqual(small[2:4], self.data[4:6])                    # піксель 1 = піксель 2 повного
+        self.assertEqual(small[80 * 2:80 * 2 + 2], self.data[2 * 160 * 2:2 * 160 * 2 + 2])  # лінія 1 = лінія 2
+
+        frames = fd.parse_log(make_log(small, w=80, h=60, skip=2))
+        self.assertEqual(len(frames), 1)
+        self.assertEqual((frames[0].width, frames[0].height, frames[0].skip), (80, 60, 2))
+        self.assertEqual(frames[0].check(), [])
+        self.assertEqual(fd.parse_log(make_log(self.data))[0].skip, 1)   # режим за замовчуванням: без хвоста
+
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "skip.log")
+            png = os.path.join(d, "skip.png")
+            with open(log, "w", newline="") as f:
+                f.write(make_log(small, w=80, h=60, skip=2))
+            self.assertEqual(run_cli([log, "--out", png, "--expect-test-pattern"]), 0)
+            with open(png, "rb") as f:
+                head = f.read(24)
+            self.assertEqual(int.from_bytes(head[16:20], "big"), 80)
+            self.assertEqual(int.from_bytes(head[20:24], "big"), 60)
+            with open(log, "w", newline="") as f:
+                f.write(make_log(bytes(b ^ 0xFF for b in small), w=80, h=60, skip=2))
+            self.assertEqual(run_cli([log, "--expect-test-pattern"]), 1)   # інший кадр не збігається
 
     def test_rgb565_conversion(self):
         rows = fd.rgb565_be_to_rgb888(bytes([0xF8, 0x00, 0x07, 0xE0, 0x00, 0x1F, 0xFF, 0xFF]), 4, 1)

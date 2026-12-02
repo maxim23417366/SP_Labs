@@ -252,6 +252,10 @@ typedef struct
   uint16_t height;
   uint8_t  bytes_per_pixel;
   uint8_t  irq_lock_per_line;   /* 1 — переривання маскуються на час однієї лінії */
+  uint8_t  skip;                /* K04: 1 — читати кожен 2-й піксель і кожну 2-гу лінію (0 — усе, як у ЛР3).
+                                 * Буфер отримує (width + 1) / 2 × (height + 1) / 2 пікселів; PCLK тактує і для
+                                 * пропущених пікселів, тож лінія триває стільки ж, а лінії без читання йдуть
+                                 * БЕЗ маскування переривань: маскованого часу вдвічі менше. */
   uint32_t vsync_timeout_us;    /* очікування кожного фронту VSYNC */
   uint32_t vsync_min_us;        /* коротший імпульс VSYNC — завада, а не початок кадру (0 — без фільтра) */
   uint32_t href_timeout_us;     /* очікування початку кожної лінії */
@@ -265,6 +269,8 @@ typedef struct
   uint16_t short_lines;
   uint16_t vsync_glitches; /* відкинуто коротких імпульсів VSYNC (завади, лог 15 ЛР3) */
   uint32_t cycles;         /* тривалість захоплення, такти DWT */
+  uint16_t width;          /* K04: розміри кадру в буфері (з пропуском — половина, округлена вгору); 0 — кадру немає */
+  uint16_t height;
 } platform_cam_result_t;
 
 platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,

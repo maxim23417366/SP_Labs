@@ -461,6 +461,46 @@ static void test_cam_load_after_restart_and_export_with_event_id(void)
   TEST_ASSERT_NOT_NULL(strstr(cmd("CAM EXPORT"), "CAM,export,status=no_frame\r\n"));   /* буфер скинуто */
 }
 
+/* K04: режим пропуску — кадр тривоги 80 × 60 з окремим форматом у заголовку Flash, CAM LOAD і
+ * CAM EXPORT повертають розміри й позначку; режим за замовчуванням (0) кадр не змінює */
+static void test_alarm_frame_in_skip_mode_is_stored_reduced_and_marked(void)
+{
+  static uint8_t rd[CAMERA_FRAME_BYTES];
+  frame_header_t h;
+  uint32_t id;
+  const char *o;
+  char exp[128];
+
+  flash_present();
+  camera_present();
+  (void)capture(run_boot);
+  (void)cmd("CAM SKIP 1");
+  id = security_event(SL_LOG_MOTION);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 0U));
+  o = capture(run_poll);
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,photo,event="));
+  TEST_ASSERT_NOT_NULL(strstr(o, ",status=ok,"));
+  TEST_ASSERT_NOT_NULL(strstr(o, ",skip=2\r\n"));
+
+  TEST_ASSERT_EQUAL(DEV_OK, FrameStore_GetOps()->read_frame(1U, &h, rd, sizeof(rd)));
+  TEST_ASSERT_EQUAL_UINT8(FRAME_FORMAT_RGB565_SKIP2, h.format);
+  TEST_ASSERT_EQUAL_UINT16(80U, h.width);
+  TEST_ASSERT_EQUAL_UINT16(60U, h.height);
+  TEST_ASSERT_EQUAL_UINT32(9600U, h.data_len);
+  TEST_ASSERT_EQUAL_UINT32(id, h.event_seq);
+
+  /* «рестарт»: режим скинуто в 0, а кадр з Flash сам каже, що знятий із пропуском */
+  CamTest_Reset();
+  (void)cmd("CAM PATTERN");
+  o = cmd("CAM LOAD 1");
+  TEST_ASSERT_NOT_NULL(strstr(o, ",w=80,h=60,len=9600,crc=0x"));
+  o = cmd("CAM EXPORT");
+  snprintf(exp, sizeof(exp), "FRAME_BEGIN id=%lu seq=0 w=80 h=60 fmt=RGB565 len=9600 ", (unsigned long)id);
+  TEST_ASSERT_NOT_NULL(strstr(o, exp));
+  TEST_ASSERT_NOT_NULL(strstr(o, " chunk=32 skip=2\r\n"));
+  FrameExport_Abort();
+}
+
 /* Кадр не захоплено → PHOTO_ERR CAPTURE з ref = ID події, у Flash кадру немає */
 static void test_capture_error_gives_photo_err_capture(void)
 {
@@ -614,6 +654,7 @@ int main(void)
   RUN_TEST(test_alarm_frame_waits_for_export_to_finish);
   RUN_TEST(test_alarm_frame_written_and_read_back_bytewise);
   RUN_TEST(test_cam_load_after_restart_and_export_with_event_id);
+  RUN_TEST(test_alarm_frame_in_skip_mode_is_stored_reduced_and_marked);
   RUN_TEST(test_capture_error_gives_photo_err_capture);
   RUN_TEST(test_store_error_gives_photo_err_store);
   RUN_TEST(test_super_loop_motion_in_locked_gives_linked_photo);

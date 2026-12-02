@@ -58,6 +58,21 @@ static int wait_href_high(uint32_t timeout_cyc)
   return 1;
 }
 
+/* K04: дочекатись спаду HREF (кінця лінії, яку пропускаємо). 0 — не спав за timeout_cyc. */
+static int wait_href_low(uint32_t timeout_cyc)
+{
+  uint32_t t0 = Platform_Cycles();
+
+  while (DVP_HREF(dvp_read()) != 0U)
+  {
+    if ((uint32_t)(Platform_Cycles() - t0) >= timeout_cyc)
+    {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 /* Початок кадру: VSYNC 0 → 1 → 0, причому імпульс 1 має тривати не менше
  * min_cyc. Коротший імпульс — завада на лінії (на стенді лічильник VSYNC
  * бачив до 4092 «кадрів»/с під час роботи руками біля плати, лог 15 ЛР3):
@@ -124,9 +139,12 @@ static inline int wait_pclk_rising(uint32_t spin)
 platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,
                                              size_t cap, platform_cam_result_t *res)
 {
-  platform_cam_result_t r = { 0U, 0U, 0U, 0U, 0U };
+  platform_cam_result_t r = { 0U, 0U, 0U, 0U, 0U, 0U, 0U };
   platform_cam_status_t st = PLATFORM_CAM_OK;
   uint32_t line_bytes;
+  uint32_t step;
+  uint32_t out_line_bytes;
+  uint32_t out_height;
   uint32_t vsync_cyc;
   uint32_t href_cyc;
   uint32_t t0;
@@ -141,10 +159,16 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
     return PLATFORM_CAM_ERR_ARG;
   }
   line_bytes = (uint32_t)cfg->width * cfg->bytes_per_pixel;
-  if (cap < (size_t)line_bytes * cfg->height)
+  /* K04: режим пропуску — кожен 2-й піксель і кожна 2-га лінія; у буфері кадр зменшений */
+  step = (cfg->skip != 0U) ? 2U : 1U;
+  out_line_bytes = ((((uint32_t)cfg->width + step) - 1U) / step) * cfg->bytes_per_pixel;
+  out_height = (((uint32_t)cfg->height + step) - 1U) / step;
+  if (cap < (size_t)out_line_bytes * out_height)
   {
     return PLATFORM_CAM_ERR_OVERFLOW;
   }
+  r.width  = (uint16_t)(out_line_bytes / cfg->bytes_per_pixel);
+  r.height = (uint16_t)out_height;
 
   vsync_cyc = us_to_cycles(cfg->vsync_timeout_us);
   href_cyc  = us_to_cycles(cfg->href_timeout_us);
@@ -159,9 +183,21 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
 
   for (uint32_t y = 0U; (y < cfg->height) && (st == PLATFORM_CAM_OK); y++)
   {
-    uint8_t *p = buf + (size_t)y * line_bytes;
+    uint8_t *p = buf + (size_t)(y / step) * out_line_bytes;
     uint32_t primask = 0U;
     uint32_t i;
+    uint32_t stored;
+
+    /* K04: пропущена лінія (непарна при skip) — лише чекаємо її кінець, БЕЗ маскування
+     * переривань і без читання даних: маскований час кадру вдвічі менший */
+    if ((step != 1U) && ((y % step) != 0U))
+    {
+      if (!wait_href_high(href_cyc) || !wait_href_low(href_cyc))
+      {
+        st = PLATFORM_CAM_ERR_HREF_TIMEOUT;
+      }
+      continue;
+    }
 
     /* Гасіння між лініями — з увімкненими перериваннями: SysTick не губиться */
     if (!wait_href_high(href_cyc))
@@ -174,21 +210,58 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
       primask = dvp_irq_save();
     }
 
-    for (i = 0U; i < line_bytes; i++)
+    if (step == 1U)
     {
-      uint32_t w;
+      for (i = 0U; i < line_bytes; i++)
+      {
+        uint32_t w;
 
-      if (!wait_pclk_rising(cfg->pclk_spin_max))
-      {
-        st = PLATFORM_CAM_ERR_PCLK_TIMEOUT;
-        break;
+        if (!wait_pclk_rising(cfg->pclk_spin_max))
+        {
+          st = PLATFORM_CAM_ERR_PCLK_TIMEOUT;
+          break;
+        }
+        w = dvp_read();
+        if (DVP_HREF(w) == 0U)
+        {
+          break;   /* лінія закінчилась раніше: кадр іншого розміру, ніж налаштовано */
+        }
+        p[i] = DVP_DATA(w);
       }
-      w = dvp_read();
-      if (DVP_HREF(w) == 0U)
+      stored = i;
+    }
+    else
+    {
+      /* Кожен байт пікселя читається за своїм фронтом PCLK, але записується лише парний піксель
+       * (0, 2, 4, …): bpp байтів зберігаємо, наступні bpp пропускаємо */
+      uint32_t in_px = 0U;     /* байт усередині пікселя */
+      uint32_t keep = 1U;      /* 1 — цей піксель зберігаємо */
+
+      stored = 0U;
+      for (i = 0U; i < line_bytes; i++)
       {
-        break;   /* лінія закінчилась раніше: кадр іншого розміру, ніж налаштовано */
+        uint32_t w;
+
+        if (!wait_pclk_rising(cfg->pclk_spin_max))
+        {
+          st = PLATFORM_CAM_ERR_PCLK_TIMEOUT;
+          break;
+        }
+        w = dvp_read();
+        if (DVP_HREF(w) == 0U)
+        {
+          break;
+        }
+        if (keep != 0U)
+        {
+          p[stored++] = DVP_DATA(w);
+        }
+        if (++in_px == cfg->bytes_per_pixel)
+        {
+          in_px = 0U;
+          keep ^= 1U;
+        }
       }
-      p[i] = DVP_DATA(w);
     }
 
     if (st == PLATFORM_CAM_OK)
@@ -204,11 +277,11 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
       dvp_irq_restore(primask);
     }
 
-    r.bytes += i;
+    r.bytes += stored;
     r.lines++;
     if (i < line_bytes)
     {
-      r.short_lines++;
+      r.short_lines++;   /* за прочитаними з датчика байтами, а не за збереженими */
     }
   }
 

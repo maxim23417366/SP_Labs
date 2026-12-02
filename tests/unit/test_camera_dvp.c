@@ -33,6 +33,7 @@ void setUp(void)
   cfg.height = H;
   cfg.bytes_per_pixel = BPP;
   cfg.irq_lock_per_line = 1U;
+  cfg.skip = 0U;
   cfg.vsync_timeout_us = 1000U;   /* 96 000 тактів = 9 600 кроків моделі */
   cfg.vsync_min_us = 1U;          /* 96 тактів < 200 тактів справжнього імпульсу моделі */
   cfg.href_timeout_us = 200U;
@@ -69,6 +70,119 @@ static void test_full_frame_bytes_match(void)
   TEST_ASSERT_EQUAL_UINT32(H, fake_dvp.irq_saves);
   TEST_ASSERT_EQUAL_UINT32(H, fake_dvp.irq_restores);
   TEST_ASSERT_EQUAL_UINT32(1U, fake_dvp.irq_depth_max);
+}
+
+/* ---- K04: режим пропуску — кожен 2-й піксель і кожна 2-га лінія ------------------------- */
+
+#define SKIP_W   ((W + 1U) / 2U)     /* 4 */
+#define SKIP_H   ((H + 1U) / 2U)     /* 3 */
+
+static void assert_skip_frame_ok(void)
+{
+  for (uint32_t oy = 0U; oy < SKIP_H; oy++)
+  {
+    for (uint32_t ox = 0U; ox < SKIP_W; ox++)
+    {
+      for (uint32_t b = 0U; b < BPP; b++)
+      {
+        /* вихідний піксель (ox, oy) — піксель (2·ox, 2·oy) джерела, байт b */
+        TEST_ASSERT_EQUAL_HEX8_MESSAGE(fake_dvp_byte(2U * oy, (2U * ox * BPP) + b),
+                                       buf[(((oy * SKIP_W) + ox) * BPP) + b], "skipped pixel byte");
+      }
+    }
+  }
+  TEST_ASSERT_EQUAL_HEX8(0xA5U, buf[SKIP_W * SKIP_H * BPP]);   /* за межі зменшеного кадру не писали */
+}
+
+static void test_skip_reads_every_second_pixel_and_line(void)
+{
+  platform_cam_result_t r;
+
+  cfg.skip = 1U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  assert_skip_frame_ok();
+  TEST_ASSERT_EQUAL_UINT16(SKIP_W, r.width);
+  TEST_ASSERT_EQUAL_UINT16(SKIP_H, r.height);
+  TEST_ASSERT_EQUAL_UINT32(SKIP_W * SKIP_H * BPP, r.bytes);
+  TEST_ASSERT_EQUAL_UINT16(SKIP_H, r.lines);
+  TEST_ASSERT_EQUAL_UINT16(0U, r.short_lines);
+  /* маскуються лише лінії, які читаються: 3 із 5; пропущені — з увімкненими перериваннями */
+  TEST_ASSERT_EQUAL_UINT32(SKIP_H, fake_dvp.irq_saves);
+  TEST_ASSERT_EQUAL_UINT32(SKIP_H, fake_dvp.irq_restores);
+  TEST_ASSERT_EQUAL_UINT32(1U, fake_dvp.irq_depth_max);
+}
+
+static void test_skip_works_from_mid_frame_and_with_wider_camera_lines(void)
+{
+  platform_cam_result_t r;
+
+  cfg.skip = 1U;
+  fake_dvp.start_step = 200U;
+  fake_dvp.extra_bytes = 6U;      /* камера дає ширший кадр: зайве відкидається, як і без пропуску */
+  fake_dvp.half_period = 3U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  assert_skip_frame_ok();
+}
+
+static void test_default_mode_reports_full_geometry_and_is_unchanged(void)
+{
+  platform_cam_result_t r;
+
+  cfg.skip = 0U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  assert_frame_ok();
+  TEST_ASSERT_EQUAL_UINT16(W, r.width);
+  TEST_ASSERT_EQUAL_UINT16(H, r.height);
+  TEST_ASSERT_EQUAL_UINT32(H, fake_dvp.irq_saves);
+}
+
+static void test_skip_short_line_counts_by_source_bytes(void)
+{
+  platform_cam_result_t r;
+
+  cfg.skip = 1U;
+  fake_dvp.short_line = 2;        /* лінія 2 читається (парна): на 3 байти коротша за джерело */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_SHORT_FRAME, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT16(1U, r.short_lines);
+  TEST_ASSERT_EQUAL_UINT16(SKIP_H, r.lines);
+
+  setUp();
+  cfg.skip = 1U;
+  fake_dvp.short_line = 1;        /* лінія 1 пропускається: її довжина не перевіряється */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT16(0U, r.short_lines);
+}
+
+static void test_skip_buffer_needs_only_the_reduced_frame(void)
+{
+  platform_cam_result_t r;
+
+  cfg.skip = 1U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_OVERFLOW, Platform_CameraCapture(&cfg, buf, (SKIP_W * SKIP_H * BPP) - 1U, &r));
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, SKIP_W * SKIP_H * BPP, &r));
+  cfg.skip = 0U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_OVERFLOW, Platform_CameraCapture(&cfg, buf, SKIP_W * SKIP_H * BPP, &r));
+}
+
+static void test_skip_pclk_dead_and_skipped_line_href_timeouts(void)
+{
+  platform_cam_result_t r;
+
+  cfg.skip = 1U;
+  fake_dvp.dead_pclk_line = 2;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_PCLK_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+
+  setUp();
+  cfg.skip = 1U;
+  cfg.href_timeout_us = 5U;       /* 480 тактів: до лінії 0 (пауза 300 + гасіння 120) вистачає, а лінія 1 (640) триває довше */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_HREF_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT32(0U, fake_dvp.irq_saves - fake_dvp.irq_restores);
+
+  setUp();
+  cfg.skip = 1U;
+  cfg.href_timeout_us = 5U;
+  fake_dvp.no_href_after = 1;     /* після лінії 0 HREF не піднімається: пропущена лінія 1 не починається */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_HREF_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
 }
 
 static void test_start_mid_frame_waits_for_next_vsync(void)
@@ -195,6 +309,12 @@ int main(void)
 {
   UNITY_BEGIN();
   RUN_TEST(test_full_frame_bytes_match);
+  RUN_TEST(test_skip_reads_every_second_pixel_and_line);
+  RUN_TEST(test_skip_works_from_mid_frame_and_with_wider_camera_lines);
+  RUN_TEST(test_default_mode_reports_full_geometry_and_is_unchanged);
+  RUN_TEST(test_skip_short_line_counts_by_source_bytes);
+  RUN_TEST(test_skip_buffer_needs_only_the_reduced_frame);
+  RUN_TEST(test_skip_pclk_dead_and_skipped_line_href_timeouts);
   RUN_TEST(test_start_mid_frame_waits_for_next_vsync);
   RUN_TEST(test_longer_lines_are_cut_and_slow_pclk);
   RUN_TEST(test_short_line_reported);
