@@ -144,8 +144,32 @@ void App_OsWake(app_os_task_t t)
    * порожній вказівник був би дірою в створенні задач: AppRtos_Start() це перевіряє. */
   if ((h != NULL) && os_started())
   {
-    /* Лічильник сповіщень: виклик до очікування не губиться, зайві — безпечні */
-    (void)xTaskNotifyGive(h);
+    if (t == APP_TASK_CAMERA)
+    {
+      /* camera чекає на власному індексі (K04): без зміни значення — лише розбудити */
+      (void)xTaskNotifyIndexed(h, CAMERA_NOTIFY_INDEX, 0U, eNoAction);
+    }
+    else
+    {
+      /* Лічильник сповіщень: виклик до очікування не губиться, зайві — безпечні */
+      (void)xTaskNotifyGive(h);
+    }
+  }
+}
+
+/* K04: запит кадру. ID тривоги летить у сповіщенні camera без перезапису: якщо попереднє ще не
+ * забрано, задача й так прокинеться, а що саме знімати, каже слот у camera.c (єдине джерело
+ * правди), тож відмова xTaskNotifyIndexed нічого не губить. Решта задач — як App_OsWake(). */
+void App_OsWakeArg(app_os_task_t t, uint32_t arg)
+{
+  if (t != APP_TASK_CAMERA)
+  {
+    App_OsWake(t);
+    return;
+  }
+  if ((s_wake_task[t] != NULL) && os_started())
+  {
+    (void)xTaskNotifyIndexed(s_wake_task[t], CAMERA_NOTIFY_INDEX, arg, eSetValueWithoutOverwrite);
   }
 }
 
@@ -457,23 +481,23 @@ static void logger_task(void *arg)
   }
 }
 
-/* camera (K03): період 10 мс на пріоритеті 1; сповіщення від fsm і м'ютекс SPI на
- * сторінку — K04. Кроки сітки веде AppPeriod_* (без «боргу», D1): xTaskDelayUntil після
- * 2-секундного захоплення не блокувався б ≈ 200 проходів підряд (last застарів), а так
- * після затяжного проходу — один тік паузи й далі звичайний період. Для K04: сповіщення
- * APP_TASK_CAMERA тут — лічильник (xTaskNotifyGive, індекс 0); ID тривог K04 має класти
- * в окремий індекс сповіщень, не змішуючи Give і SetValue. */
+/* camera (K04): найнижчий пріоритет, без періоду. Спить на власному індексі сповіщень
+ * (CAMERA_NOTIFY_INDEX): fsm будить її з ID тривоги (SmartLock_CameraRequest → App_OsWakeArg),
+ * кінець команди CAM … або експорту — без числа. Тайм-аут дає App (AppTasks_CameraWaitMs):
+ * короткий повтор, поки запит прийнято, а кадр відкладено, інакше довгий страхувальний запас.
+ * Захоплення кадру відкриває вікно зйомки (App_CaptureBegin / End), а запис у W25Q64 іде вже
+ * поза ним сторінками: кожну операцію w25q64 тримає mSpi окремо (H02). Після затяжного проходу
+ * пріоритет уже повернуто, тож задачі нижчих пріоритетів не голодують і без паузи тут. */
 static void camera_task(void *arg)
 {
-  app_period_t period;
+  uint32_t value;
 
   (void)arg;
-  AppPeriod_Init(&period, xTaskGetTickCount(), ms_ticks(TBD_CAMERA_POLL_MS));
   for (;;)
   {
     (void)AppTasks_CameraPass();
-    vTaskDelay(AppPeriod_Wait(&period, xTaskGetTickCount(), 1U));
-    (void)AppPeriod_Due(&period, xTaskGetTickCount(), 0U);
+    (void)xTaskNotifyWaitIndexed(CAMERA_NOTIFY_INDEX, 0U, UINT32_MAX, &value,
+                                 ms_ticks(AppTasks_CameraWaitMs()));
   }
 }
 

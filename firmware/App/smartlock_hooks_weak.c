@@ -126,6 +126,12 @@ __attribute__((weak)) bool SmartLock_CameraPoll(uint32_t now_ms)
     return false;
 }
 
+/* K04: без модуля камери запитів немає */
+__attribute__((weak)) bool SmartLock_CameraPending(void)
+{
+    return false;
+}
+
 /* I10: без модулів sl_* (sl_diag.c) STATS лише повідомляє, що їх немає */
 __attribute__((weak)) void SmartLock_PrintDiag(void)
 {

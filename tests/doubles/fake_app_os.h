@@ -26,6 +26,13 @@ typedef struct
   int      log_depth;                   /* поточна вкладеність (мусить бути 0 або 1: блокування не рекурсивне) */
   int      log_max_depth;
   unsigned log_underflows;              /* Unlock без Lock */
+  unsigned wake_args[APP_TASK_COUNT];   /* K04: App_OsWakeArg() (входить і в wakes[]) */
+  uint32_t last_arg[APP_TASK_COUNT];    /* останнє число, з яким будили задачу */
+  unsigned capture_begins;              /* K04: App_CaptureBegin() */
+  unsigned capture_ends;
+  int      capture_depth;               /* має бути 0 або 1: вікно зйомки не вкладається */
+  int      capture_max_depth;
+  unsigned capture_underflows;          /* End без Begin */
 } fake_app_os_t;
 
 extern fake_app_os_t fake_app_os;

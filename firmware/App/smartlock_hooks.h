@@ -59,6 +59,11 @@ bool SmartLock_StoragePoll(uint32_t now_ms);
 /* I09: кожен прохід — запит кадру від FSM (захоплення + запис у W25Q64), якщо є */
 bool SmartLock_CameraPoll(uint32_t now_ms);
 
+/* ЛР4 (K04): true — запит кадру прийнято, а проходу camera ще не було (або кадр відкладено, бо
+ * буфер зайнятий командою CAM …). Від цього залежить, чи задача camera спить довго, чи
+ * повторює спробу (AppTasks_CameraWaitMs). Слабка — false. */
+bool SmartLock_CameraPending(void);
+
 /* I10: не задача, а частина STATS (stats.c) — рядки «DIAG name=<модуль> …» з
  * лічильниками діагностики модулів sl_* і камери. Слабка версія (без модулів)
  * друкує «DIAG name=modules present=0». */

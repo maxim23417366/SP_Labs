@@ -44,12 +44,24 @@ bool SmartLock_CameraRequest(uint32_t event_id)
         s_stats.rejected++;
     }
     App_CriticalExit();
+    if (ok)
+    {
+        /* K04: сповіщення з ID тривоги будить задачу camera (пр. 1) одразу, без опитування.
+         * Поза секцією: це виклик ядра. Слот s_req — єдине джерело правди, сповіщення лише
+         * будить. */
+        App_OsWakeArg(APP_TASK_CAMERA, event_id);
+    }
     return ok;
 }
 
 bool Camera_Pending(void)
 {
     return s_req != 0U;
+}
+
+bool SmartLock_CameraPending(void)
+{
+    return Camera_Pending();
 }
 
 /* Захоплення і запис кадру для запиту id; ресурс (CamTest_BusyEnter) уже зайнято */
@@ -118,7 +130,8 @@ bool SmartLock_CameraPoll(uint32_t now_ms)
     }
     /* ЛР4 (C2): буфер кадру, DVP і SCCB — один ресурс з командами CAM … (задача cmd, пр. 3,
      * витісняє цю, пр. 1). Зайнято командою або експортом кадру — кадр тривоги НЕ відкидаємо:
-     * запит лишається в s_req, наступний прохід (≤ TBD_CAMERA_POLL_MS) повторить спробу. */
+     * запит лишається в s_req; задачу будить кінець команди / експорту (CamTest_BusyExit,
+     * FrameExport) або повтор через TBD_CAMERA_RETRY_MS (AppTasks_CameraWaitMs). */
     if (!CamTest_BusyEnter())
     {
         s_stats.deferred++;

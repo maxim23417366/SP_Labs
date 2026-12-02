@@ -42,6 +42,10 @@ typedef struct
     uint32_t deferred;       /* ЛР4: прохід відклав кадр, бо буфер зайнятий командою CAM … або експортом */
 } camera_stats_t;
 
+/* ЛР4 (K04): запит приймається в SmartLock_CameraRequest (fsm, пр. 4) і одразу будить задачу
+ * camera сповіщенням з ID тривоги (App_OsWakeArg). Слот s_req у camera.c — єдине джерело правди
+ * про запит (доступ під App_CriticalEnter); сповіщення лише будить. */
+
 /* Задача camera (app_tasks.c через SmartLock_CameraPoll): обробляє запит, якщо є */
 bool SmartLock_CameraPoll(uint32_t now_ms);
 

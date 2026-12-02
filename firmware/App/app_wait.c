@@ -17,6 +17,7 @@
 #include "sl_camera_link.h"
 #include "sl_fsm.h"
 #include "sl_journal.h"
+#include "smartlock_hooks.h"
 
 uint32_t AppTasks_FsmWaitMs(uint32_t now_ms)
 {
@@ -42,6 +43,11 @@ uint32_t AppTasks_FsmWaitMs(uint32_t now_ms)
         wait = due;
     }
     return wait;
+}
+
+uint32_t AppTasks_CameraWaitMs(void)
+{
+    return SmartLock_CameraPending() ? TBD_CAMERA_RETRY_MS : TBD_CAMERA_IDLE_MS;
 }
 
 uint32_t AppTasks_ExitDelayRemainingMs(uint32_t now_ms)

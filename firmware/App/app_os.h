@@ -17,13 +17,15 @@
 #ifndef APP_OS_H
 #define APP_OS_H
 
+#include <stdint.h>
+
 /* Задачі, яких будять після того, як для них покладено роботу */
 typedef enum
 {
     APP_TASK_FSM = 0,   /* подія в черзі FSM (event_queue.c) */
     APP_TASK_STORAGE,   /* запис у FIFO журналу (sl_journal.c) */
     APP_TASK_LOGGER,    /* запис у кільці EVT (evt.c) */
-    APP_TASK_CAMERA,    /* запит кадру (резерв для K04) */
+    APP_TASK_CAMERA,    /* запит кадру з ID тривоги (camera.c), кінець команди CAM / експорту */
     APP_TASK_COUNT
 } app_os_task_t;
 
@@ -41,6 +43,22 @@ void App_LogUnlock(void);
 /* Розбудити задачу після того, як їй покладено роботу. Не блокує, безпечно
  * викликати і до створення задач (тоді нічого не робить). */
 void App_OsWake(app_os_task_t t);
+
+/* K04: те саме, але з числом для задачі. Для APP_TASK_CAMERA — ID тривоги: сильна реалізація
+ * кладе його у власний індекс сповіщень (eSetValueWithoutOverwrite), окремий від лічильних
+ * сповіщень решти задач. Число лише супроводжує пробудження: єдине джерело правди про запит —
+ * слот у camera.c (App_CriticalEnter), тож зайняте сповіщення нічого не губить. Для решти задач
+ * збігається з App_OsWake(). */
+void App_OsWakeArg(app_os_task_t t, uint32_t arg);
+
+/* K04: вікно зйомки кадру — час, коли процесор читає лінії з датчика (camera_dvp.c) і будь-яка
+ * затримка між лініями псує кадр. capture_gate.c викликає ці дві функції на межах вікна (лише
+ * парно і не вкладено). Слабкі версії порожні (Super Loop і тести). Сильні (app_rtos.c):
+ * Begin — запам'ятати DWT / тік ОС / тік HAL і підняти пріоритет задачі, що знімає; End —
+ * догнати тіки, втрачені під час маскування переривань (xTaskCatchUpTicks + HAL), повернути
+ * пріоритет. Прапорець «вікно відкрите» веде App (App_CaptureActive, capture_gate.h). */
+void App_CaptureBegin(void);
+void App_CaptureEnd(void);
 
 /* Ім'я циклу в банері «BUILD,…,loop=<ім'я>»: «superloop», коли керує App_Loop(),
  * і «freertos» у прошивці ЛР4. Банер друкується в App_Init() ще до старту ядра,

@@ -164,7 +164,7 @@ $(UNITY_OBJ): $(UNITY)/unity.c $(UNITY)/unity.h $(UNITY)/unity_internals.h
 # ЛР3 (I09): модуль камери camera.c (сильна SmartLock_CameraRequest) лінкується лише
 # в test_camera; решта тестів App/ лишається зі слабкою заглушкою з sl_camera_link.c,
 # на яку спираються тести K08 (test_sl_camera_frames, test_sl_integration)
-APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o
+APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o $(BUILD)/doubles/fake_app_os.o
 
 # ЛР3 (I10): test_firmware лінкує РІВНО ті App/*.c, що й firmware.mk (wildcard), — єдина
 # прошивка на ПК. Новий модуль, якого немає в APP_SRCS, або два модулі з одним сильним

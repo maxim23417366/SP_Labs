@@ -25,6 +25,7 @@
 #include "cmd.h"
 #include "event_queue.h"
 #include "evt.h"
+#include "fake_app_os.h"
 #include "fake_camera.h"
 #include "fake_delay.h"
 #include "fake_i2c.h"
@@ -113,6 +114,7 @@ static uint32_t security_event(sl_log_type_t type)
 void setUp(void)
 {
   fake_platform_reset();
+  fake_app_os_reset();
   fake_i2c_reset();
   fake_w25q64_reset();
   fake_delay_reset();
@@ -163,6 +165,71 @@ static void test_request_rules(void)
   TEST_ASSERT_FALSE(SmartLock_CameraPoll(0U));           /* без запиту задача нічого не робить */
 }
 
+
+/* ---- ЛР4 (K04): запит кадру будить задачу camera сповіщенням з ID тривоги ---------------- */
+
+static void test_request_wakes_camera_with_alarm_id(void)
+{
+  TEST_ASSERT_FALSE(SmartLock_CameraRequest(0U));                    /* відмова — без пробудження */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_CAMERA]);
+
+  TEST_ASSERT_TRUE(SmartLock_CameraRequest(42U));
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.wake_args[APP_TASK_CAMERA]);
+  TEST_ASSERT_EQUAL_UINT32(42U, fake_app_os.last_arg[APP_TASK_CAMERA]);
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_FSM]);       /* будять лише camera */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.depth);                     /* виклик ядра — поза секцією */
+
+  TEST_ASSERT_FALSE(SmartLock_CameraRequest(43U));                   /* слот зайнято: ID не затирається */
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.wake_args[APP_TASK_CAMERA]);
+  TEST_ASSERT_EQUAL_UINT32(42U, fake_app_os.last_arg[APP_TASK_CAMERA]);
+  TEST_ASSERT_TRUE(SmartLock_CameraPending());
+}
+
+/* Тайм-аут задачі camera: повтор, поки запит чекає; інакше довгий страхувальний запас */
+static void test_camera_wait_is_retry_only_while_request_pending(void)
+{
+  TEST_ASSERT_EQUAL_UINT32(TBD_CAMERA_IDLE_MS, AppTasks_CameraWaitMs());
+  TEST_ASSERT_TRUE(SmartLock_CameraRequest(9U));
+  TEST_ASSERT_EQUAL_UINT32(TBD_CAMERA_RETRY_MS, AppTasks_CameraWaitMs());
+  TEST_ASSERT_TRUE(TBD_CAMERA_RETRY_MS >= 1U);
+  TEST_ASSERT_TRUE(TBD_CAMERA_IDLE_MS > TBD_CAMERA_RETRY_MS);
+}
+
+/* Кадр, відкладений командою CAM … або експортом, не чекає опитування: кінець команди і
+ * кінець експорту будять camera; без запиту — не будять (прохід camera сам звільняє ресурс) */
+static void test_end_of_cam_command_and_export_wake_camera_only_when_request_waits(void)
+{
+  TEST_ASSERT_TRUE(CamTest_BusyEnter());
+  CamTest_BusyExit();
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_CAMERA]);    /* запиту немає */
+
+  TEST_ASSERT_TRUE(SmartLock_CameraRequest(7U));
+  fake_app_os.wakes[APP_TASK_CAMERA] = 0U;
+  TEST_ASSERT_TRUE(CamTest_BusyEnter());
+  CamTest_BusyExit();
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.wakes[APP_TASK_CAMERA]);
+
+  Camera_Init();                                                     /* запиту знову немає */
+  (void)cmd("CAM PATTERN");
+  (void)cmd("CAM EXPORT");
+  fake_app_os.wakes[APP_TASK_CAMERA] = 0U;
+  while (FrameExport_Step())
+  {
+  }
+  TEST_ASSERT_FALSE(FrameExport_Busy());
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_CAMERA]);
+
+  (void)cmd("CAM EXPORT");                                           /* експорт, а запит чекає */
+  TEST_ASSERT_FALSE(SmartLock_CameraRequest(8U));                    /* відмова: буфер передається */
+  FrameExport_Abort();
+  TEST_ASSERT_TRUE(SmartLock_CameraRequest(8U));
+  (void)cmd("CAM EXPORT");
+  fake_app_os.wakes[APP_TASK_CAMERA] = 0U;
+  while (FrameExport_Step())
+  {
+  }
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.wakes[APP_TASK_CAMERA]);
+}
 
 /* ---- ЛР4 (K03, C2): команди CAM … і задача camera ділять буфер кадру, DVP і SCCB ------ */
 
@@ -539,6 +606,9 @@ int main(void)
 {
   UNITY_BEGIN();
   RUN_TEST(test_request_rules);
+  RUN_TEST(test_request_wakes_camera_with_alarm_id);
+  RUN_TEST(test_camera_wait_is_retry_only_while_request_pending);
+  RUN_TEST(test_end_of_cam_command_and_export_wake_camera_only_when_request_waits);
   RUN_TEST(test_cam_commands_refuse_while_camera_task_captures);
   RUN_TEST(test_alarm_frame_is_deferred_not_dropped_while_cam_command_runs);
   RUN_TEST(test_alarm_frame_waits_for_export_to_finish);

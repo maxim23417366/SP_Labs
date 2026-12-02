@@ -43,6 +43,16 @@
 #define TBD_FSM_POLL_MS            1000U
 #endif
 
+/* ЛР4 (K04): задача camera без періоду. Спить на сповіщенні з ID тривоги; коротший тайм-аут
+ * (повтор), поки запит прийнято, але кадр відкладено через команду CAM … або експорт, і довгий
+ * страхувальний запас, коли запитів немає. Рішення приймає AppTasks_CameraWaitMs(). */
+#ifndef TBD_CAMERA_RETRY_MS
+#define TBD_CAMERA_RETRY_MS        10U
+#endif
+#ifndef TBD_CAMERA_IDLE_MS
+#define TBD_CAMERA_IDLE_MS         1000U
+#endif
+
 /* ---- вимірювання ---------------------------------------------------------------- */
 #define PERF_CPU_WINDOW_MS         1000U     /* вікно CPU Load (методичка §5.1, приклад 4) */
 #define EVT_RING_LEN               64U       /* I04: EVT-записи в RAM до виводу */

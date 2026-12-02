@@ -9,8 +9,10 @@
 #include <stdio.h>
 
 #include "app_config.h"
+#include "app_os.h"
 #include "crc32.h"
 #include "evt.h"
+#include "smartlock_hooks.h"
 
 static const uint8_t *s_data;
 static uint32_t       s_len;
@@ -90,6 +92,11 @@ bool FrameExport_Step(void)
            (unsigned long)s_len, (unsigned long)s_crc, (unsigned long)s_lines);
     Evt_LogArg("export_done", s_event);
     s_busy = false;
+    /* K04: кадр тривоги міг чекати кінця експорту (буфер зайнятий) — розбудити camera */
+    if (SmartLock_CameraPending())
+    {
+        App_OsWake(APP_TASK_CAMERA);
+    }
     return true;
 }
 

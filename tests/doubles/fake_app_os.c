@@ -68,6 +68,37 @@ void App_OsWake(app_os_task_t t)
   }
 }
 
+void App_OsWakeArg(app_os_task_t t, uint32_t arg)
+{
+  App_OsWake(t);
+  if ((unsigned)t < (unsigned)APP_TASK_COUNT)
+  {
+    fake_app_os.wake_args[t]++;
+    fake_app_os.last_arg[t] = arg;
+  }
+}
+
+void App_CaptureBegin(void)
+{
+  fake_app_os.capture_begins++;
+  fake_app_os.capture_depth++;
+  if (fake_app_os.capture_depth > fake_app_os.capture_max_depth)
+  {
+    fake_app_os.capture_max_depth = fake_app_os.capture_depth;
+  }
+}
+
+void App_CaptureEnd(void)
+{
+  fake_app_os.capture_ends++;
+  if (fake_app_os.capture_depth == 0)
+  {
+    fake_app_os.capture_underflows++;
+    return;
+  }
+  fake_app_os.capture_depth--;
+}
+
 const char *App_LoopName(void)
 {
   return "freertos";

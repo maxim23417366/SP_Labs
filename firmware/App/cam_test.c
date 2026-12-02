@@ -18,6 +18,7 @@
 #include "frames.h"
 #include "ov7670.h"
 #include "platform.h"
+#include "smartlock_hooks.h"
 
 /* Один буфер кадру на всю прошивку (docs/camera.md §2: 38 400 Б, ≈ 29 % RAM) */
 static uint8_t     s_frame[CAMERA_FRAME_BYTES];
@@ -340,6 +341,12 @@ void CamTest_BusyExit(void)
     App_CriticalEnter();
     s_busy = false;
     App_CriticalExit();
+    /* K04: кадр тривоги міг чекати, поки команда CAM … звільнить буфер, — розбудити camera.
+     * Прохід camera сам викликає BusyExit після кадру, і тоді запиту вже немає: не будимо. */
+    if (SmartLock_CameraPending())
+    {
+        App_OsWake(APP_TASK_CAMERA);
+    }
 }
 
 bool CamTest_Busy(void)

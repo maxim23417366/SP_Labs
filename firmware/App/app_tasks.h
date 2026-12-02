@@ -53,6 +53,11 @@ bool AppTasks_SecurityEdgePass(void);
  * дедлайн sl_camera_link, інакше TBD_FSM_POLL_MS. Не менше 1. */
 uint32_t AppTasks_FsmWaitMs(uint32_t now_ms);
 
+/* K04: через скільки мс задача camera мусить прокинутись без сповіщення: TBD_CAMERA_RETRY_MS,
+ * поки є прийнятий, але не оброблений запит (кадр відкладено, бо буфер зайнятий командою
+ * CAM … або експортом), інакше довгий страхувальний запас TBD_CAMERA_IDLE_MS. Не менше 1. */
+uint32_t AppTasks_CameraWaitMs(void);
+
 /* Залишок відліку EXIT_DELAY, мс (0 — відліку немає): для таймера FSM в app_rtos.c */
 uint32_t AppTasks_ExitDelayRemainingMs(uint32_t now_ms);
 

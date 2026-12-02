@@ -44,7 +44,7 @@ void     AppRtos_AssertFailed(const char *file, int line);
 
 /* ---- Синхронізація --------------------------------------------------------- */
 #define configUSE_TASK_NOTIFICATIONS             1
-#define configTASK_NOTIFICATION_ARRAY_ENTRIES    2   /* camera: ID тривоги і команди CAM (§3.1) */
+#define configTASK_NOTIFICATION_ARRAY_ENTRIES    2   /* 0 — лічильні сповіщення задач, 1 — camera: ID тривоги (CAMERA_NOTIFY_INDEX, §3.1) */
 #define configUSE_MUTEXES                        1   /* mI2c, mSpi, mUartTx (§3.2) */
 #define configUSE_RECURSIVE_MUTEXES              0
 #define configUSE_COUNTING_SEMAPHORES            1
