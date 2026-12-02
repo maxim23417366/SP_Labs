@@ -5,6 +5,7 @@
   *          закриття відкладена робота виконується. Хуки ОС (App_CaptureBegin / End) — раз на
   *          вікно, парно; CamTest_Capture відкриває вікно лише навколо читання ліній.
   */
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -307,6 +308,120 @@ static void test_capture_without_camera_never_opens_window(void)
   TEST_ASSERT_FALSE(App_CaptureActive());
 }
 
+/* ---- тіки, втрачені під час зйомки (CaptureGate_LostTicks) ----------------------------------- */
+
+#define HZ96   96000000U
+
+static void test_lost_ticks_none_when_ticks_kept_up(void)
+{
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 96000000U, HZ96, 1000U, 5000U, 6000U));
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(123U, 123U, HZ96, 1000U, 7U, 7U));
+}
+
+static void test_lost_ticks_catches_up_the_masked_frame(void)
+{
+  /* кадр 1,04 с за DWT, а тіків порахували 955 (≈ 85 втрачено: аналіз K04, A2) */
+  TEST_ASSERT_EQUAL_UINT32(85U, CaptureGate_LostTicks(1000U, 1000U + 99840000U, HZ96, 1000U, 40U, 40U + 955U));
+  /* ті самі виміри для частоти тіка 100 Гц: 104 за DWT − 95 порахованих */
+  TEST_ASSERT_EQUAL_UINT32(9U, CaptureGate_LostTicks(0U, 99840000U, HZ96, 100U, 0U, 95U));
+}
+
+static void test_lost_ticks_never_takes_ticks_away(void)
+{
+  /* порахували на 1 більше, ніж минуло (фаза тіка): не відбираємо */
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 96000000U, HZ96, 1000U, 0U, 1001U));
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 96000000U, HZ96, 1000U, 0U, 5000U));
+}
+
+static void test_lost_ticks_rounds_to_nearest_without_bias(void)
+{
+  TEST_ASSERT_EQUAL_UINT32(1000U, CaptureGate_LostTicks(0U, 96000000U + 38399U, HZ96, 1000U, 0U, 0U));   /* 1000,399 */
+  TEST_ASSERT_EQUAL_UINT32(1000U, CaptureGate_LostTicks(0U, 96000000U + 47999U, HZ96, 1000U, 0U, 0U));   /* 1000,4999 */
+  TEST_ASSERT_EQUAL_UINT32(1001U, CaptureGate_LostTicks(0U, 96000000U + 48000U, HZ96, 1000U, 0U, 0U));   /* 1000,5 */
+}
+
+static void test_lost_ticks_survives_dwt_and_tick_wraparound(void)
+{
+  /* DWT перейшов через 2^32 посеред вікна 1,04 с; лічильник тіків теж */
+  uint32_t c0 = 0xFFFFFFFFU - 40000000U;
+  uint32_t c1 = c0 + 99840000U;
+  uint32_t k0 = 0xFFFFFFF0U;
+
+  TEST_ASSERT_TRUE(c1 < c0);
+  TEST_ASSERT_TRUE((uint32_t)(k0 + 955U) < k0);
+  TEST_ASSERT_EQUAL_UINT32(85U, CaptureGate_LostTicks(c0, c1, HZ96, 1000U, k0, k0 + 955U));
+}
+
+static void test_lost_ticks_zero_for_zero_clock(void)
+{
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 96000000U, 0U, 1000U, 0U, 0U));
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_LostTicks(0U, 96000000U, HZ96, 0U, 0U, 0U));
+}
+
+/* Модель кадру: 120 ліній із кроком 8360 мкс, маска на 1707 мкс від початку кожної (PRIMASK),
+ * межі тіка щоміліметра від довільної фази. Межа в масці лишає один відкладений запит на вікно,
+ * решта втрачена. Після догону похибка часу не більша за 1 тік і не залежить від фази (перебір
+ * фаз по 10 мкс); у середньому втрачається ≈ 85 тіків на кадр. */
+#define MODEL_LINES    120U
+#define MODEL_STEP_US  8360U
+#define MODEL_WIN_US   1707U
+#define MODEL_TICK_US  1000U
+#define MODEL_SPAN_US  (MODEL_LINES * MODEL_STEP_US + 40000U)   /* лінії + хвіст кадру */
+
+static bool model_in_window(uint32_t t)
+{
+  uint32_t k = t / MODEL_STEP_US;
+
+  return (k < MODEL_LINES) && ((t - (k * MODEL_STEP_US)) < MODEL_WIN_US);
+}
+
+/* Скільки тіків дійшло до лічильника при межі першого тіка через phase мкс */
+static uint32_t model_delivered(uint32_t phase)
+{
+  uint32_t delivered = 0U;
+
+  for (uint32_t t = phase; t < MODEL_SPAN_US; t += MODEL_TICK_US)
+  {
+    if (!model_in_window(t))
+    {
+      delivered++;
+    }
+  }
+  for (uint32_t k = 0U; k < MODEL_LINES; k++)
+  {
+    uint32_t w0 = k * MODEL_STEP_US;
+    uint32_t first = (w0 > phase) ? (phase + (((w0 - phase) + MODEL_TICK_US - 1U) / MODEL_TICK_US) * MODEL_TICK_US)
+                                  : phase;
+
+    if (first < (w0 + MODEL_WIN_US))
+    {
+      delivered++;   /* хоч одна межа у вікні — один відкладений тік на розмаскуванні */
+    }
+  }
+  return delivered;
+}
+
+static void test_model_catch_up_leaves_at_most_one_tick_error_for_every_phase(void)
+{
+  uint32_t cyc1 = MODEL_SPAN_US * (HZ96 / 1000000U);
+  uint32_t true_ticks = MODEL_SPAN_US / MODEL_TICK_US;
+  uint32_t lost_sum = 0U;
+  uint32_t phases = 0U;
+
+  for (uint32_t phase = 0U; phase < MODEL_TICK_US; phase += 10U)
+  {
+    uint32_t delivered = model_delivered(phase);
+    uint32_t lost = CaptureGate_LostTicks(0U, cyc1, HZ96, 1000U, 0U, delivered);
+    int32_t  err = (int32_t)(delivered + lost) - (int32_t)true_ticks;
+
+    TEST_ASSERT_TRUE_MESSAGE(delivered + 60U < true_ticks, "модель мусить втрачати тіки без догону");
+    TEST_ASSERT_TRUE_MESSAGE((err >= -1) && (err <= 1), "після догону лишається не більш як 1 тік");
+    lost_sum += lost;
+    phases++;
+  }
+  TEST_ASSERT_TRUE_MESSAGE(((lost_sum / phases) >= 70U) && ((lost_sum / phases) <= 100U), "≈ 85 тіків на кадр");
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -322,5 +437,12 @@ int main(void)
   RUN_TEST(test_fsm_buttons_and_security_keep_running_in_window);
   RUN_TEST(test_capture_opens_window_only_around_line_reading);
   RUN_TEST(test_capture_without_camera_never_opens_window);
+  RUN_TEST(test_lost_ticks_none_when_ticks_kept_up);
+  RUN_TEST(test_lost_ticks_catches_up_the_masked_frame);
+  RUN_TEST(test_lost_ticks_never_takes_ticks_away);
+  RUN_TEST(test_lost_ticks_rounds_to_nearest_without_bias);
+  RUN_TEST(test_lost_ticks_survives_dwt_and_tick_wraparound);
+  RUN_TEST(test_lost_ticks_zero_for_zero_clock);
+  RUN_TEST(test_model_catch_up_leaves_at_most_one_tick_error_for_every_phase);
   return UNITY_END();
 }

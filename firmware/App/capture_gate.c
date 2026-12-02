@@ -77,6 +77,21 @@ const capture_gate_stats_t *CaptureGate_Stats(void)
     return &s_stats;
 }
 
+uint32_t CaptureGate_LostTicks(uint32_t cyc0, uint32_t cyc1, uint32_t cpu_hz, uint32_t tick_hz,
+                               uint32_t ticks0, uint32_t ticks1)
+{
+    uint32_t elapsed = (uint32_t)(cyc1 - cyc0);
+    uint32_t counted = (uint32_t)(ticks1 - ticks0);
+    uint64_t expected;
+
+    if ((cpu_hz == 0U) || (tick_hz == 0U))
+    {
+        return 0U;
+    }
+    expected = (((uint64_t)elapsed * tick_hz) + (cpu_hz / 2U)) / cpu_hz;
+    return (expected > counted) ? (uint32_t)(expected - counted) : 0U;
+}
+
 void CaptureGate_Reset(void)
 {
     s_depth = 0U;

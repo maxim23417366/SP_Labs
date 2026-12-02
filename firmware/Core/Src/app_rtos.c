@@ -32,6 +32,7 @@
 #include "app_os.h"
 #include "app_rtos_cfg.h"
 #include "app_tasks.h"
+#include "capture_gate.h"
 #include "platform.h"
 #include "platform_os.h"   /* лише platform_os_ticks(): мс → тіки з округленням угору (єдиний вхід) */
 
@@ -41,6 +42,7 @@
 #include "timers.h"
 
 #include <stdint.h>
+#include <stdio.h>
 
 /* ---- Об'єкти ядра: усе статичне (rtos-design.md §1, п. 5) ---------------------- */
 
@@ -182,6 +184,42 @@ const char *App_LoopName(void)
 
 static UBaseType_t s_cap_prio;   /* пріоритет тієї, що знімає, до підняття (camera або cmd) */
 static bool        s_cap_boosted;
+static uint32_t    s_cap_cyc0;   /* DWT на початку вікна */
+static uint32_t    s_cap_os0;    /* тік ОС (xTaskGetTickCount) на початку вікна */
+static uint32_t    s_cap_hal0;   /* тік HAL (Platform_Millis) на початку вікна */
+#if SL_CAPTURE_TICKCHECK
+static uint32_t    s_cap_os_total;   /* накопичено догнаних тіків ОС */
+static uint32_t    s_cap_hal_total;
+#endif
+
+/* Тік HAL (TIM11 → HAL_IncTick) під PRIMASK камери губиться так само, як SysTick: прапорець
+ * переривання один. Догнати n тіків: HAL_IncTick() — це uwTick += uwTickFreq, а TIM11 (пріоритет 4)
+ * теж пише uwTick, тож цикл — під вимкненими перериваннями (n ≲ 130, кілька мкс). */
+static void hal_tick_catch_up(uint32_t n)
+{
+  uint32_t primask = __get_PRIMASK();
+
+  __disable_irq();
+  while (n-- != 0U)
+  {
+    HAL_IncTick();
+  }
+  if (primask == 0U)
+  {
+    __enable_irq();
+  }
+}
+
+/* Пара (DWT, тік ОС, тік HAL) в одну мить: під критичною секцією SysTick не втрутиться між
+ * читаннями (TIM11 може — це ±1 мс, яку округлення поглинає) */
+static void cap_sample(uint32_t *cyc, uint32_t *os, uint32_t *hal)
+{
+  taskENTER_CRITICAL();
+  *cyc = Platform_Cycles();
+  *os  = (uint32_t)xTaskGetTickCount();
+  *hal = HAL_GetTick();
+  taskEXIT_CRITICAL();
+}
 
 /* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
  * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
@@ -195,6 +233,7 @@ void App_CaptureBegin(void)
   {
     return;
   }
+  cap_sample(&s_cap_cyc0, &s_cap_os0, &s_cap_hal0);
   s_cap_prio    = uxTaskPriorityGet(NULL);
   s_cap_boosted = (s_cap_prio < (UBaseType_t)PRIO_CAMERA_CAPTURE);
   if (s_cap_boosted)
@@ -203,13 +242,52 @@ void App_CaptureBegin(void)
   }
 }
 
+/* Кінець вікна: догнати втрачені тіки (capture_gate.h, O4), потім повернути пріоритет.
+ * Спершу HAL: задачі, що прокинуться від додавання тіків ОС, одразу читають Platform_Millis().
+ * xTaskCatchUpTicks() кличемо не з призупиненого планувальника (вимога API) і до повернення
+ * пріоритету: тіки, що не мали пройти, не зачепляють задач нижче за рівень зйомки. */
 void App_CaptureEnd(void)
 {
-  if (s_cap_boosted && os_started())
+  uint32_t cyc1;
+  uint32_t os1;
+  uint32_t hal1;
+  uint32_t os_lost;
+  uint32_t hal_lost;
+
+  if (!os_started())
+  {
+    return;
+  }
+  cap_sample(&cyc1, &os1, &hal1);
+  os_lost  = CaptureGate_LostTicks(s_cap_cyc0, cyc1, Platform_CpuHz(), (uint32_t)configTICK_RATE_HZ,
+                                   s_cap_os0, os1);
+  hal_lost = CaptureGate_LostTicks(s_cap_cyc0, cyc1, Platform_CpuHz(), 1000U, s_cap_hal0, hal1);
+  if (hal_lost != 0U)
+  {
+    hal_tick_catch_up(hal_lost);
+  }
+  if (os_lost != 0U)
+  {
+    (void)xTaskCatchUpTicks((TickType_t)os_lost);
+  }
+  if (s_cap_boosted)
   {
     vTaskPrioritySet(NULL, s_cap_prio);
   }
   s_cap_boosted = false;
+
+#if SL_CAPTURE_TICKCHECK
+  /* Стенд (K04): скільки тіків втратила зйомка і скільки догнали. Лише в окремих прогонах —
+   * формат логів ЛР3 не змінюється. dwt_ms — за DWT, os / hal — за тіками ДО догону. */
+  s_cap_os_total  += os_lost;
+  s_cap_hal_total += hal_lost;
+  printf("CAM,tickcheck,dwt_ms=%lu,os_ticks=%lu,hal_ms=%lu,os_lost=%lu,hal_lost=%lu,os_total=%lu,"
+         "hal_total=%lu\r\n",
+         (unsigned long)(((uint64_t)(uint32_t)(cyc1 - s_cap_cyc0) * 1000U) / Platform_CpuHz()),
+         (unsigned long)(os1 - s_cap_os0), (unsigned long)(hal1 - s_cap_hal0),
+         (unsigned long)os_lost, (unsigned long)hal_lost, (unsigned long)s_cap_os_total,
+         (unsigned long)s_cap_hal_total);
+#endif
 }
 
 /* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */
