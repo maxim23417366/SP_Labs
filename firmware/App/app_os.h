@@ -17,7 +17,7 @@
 #ifndef APP_OS_H
 #define APP_OS_H
 
-#include <stdint.h>
+#include <stdbool.h>
 
 /* Задачі, яких будять після того, як для них покладено роботу */
 typedef enum
@@ -44,6 +44,8 @@ void App_LogUnlock(void);
 /* Розбудити задачу після того, як їй покладено роботу. Не блокує, безпечно
  * викликати і до створення задач (тоді нічого не робить). */
 void App_OsWake(app_os_task_t t);
+
+#include <stdint.h>   /* uint32_t для App_OsWakeArg; <stdbool.h> угорі — як у M01 */
 
 /* K04: те саме, але з числом для задачі. Для APP_TASK_CAMERA — ID тривоги: сильна реалізація
  * кладе його у власний індекс сповіщень (eSetValueWithoutOverwrite), окремий від лічильних
