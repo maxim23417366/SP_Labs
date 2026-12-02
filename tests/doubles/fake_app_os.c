@@ -99,6 +99,15 @@ void App_CaptureEnd(void)
   fake_app_os.capture_depth--;
 }
 
+void App_CaptureLineGap(void)
+{
+  fake_app_os.capture_gaps++;
+  if (fake_app_os.capture_depth == 0)
+  {
+    fake_app_os.capture_gaps_outside++;
+  }
+}
+
 const char *App_LoopName(void)
 {
   return "freertos";

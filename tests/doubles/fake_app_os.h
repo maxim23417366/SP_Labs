@@ -33,6 +33,8 @@ typedef struct
   int      capture_depth;               /* має бути 0 або 1: вікно зйомки не вкладається */
   int      capture_max_depth;
   unsigned capture_underflows;          /* End без Begin */
+  unsigned capture_gaps;                /* K04: App_CaptureLineGap() — проміжок після прочитаної лінії */
+  unsigned capture_gaps_outside;        /* … викликаний поза вікном (мусить бути 0) */
 } fake_app_os_t;
 
 extern fake_app_os_t fake_app_os;

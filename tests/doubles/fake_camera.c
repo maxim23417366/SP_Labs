@@ -22,10 +22,6 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   size_t need;
 
   fake_camera.calls++;
-  if (fake_camera.on_capture != NULL)
-  {
-    fake_camera.on_capture();
-  }
   if ((cfg == NULL) || (buf == NULL) || (res == NULL))
   {
     return PLATFORM_CAM_ERR_ARG;
@@ -45,7 +41,21 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   res->vsync_glitches = fake_camera.vsync_glitches;
   if (fake_camera.status == PLATFORM_CAM_ERR_VSYNC_TIMEOUT)
   {
-    return fake_camera.status;           /* кадр не почався: 0 байтів */
+    if (fake_camera.on_capture != NULL)
+    {
+      fake_camera.on_capture();
+    }
+    return fake_camera.status;           /* кадр не почався: 0 байтів, хуки вікна не викликані */
+  }
+  /* K04: як справжня Platform_CameraCapture — VSYNC знайдено, тоді вікно: on_frame_start,
+   * on_capture (посеред вікна), on_line_end на кожну лінію, on_frame_end */
+  if (cfg->on_frame_start != NULL)
+  {
+    cfg->on_frame_start();
+  }
+  if (fake_camera.on_capture != NULL)
+  {
+    fake_camera.on_capture();
   }
   for (size_t i = 0U; i < need; i++)
   {
@@ -54,5 +64,13 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   res->bytes = (uint32_t)need;
   res->lines = res->height;
   res->short_lines = fake_camera.short_lines;
+  for (uint16_t y = 0U; (y < res->height) && (cfg->on_line_end != NULL); y++)
+  {
+    cfg->on_line_end();
+  }
+  if (cfg->on_frame_end != NULL)
+  {
+    cfg->on_frame_end();
+  }
   return fake_camera.status;
 }

@@ -44,6 +44,10 @@ __attribute__((weak)) void App_CaptureEnd(void)
 {
 }
 
+__attribute__((weak)) void App_CaptureLineGap(void)
+{
+}
+
 __attribute__((weak)) const char *App_LoopName(void)
 {
     return "superloop";

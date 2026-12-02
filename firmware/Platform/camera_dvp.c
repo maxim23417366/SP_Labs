@@ -148,6 +148,7 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   uint32_t vsync_cyc;
   uint32_t href_cyc;
   uint32_t t0;
+  int started = 0;
 
   if (res != NULL)
   {
@@ -179,6 +180,16 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   if (!wait_frame_start(us_to_cycles(cfg->vsync_min_us), vsync_cyc, &r.vsync_glitches))
   {
     st = PLATFORM_CAM_ERR_VSYNC_TIMEOUT;
+  }
+  else
+  {
+    /* K04: кадр знайдено — лише тепер App відкриває вікно зйомки (прапорець, пріоритет).
+     * Пошук VSYNC (до 3 × vsync_timeout_us, нічого не маскується) у вікно не входить. */
+    started = 1;
+    if (cfg->on_frame_start != NULL)
+    {
+      cfg->on_frame_start();
+    }
   }
 
   for (uint32_t y = 0U; (y < cfg->height) && (st == PLATFORM_CAM_OK); y++)
@@ -283,6 +294,10 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
     {
       r.short_lines++;   /* за прочитаними з датчика байтами, а не за збереженими */
     }
+    if ((st == PLATFORM_CAM_OK) && (cfg->on_line_end != NULL))
+    {
+      cfg->on_line_end();   /* початок проміжку між лініями: переривання вже розмасковано */
+    }
   }
 
   if ((st == PLATFORM_CAM_OK) && (r.short_lines != 0U))
@@ -290,6 +305,10 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
     st = PLATFORM_CAM_ERR_SHORT_FRAME;
   }
   r.cycles = Platform_Cycles() - t0;
+  if ((started != 0) && (cfg->on_frame_end != NULL))
+  {
+    cfg->on_frame_end();
+  }
   if (res != NULL)
   {
     *res = r;

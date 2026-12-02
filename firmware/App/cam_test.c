@@ -120,6 +120,25 @@ static void wait_settle(void)
     }
 }
 
+/* K04: вікно зйомки відкривають колбеки Platform_CameraCapture, а не цей файл навколо виклику:
+ * після пошуку VSYNC (on_frame_start), у проміжку після кожної прочитаної лінії (on_line_end) і
+ * після останньої (on_frame_end; парно з on_frame_start за будь-якого результату). Якщо кадр не
+ * почався (VSYNC_TIMEOUT), вікно не відкривається взагалі. */
+static void cb_frame_start(void)
+{
+    CaptureGate_Begin();
+}
+
+static void cb_line_end(void)
+{
+    CaptureGate_LineGap();
+}
+
+static void cb_frame_end(void)
+{
+    CaptureGate_End();
+}
+
 /* I09: захоплення в спільний буфер — і для CAM TEST, і для задачі camera.
  * Камера ініціалізується при першому виклику (рядок CAM,init). */
 bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
@@ -134,6 +153,9 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
         .vsync_min_us      = TBD_CAMERA_VSYNC_MIN_US,
         .href_timeout_us   = TBD_CAMERA_HREF_TIMEOUT_US,
         .pclk_spin_max     = TBD_CAMERA_PCLK_SPIN_MAX,
+        .on_frame_start    = cb_frame_start,
+        .on_line_end       = cb_line_end,
+        .on_frame_end      = cb_frame_end,
     };
     platform_cam_status_t st;
 
@@ -148,11 +170,9 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
         return false;               /* камера не відповідає по SCCB — кадру немає */
     }
     Evt_Log("capture_start");
-    /* K04: вікно зйомки — лише читання ліній (запис у Flash і друк — поза ним). Логер, env,
-     * storage і cmd у цей час нічого не починають (capture_gate.h). */
-    CaptureGate_Begin();
+    /* K04: вікно зйомки — лише читання ліній (пошук VSYNC, запис у Flash і друк — поза ним).
+     * Логер, env, storage і cmd у вікні нічого не починають (capture_gate.h). */
     st = Platform_CameraCapture(&cfg, s_frame, sizeof(s_frame), res);
-    CaptureGate_End();
 #if CAMERA_RGB565_SWAP
     ov7670_rgb565_swap_bytes(s_frame, res->bytes);   /* датчик: молодший байт першим */
 #endif

@@ -300,6 +300,77 @@ static void test_capture_opens_window_only_around_line_reading(void)
   TEST_ASSERT_EQUAL_UINT(2U, fake_app_os.capture_begins);
 }
 
+static const char *line_cmd;
+static void run_line(void) { (void)CamTest_LineCommand(line_cmd); }
+static const char *capture_line(const char *l)
+{
+  line_cmd = l;
+  return capture(run_line);
+}
+
+static void camera_ok(void)
+{
+  uint8_t *r = fake_i2c_add_device(OV7670_I2C_ADDR);
+
+  r[OV7670_REG_PID] = OV7670_PID_VALUE;
+  r[OV7670_REG_VER] = OV7670_VER_VALUE;
+}
+
+/* K04 (С1): пошук VSYNC — до вікна. Якщо кадр не почався, вікно не відкривається взагалі: ні
+ * прапорець, ні підняття пріоритету, ні лічильник windows */
+static void test_vsync_timeout_never_opens_the_window(void)
+{
+  camera_ok();
+  fake_camera.status = PLATFORM_CAM_ERR_VSYNC_TIMEOUT;
+  fake_camera.on_capture = on_capture;
+  active_in_capture = 0U;
+
+  (void)capture(run_capture);
+  TEST_ASSERT_EQUAL_UINT(1U, fake_camera.calls);
+  TEST_ASSERT_EQUAL_UINT(0U, active_in_capture);               /* під час пошуку VSYNC прапорця немає */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_begins);
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_ends);
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_gaps);
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_STORAGE]);   /* закривати нічого — нічого й будити */
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_Stats()->windows);
+  TEST_ASSERT_FALSE(App_CaptureActive());
+
+  /* а проходи відкладених задач у цей час виконуються як звичайно */
+  fake_platform.uart_rx = "PING 3\r";
+  fake_camera.on_capture = NULL;
+  fake_camera.status = PLATFORM_CAM_ERR_VSYNC_TIMEOUT;
+  (void)capture(run_capture);
+  TEST_ASSERT_EQUAL_UINT32(0U, CaptureGate_Stats()->deferred[CAPG_CMD]);
+}
+
+static void test_line_gap_hook_runs_after_each_read_line_inside_the_window(void)
+{
+  camera_ok();
+  (void)capture(run_capture);
+  TEST_ASSERT_EQUAL_UINT(CAMERA_HEIGHT, fake_app_os.capture_gaps);   /* 120 проміжків між лініями */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_gaps_outside);
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.capture_begins);
+
+  fake_app_os_reset();
+  (void)capture_line("CAM SKIP 1");
+  (void)capture(run_capture);
+  TEST_ASSERT_EQUAL_UINT((CAMERA_HEIGHT + 1U) / 2U, fake_app_os.capture_gaps);   /* skip: лише читані лінії */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_gaps_outside);
+  (void)capture_line("CAM SKIP 0");
+}
+
+static void test_line_gap_outside_window_does_nothing(void)
+{
+  CaptureGate_LineGap();
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_gaps);
+  CaptureGate_Begin();
+  CaptureGate_LineGap();
+  CaptureGate_End();
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.capture_gaps);
+}
+
+
+
 static void test_capture_without_camera_never_opens_window(void)
 {
   (void)capture(run_capture);                                  /* SCCB мовчить: кадру немає */
@@ -422,6 +493,9 @@ static void test_model_catch_up_leaves_at_most_one_tick_error_for_every_phase(vo
   TEST_ASSERT_TRUE_MESSAGE(((lost_sum / phases) >= 70U) && ((lost_sum / phases) <= 100U), "≈ 85 тіків на кадр");
 }
 
+
+
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -436,6 +510,9 @@ int main(void)
   RUN_TEST(test_cmd_defers_commands_and_keeps_bytes_for_after_window);
   RUN_TEST(test_fsm_buttons_and_security_keep_running_in_window);
   RUN_TEST(test_capture_opens_window_only_around_line_reading);
+  RUN_TEST(test_vsync_timeout_never_opens_the_window);
+  RUN_TEST(test_line_gap_hook_runs_after_each_read_line_inside_the_window);
+  RUN_TEST(test_line_gap_outside_window_does_nothing);
   RUN_TEST(test_capture_without_camera_never_opens_window);
   RUN_TEST(test_lost_ticks_none_when_ticks_kept_up);
   RUN_TEST(test_lost_ticks_catches_up_the_masked_frame);

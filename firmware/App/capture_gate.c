@@ -53,6 +53,14 @@ void CaptureGate_End(void)
     }
 }
 
+void CaptureGate_LineGap(void)
+{
+    if (s_depth != 0U)
+    {
+        App_CaptureLineGap();
+    }
+}
+
 bool App_CaptureActive(void)
 {
     return s_depth != 0U;

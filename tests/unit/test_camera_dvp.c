@@ -34,6 +34,9 @@ void setUp(void)
   cfg.bytes_per_pixel = BPP;
   cfg.irq_lock_per_line = 1U;
   cfg.skip = 0U;
+  cfg.on_frame_start = NULL;
+  cfg.on_line_end = NULL;
+  cfg.on_frame_end = NULL;
   cfg.vsync_timeout_us = 1000U;   /* 96 000 тактів = 9 600 кроків моделі */
   cfg.vsync_min_us = 1U;          /* 96 тактів < 200 тактів справжнього імпульсу моделі */
   cfg.href_timeout_us = 200U;
@@ -305,6 +308,151 @@ static void test_bad_arguments(void)
   TEST_ASSERT_EQUAL_UINT32(0U, fake_dvp.irq_saves - fake_dvp.irq_restores);
 }
 
+
+/* ---- K04: хуки вікна зйомки (on_frame_start / on_line_end / on_frame_end) ---------------- */
+
+static unsigned h_start;
+static unsigned h_lines;
+static unsigned h_end;
+static int      h_bad;                 /* порушення порядку або маски */
+static unsigned h_irq_at_line_hook;    /* глибина маскування, побачена в on_line_end */
+static unsigned h_step_at_start;
+
+static void hook_start(void)
+{
+  h_start++;
+  h_step_at_start = fake_dvp.step;
+  if ((h_lines != 0U) || (h_end != 0U) || (fake_dvp.irq_depth != 0U))
+  {
+    h_bad = 1;
+  }
+}
+
+static void hook_line(void)
+{
+  h_lines++;
+  h_irq_at_line_hook += fake_dvp.irq_depth;
+  if ((h_start != 1U) || (h_end != 0U))
+  {
+    h_bad = 1;
+  }
+}
+
+static void hook_end(void)
+{
+  h_end++;
+  if ((h_start != 1U) || (fake_dvp.irq_depth != 0U))
+  {
+    h_bad = 1;
+  }
+}
+
+static void set_hooks(void)
+{
+  h_start = 0U;
+  h_lines = 0U;
+  h_end = 0U;
+  h_bad = 0;
+  h_irq_at_line_hook = 0U;
+  cfg.on_frame_start = hook_start;
+  cfg.on_line_end = hook_line;
+  cfg.on_frame_end = hook_end;
+}
+
+static void test_hooks_open_after_vsync_and_call_per_line_outside_the_mask(void)
+{
+  platform_cam_result_t r;
+
+  set_hooks();
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  assert_frame_ok();
+  TEST_ASSERT_EQUAL_UINT(1U, h_start);
+  TEST_ASSERT_EQUAL_UINT(H, h_lines);                 /* по одному на кожну прочитану лінію */
+  TEST_ASSERT_EQUAL_UINT(1U, h_end);
+  TEST_ASSERT_EQUAL_UINT(0U, h_irq_at_line_hook);     /* переривання вже розмасковано */
+  TEST_ASSERT_EQUAL_INT(0, h_bad);
+  TEST_ASSERT_TRUE_MESSAGE(h_step_at_start > fake_dvp.vsync_steps, "після пошуку VSYNC, а не до нього");
+}
+
+static void test_hooks_skip_mode_calls_line_hook_only_for_read_lines(void)
+{
+  platform_cam_result_t r;
+
+  set_hooks();
+  cfg.skip = 1U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(SKIP_H, h_lines);            /* пропущені лінії — без маски й без хука */
+  TEST_ASSERT_EQUAL_UINT(1U, h_start);
+  TEST_ASSERT_EQUAL_UINT(1U, h_end);
+  TEST_ASSERT_EQUAL_INT(0, h_bad);
+}
+
+static void test_hooks_not_called_when_vsync_never_comes(void)
+{
+  platform_cam_result_t r;
+
+  set_hooks();
+  fake_dvp.no_vsync = 1;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_VSYNC_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(0U, h_start);                /* вікно не відкривалось взагалі */
+  TEST_ASSERT_EQUAL_UINT(0U, h_lines);
+  TEST_ASSERT_EQUAL_UINT(0U, h_end);                  /* а отже, і не закривалось */
+
+  setUp();
+  set_hooks();
+  fake_dvp.no_vsync = 1;
+  fake_dvp.glitch_at = 203U;                          /* лише завади: «кадру» теж немає */
+  fake_dvp.glitch_steps = 3U;
+  cfg.vsync_min_us = 1U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_VSYNC_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(0U, h_start + h_lines + h_end);
+}
+
+static void test_hooks_end_is_paired_on_every_error_after_start(void)
+{
+  platform_cam_result_t r;
+
+  set_hooks();
+  fake_dvp.start_step = 440U;
+  fake_dvp.dead_pclk_line = 3;                        /* PCLK завмер на лінії 3 */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_PCLK_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(1U, h_start);
+  TEST_ASSERT_EQUAL_UINT(3U, h_lines);                /* лінія з помилкою хука не дає */
+  TEST_ASSERT_EQUAL_UINT(1U, h_end);
+  TEST_ASSERT_EQUAL_INT(0, h_bad);
+
+  setUp();
+  set_hooks();
+  fake_dvp.no_href_after = 1;
+  cfg.href_timeout_us = 5U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_HREF_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(1U, h_start);
+  TEST_ASSERT_EQUAL_UINT(1U, h_lines);
+  TEST_ASSERT_EQUAL_UINT(1U, h_end);
+
+  setUp();
+  set_hooks();
+  fake_dvp.short_line = 2;                            /* коротка лінія — статус після кадру, хуки нормально */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_SHORT_FRAME, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(H, h_lines);
+  TEST_ASSERT_EQUAL_UINT(1U, h_end);
+}
+
+static void test_hooks_not_called_for_bad_arguments_and_null_hooks_are_fine(void)
+{
+  platform_cam_result_t r;
+
+  set_hooks();
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_OVERFLOW, Platform_CameraCapture(&cfg, buf, LINE * H - 1U, &r));
+  TEST_ASSERT_EQUAL_UINT(0U, h_start + h_lines + h_end);
+
+  cfg.on_frame_start = NULL;
+  cfg.on_line_end = NULL;
+  cfg.on_frame_end = NULL;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(0U, h_start + h_lines + h_end);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -321,5 +469,10 @@ int main(void)
   RUN_TEST(test_timeouts);
   RUN_TEST(test_vsync_glitch_rejected);
   RUN_TEST(test_bad_arguments);
+  RUN_TEST(test_hooks_open_after_vsync_and_call_per_line_outside_the_mask);
+  RUN_TEST(test_hooks_skip_mode_calls_line_hook_only_for_read_lines);
+  RUN_TEST(test_hooks_not_called_when_vsync_never_comes);
+  RUN_TEST(test_hooks_end_is_paired_on_every_error_after_start);
+  RUN_TEST(test_hooks_not_called_for_bad_arguments_and_null_hooks_are_fine);
   return UNITY_END();
 }
