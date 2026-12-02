@@ -478,6 +478,83 @@ static void test_bus_errors(void)
   TEST_ASSERT_EQUAL(DEV_ERR_BUS, frame_store_mount(&other, &dev));
 }
 
+/* ---- ЛР4 (K04, H02): запис кадру блокує SPI на сторінку, а не на кадр --------------------
+ * Обгортка над моделлю W25Q64 рахує блокування (як mSpi) і скільки операцій змінює пам'ять
+ * під одним блокуванням. Журнал ділить цей самий м'ютекс: якби кадр (≈ 0,85 с) тримав його
+ * цілком, журнал чекав би весь запис. */
+static unsigned lk_locks;
+static unsigned lk_unlocks;
+static int      lk_held;
+static unsigned lk_max_depth;
+static unsigned lk_max_mutations;       /* операцій стирання / запису під одним блокуванням */
+static unsigned lk_mut_at_lock;
+
+static unsigned mutations(void)
+{
+  return fake_w25q64_erase_count() + fake_w25q64_program_count();
+}
+
+static dev_status_t lk_lock(void *ctx)
+{
+  (void)ctx;
+  lk_locks++;
+  lk_held++;
+  if ((unsigned)lk_held > lk_max_depth)
+  {
+    lk_max_depth = (unsigned)lk_held;
+  }
+  lk_mut_at_lock = mutations();
+  return DEV_OK;
+}
+
+static void lk_unlock(void *ctx)
+{
+  unsigned n = mutations() - lk_mut_at_lock;
+
+  (void)ctx;
+  lk_unlocks++;
+  lk_held--;
+  if (n > lk_max_mutations)
+  {
+    lk_max_mutations = n;
+  }
+}
+
+static void lk_select(void *ctx)   { fake_w25q64_bus()->select(ctx); }
+static void lk_deselect(void *ctx) { fake_w25q64_bus()->deselect(ctx); }
+static dev_status_t lk_transfer(void *ctx, const uint8_t *tx, uint8_t *rx, size_t len)
+{
+  return fake_w25q64_bus()->transfer(ctx, tx, rx, len);
+}
+
+static void test_frame_write_locks_spi_per_page_not_per_frame(void)
+{
+  static const dev_spi_bus_t bus = { NULL, lk_select, lk_deselect, lk_transfer, lk_lock, lk_unlock };
+  w25q64_t       d;
+  frame_store_t  f;
+  frame_header_t h = hdr_for(QQVGA_RGB565, 77U);
+  uint32_t       id = 0U;
+  unsigned       pages = QQVGA_RGB565 / W25Q64_PAGE_SIZE;                      /* 150 */
+  unsigned       sectors = (FLASH_FRAME_DATA_OFFSET + QQVGA_RGB565 + W25Q64_SECTOR_SIZE - 1U) / W25Q64_SECTOR_SIZE;
+
+  lk_locks = lk_unlocks = lk_max_depth = lk_max_mutations = 0U;
+  lk_held = 0;
+  TEST_ASSERT_EQUAL(DEV_OK, w25q64_init(&d, &bus, fake_delay_ms));
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_mount(&f, &d));
+  fill(img, QQVGA_RGB565, 9U);
+
+  lk_locks = lk_unlocks = lk_max_depth = lk_max_mutations = 0U;
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_write(&f, &h, img, &id));
+
+  TEST_ASSERT_EQUAL_INT(0, lk_held);
+  TEST_ASSERT_EQUAL_UINT(lk_locks, lk_unlocks);
+  TEST_ASSERT_EQUAL_UINT(1U, lk_max_depth);                      /* операції не вкладаються */
+  TEST_ASSERT_EQUAL_UINT(1U, lk_max_mutations);                  /* одне блокування — одна сторінка або сектор */
+  TEST_ASSERT_TRUE(lk_locks >= sectors + pages + 1U);            /* стирання, 150 сторінок даних, заголовок */
+  TEST_ASSERT_EQUAL_UINT(sectors, fake_w25q64_erase_count());
+  TEST_ASSERT_EQUAL_UINT(pages + 1U, fake_w25q64_program_count());
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -498,5 +575,6 @@ int main(void)
   RUN_TEST(test_previous_frame_kept_when_new_one_fails_elsewhere);
   RUN_TEST(test_call_order_and_params);
   RUN_TEST(test_bus_errors);
+  RUN_TEST(test_frame_write_locks_spi_per_page_not_per_frame);
   return UNITY_END();
 }
