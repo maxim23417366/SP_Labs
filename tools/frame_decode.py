@@ -4,9 +4,15 @@
 Прошивка передає кадр текстовими рядками (firmware/App/frame_export.h):
 
     FRAME_BEGIN id=<event> seq=0 w=160 h=120 fmt=RGB565 len=38400 crc32=<hex8> chunk=32
+    FRAME_BEGIN id=<event> seq=0 w=80 h=60 fmt=RGB565 len=9600 crc32=<hex8> chunk=32 skip=2
     FRM off=<зсув> d=<hex>
     ...
     FRAME_END id=<event> len=38400 crc32=<hex8> lines=<кількість FRM>
+
+Режим пропуску пікселів (K04, CAM SKIP 1): кадр знято, читаючи кожен 2-й піксель і кожну 2-гу
+лінію — w і h у FRAME_BEGIN уже зменшені (80 × 60), хвіст « skip=2» у рядку лише в цьому режимі
+(без нього рядок такий самий, як у ЛР3). Відновлення те саме, лише менший кадр; для
+--expect-test-pattern еталон — той самий малюнок CAM PATTERN, прорідений так само.
 
 Між ними в тому ж потоці можуть бути EVT-, STATS- та інші рядки — вони
 ігноруються. Скрипт перевіряє неперервність off, довжину і CRC-32 (zlib),
@@ -34,7 +40,7 @@ import sys
 import zlib
 
 RE_BEGIN = re.compile(r"FRAME_BEGIN id=(\d+) seq=(\d+) w=(\d+) h=(\d+) fmt=(\w+) len=(\d+) "
-                      r"crc32=([0-9A-Fa-f]{8}) chunk=(\d+)")
+                      r"crc32=([0-9A-Fa-f]{8}) chunk=(\d+)(?: skip=(\d+))?")
 RE_FRM = re.compile(r"FRM off=(\d+) d=([0-9A-Fa-f]*)")
 RE_END = re.compile(r"FRAME_END id=(\d+) len=(\d+) crc32=([0-9A-Fa-f]{8}) lines=(\d+)")
 
@@ -49,6 +55,7 @@ class Frame:
         self.length = int(m.group(6))
         self.crc32 = int(m.group(7), 16)
         self.chunk = int(m.group(8))
+        self.skip = int(m.group(9)) if m.group(9) else 1   # K04: 2 — кадр знято з пропуском пікселів і ліній
         self.chunks = {}          # off -> bytes
         self.ended = False
         self.end_lines = None
@@ -171,6 +178,17 @@ def test_pattern(width=160, height=120):
     return bytes(out)
 
 
+def subsample(data, width, height, step):
+    """RGB565 повного кадру width × height → кожен step-й піксель і кожна step-та лінія
+    (так читає камера в режимі пропуску, K04)."""
+    out = bytearray()
+    for y in range(0, height, step):
+        for x in range(0, width, step):
+            i = (y * width + x) * 2
+            out += data[i:i + 2]
+    return bytes(out)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("log", help="UART-лог (picocom | tee, PuTTY log тощо)")
@@ -192,9 +210,10 @@ def main(argv=None):
     data = fr.data()
     problems = fr.check()
 
-    print("frame_decode: frames=%d using=%d id=%d %dx%d %s len=%d chunk=%d frm_lines=%d crc32=%08X"
+    print("frame_decode: frames=%d using=%d id=%d %dx%d %s len=%d chunk=%d frm_lines=%d crc32=%08X%s"
           % (len(frames), args.index if args.index >= 0 else len(frames) - 1, fr.event_id,
-             fr.width, fr.height, fr.fmt, fr.length, fr.chunk, len(fr.chunks), fr.crc32))
+             fr.width, fr.height, fr.fmt, fr.length, fr.chunk, len(fr.chunks), fr.crc32,
+             (" skip=%d" % fr.skip) if fr.skip > 1 else ""))
     if args.raw:
         with open(args.raw, "wb") as f:
             f.write(data)
@@ -203,7 +222,11 @@ def main(argv=None):
         write_png(args.out, rgb565_be_to_rgb888(pix, fr.width, fr.height), fr.width, fr.height)
         print("frame_decode: png -> %s" % args.out)
     if args.expect_test_pattern:
-        ref = test_pattern(fr.width, fr.height)
+        if fr.skip > 1:
+            full_w, full_h = fr.width * fr.skip, fr.height * fr.skip
+            ref = subsample(test_pattern(full_w, full_h), full_w, full_h, fr.skip)
+        else:
+            ref = test_pattern(fr.width, fr.height)
         diff = sum(1 for a, b in zip(ref, data) if a != b) + abs(len(ref) - len(data))
         if diff:
             problems.append("test pattern mismatch: %d byte(s)" % diff)

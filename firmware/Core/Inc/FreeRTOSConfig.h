@@ -44,7 +44,7 @@ void     AppRtos_AssertFailed(const char *file, int line);
 
 /* ---- Синхронізація --------------------------------------------------------- */
 #define configUSE_TASK_NOTIFICATIONS             1
-#define configTASK_NOTIFICATION_ARRAY_ENTRIES    2   /* camera: ID тривоги і команди CAM (§3.1) */
+#define configTASK_NOTIFICATION_ARRAY_ENTRIES    2   /* 0 — лічильні сповіщення задач, 1 — camera: ID тривоги (CAMERA_NOTIFY_INDEX, §3.1) */
 #define configUSE_MUTEXES                        1   /* mI2c, mSpi, mUartTx (§3.2) */
 #define configUSE_RECURSIVE_MUTEXES              0
 #define configUSE_COUNTING_SEMAPHORES            1
@@ -105,7 +105,8 @@ void     AppRtos_AssertFailed(const char *file, int line);
 /* ---- Переривання (§4) -------------------------------------------------------
  * STM32F4: 4 біти пріоритету, NVIC_PRIORITYGROUP_4 (ставить HAL_Init).
  * Усі ISR, що викликають API ядра (…FromISR), мають пріоритет числом ≥ 5.
- * TIM11 (timebase HAL) — 4: API ядра не викликає, тож критичні секції його не маскують. */
+ * TIM11 (timebase HAL) — 4: API ядра не викликає, тож критичні секції ядра (BASEPRI) його не
+ * маскують. Повне маскування PRIMASK (DHT11, читання ліній кадру) маскує і його — §4.1. */
 #define configPRIO_BITS                                4
 #define configLIBRARY_LOWEST_INTERRUPT_PRIORITY        15
 #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY   5

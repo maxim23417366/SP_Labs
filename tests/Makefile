@@ -51,9 +51,9 @@ DRV_BINS  := $(DRIVERS:%=$(BUILD)/test_%)
 # (I10): sl_diag — рядки DIAG у STATS; test_firmware — набір App/*.c прошивки (див. нижче)
 APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks_weak app_os_weak event_queue stats cmd evt cam_test frame_export \
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
-             sl_camera_frames sl_diag app_wait
+             sl_camera_frames sl_diag app_wait capture_gate
 APP_TESTS := stand_test app sched rtos_passes fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
-             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam
+             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam capture_gate
 APP_DBLS  := fake_platform fake_sensors fake_camera
 APP_OBJS  := $(APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
 APP_BINS  := $(APP_TESTS:%=$(BUILD)/test_%)
@@ -164,7 +164,7 @@ $(UNITY_OBJ): $(UNITY)/unity.c $(UNITY)/unity.h $(UNITY)/unity_internals.h
 # ЛР3 (I09): модуль камери camera.c (сильна SmartLock_CameraRequest) лінкується лише
 # в test_camera; решта тестів App/ лишається зі слабкою заглушкою з sl_camera_link.c,
 # на яку спираються тести K08 (test_sl_camera_frames, test_sl_integration)
-APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o
+APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o $(BUILD)/doubles/fake_app_os.o
 
 # ЛР3 (I10): test_firmware лінкує РІВНО ті App/*.c, що й firmware.mk (wildcard), — єдина
 # прошивка на ПК. Новий модуль, якого немає в APP_SRCS, або два модулі з одним сильним
@@ -175,6 +175,9 @@ APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/dou
 # ЛР4 (K03): test_os_seam бачить виклики шва App ↔ ОС — сильний fake_app_os.o замість слабких
 # app_os_weak.c (лише тут; test_app_os лінкується без нього) і власний бекенд журналу
 APP_OBJS_os_seam := $(filter-out $(BUILD)/app/storage_ops.o,$(APP_OBJS)) $(BUILD)/doubles/fake_app_os.o
+
+# ЛР4 (K04): test_capture_gate бачить App_CaptureBegin / End і пробудження після вікна
+APP_OBJS_capture_gate := $(APP_OBJS) $(BUILD)/doubles/fake_app_os.o
 
 # ЛР4 (K03, C1): test_storage бачить App_LogLock / App_LogUnlock — сильний fake_app_os.o замість слабких
 APP_OBJS_storage := $(APP_OBJS) $(BUILD)/doubles/fake_app_os.o

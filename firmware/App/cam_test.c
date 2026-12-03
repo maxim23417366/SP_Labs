@@ -12,16 +12,23 @@
 
 #include "app_config.h"
 #include "app_os.h"
+#include "capture_gate.h"
 #include "crc32.h"
 #include "evt.h"
 #include "frame_export.h"
+#include "frame_store.h"
 #include "frames.h"
 #include "ov7670.h"
 #include "platform.h"
+#include "smartlock_hooks.h"
 
 /* Один буфер кадру на всю прошивку (docs/camera.md §2: 38 400 Б, ≈ 29 % RAM) */
 static uint8_t     s_frame[CAMERA_FRAME_BYTES];
 static size_t      s_frame_bytes;
+static uint16_t    s_frame_w = (uint16_t)CAMERA_WIDTH;    /* K04: розміри кадру в буфері (з пропуском — менші) */
+static uint16_t    s_frame_h = (uint16_t)CAMERA_HEIGHT;
+static bool        s_frame_skip;                          /* K04: кадр знятий із пропуском */
+static bool        s_skip = (TBD_CAM_SKIP != 0U);         /* K04: режим читання для наступних кадрів (CAM SKIP) */
 static uint32_t    s_frame_event;   /* I09: ID події кадру (0 — стендовий кадр) для CAM EXPORT */
 static ov7670_t    s_cam;
 static bool        s_ready;
@@ -113,6 +120,34 @@ static void wait_settle(void)
     }
 }
 
+/* K04: вікно зйомки відкривають колбеки Platform_CameraCapture, а не цей файл навколо виклику:
+ * після пошуку VSYNC (on_frame_start), у проміжку після кожної прочитаної лінії (on_line_end) і
+ * після останньої (on_frame_end; парно з on_frame_start за будь-якого результату). Якщо кадр не
+ * почався (VSYNC_TIMEOUT), вікно не відкривається взагалі. */
+static void cb_frame_start(void)
+{
+    CaptureGate_Begin();
+}
+
+static void cb_line_end(void)
+{
+    CaptureGate_LineGap();
+}
+
+static void cb_frame_end(void)
+{
+    CaptureGate_End();
+}
+
+/* K04 (інваріант): статичні s_cap_* і буфер кадру безпечні лише під CamTest_BusyEnter(); виклик
+ * CamTest_Capture без нього лічиться (DIAG name=capgate unguarded=…, тест) — нормальний стенд 0 */
+static uint32_t s_unguarded;
+
+uint32_t CamTest_UnguardedCaptures(void)
+{
+    return s_unguarded;
+}
+
 /* I09: захоплення в спільний буфер — і для CAM TEST, і для задачі camera.
  * Камера ініціалізується при першому виклику (рядок CAM,init). */
 bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
@@ -122,16 +157,24 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
         .height            = (uint16_t)CAMERA_HEIGHT,
         .bytes_per_pixel   = (uint8_t)CAMERA_BPP,
         .irq_lock_per_line = (uint8_t)CAMERA_IRQ_LOCK_PER_LINE,
+        .skip              = s_skip ? 1U : 0U,
         .vsync_timeout_us  = TBD_CAMERA_VSYNC_TIMEOUT_US,
         .vsync_min_us      = TBD_CAMERA_VSYNC_MIN_US,
         .href_timeout_us   = TBD_CAMERA_HREF_TIMEOUT_US,
         .pclk_spin_max     = TBD_CAMERA_PCLK_SPIN_MAX,
+        .on_frame_start    = cb_frame_start,
+        .on_line_end       = cb_line_end,
+        .on_frame_end      = cb_frame_end,
     };
     platform_cam_status_t st;
 
     if ((status == NULL) || (res == NULL))
     {
         return false;
+    }
+    if (!s_busy)
+    {
+        s_unguarded++;
     }
     memset(res, 0, sizeof(*res));
     *status = PLATFORM_CAM_ERR_ARG;
@@ -140,6 +183,8 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
         return false;               /* камера не відповідає по SCCB — кадру немає */
     }
     Evt_Log("capture_start");
+    /* K04: вікно зйомки — лише читання ліній (пошук VSYNC, запис у Flash і друк — поза ним).
+     * Логер, env, storage і cmd у вікні нічого не починають (capture_gate.h). */
     st = Platform_CameraCapture(&cfg, s_frame, sizeof(s_frame), res);
 #if CAMERA_RGB565_SWAP
     ov7670_rgb565_swap_bytes(s_frame, res->bytes);   /* датчик: молодший байт першим */
@@ -147,6 +192,9 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
     Evt_Log("capture_done");
 
     s_frame_bytes = res->bytes;
+    s_frame_w = res->width;
+    s_frame_h = res->height;
+    s_frame_skip = s_skip;
     s_frame_event = 0U;
     *status = st;
     if (st == PLATFORM_CAM_OK)
@@ -181,10 +229,11 @@ static void cam_capture(void)
         return;                     /* init не вдався: причина вже в CAM,init */
     }
     printf("CAM,result,status=%s,bytes=%lu,lines=%u,short=%u,vglitch=%u,capture_us=%lu,"
-           "crc=0x%08lX,settle_ms=%lu\r\n",
+           "crc=0x%08lX,settle_ms=%lu%s\r\n",
            cam_name(st), (unsigned long)r.bytes, (unsigned)r.lines, (unsigned)r.short_lines,
            (unsigned)r.vsync_glitches, (unsigned long)Perf_CyclesToUs(r.cycles),
-           (unsigned long)crc32_compute(s_frame, s_frame_bytes), (unsigned long)s_settle_ms);
+           (unsigned long)crc32_compute(s_frame, s_frame_bytes), (unsigned long)s_settle_ms,
+           s_skip ? ",skip=2" : "");
 }
 
 /* CAM REG <hex>          — прочитати регістр OV7670
@@ -312,6 +361,9 @@ static void cam_load(const char *arg)
     if (st == DEV_OK)
     {
         s_frame_bytes = h.data_len;
+        s_frame_w = h.width;
+        s_frame_h = h.height;
+        s_frame_skip = (h.format == FRAME_FORMAT_RGB565_SKIP2);
         s_frame_event = h.event_seq;
     }
     else
@@ -335,11 +387,22 @@ bool CamTest_BusyEnter(void)
     return ok;
 }
 
-void CamTest_BusyExit(void)
+void CamTest_BusyRelease(void)
 {
     App_CriticalEnter();
     s_busy = false;
     App_CriticalExit();
+}
+
+void CamTest_BusyExit(void)
+{
+    CamTest_BusyRelease();
+    /* K04: кадр тривоги міг чекати, поки команда CAM … звільнить буфер, — розбудити camera.
+     * Прохід camera сам викликає BusyExit після кадру, і тоді запиту вже немає: не будимо. */
+    if (SmartLock_CameraPending())
+    {
+        App_OsWake(APP_TASK_CAMERA);
+    }
 }
 
 bool CamTest_Busy(void)
@@ -388,9 +451,37 @@ bool CamTest_LineCommand(const char *line)
         {
             CamTest_FillTestPattern(s_frame, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT);
             s_frame_bytes = CAMERA_FRAME_BYTES;
+            s_frame_w = (uint16_t)CAMERA_WIDTH;
+            s_frame_h = (uint16_t)CAMERA_HEIGHT;
+            s_frame_skip = false;
+            if (s_skip)
+            {
+                /* K04 (Д2): у режимі skip еталон — той самий малюнок, прорідений як на кадрі камери
+                 * (кожен 2-й піксель і кожна 2-га лінія, починаючи з 0): tools/frame_decode.py
+                 * --expect-test-pattern порівнює саме з таким. Проріджування на місці: адреса
+                 * призначення ніколи не більша за адресу джерела, тож прямий прохід безпечний. */
+                size_t dst = 0U;
+
+                for (uint32_t y = 0U; y < (uint32_t)CAMERA_HEIGHT; y += 2U)
+                {
+                    for (uint32_t x = 0U; x < (uint32_t)CAMERA_WIDTH; x += 2U)
+                    {
+                        size_t src = (((size_t)y * (size_t)CAMERA_WIDTH) + x) * CAMERA_BPP;
+
+                        for (uint32_t b = 0U; b < (uint32_t)CAMERA_BPP; b++)
+                        {
+                            s_frame[dst++] = s_frame[src + b];
+                        }
+                    }
+                }
+                s_frame_w = (uint16_t)(((uint32_t)CAMERA_WIDTH + 1U) / 2U);
+                s_frame_h = (uint16_t)(((uint32_t)CAMERA_HEIGHT + 1U) / 2U);
+                s_frame_bytes = dst;
+                s_frame_skip = true;
+            }
             s_frame_event = 0U;
-            printf("CAM,pattern,bytes=%lu,crc=0x%08lX\r\n", (unsigned long)s_frame_bytes,
-                   (unsigned long)crc32_compute(s_frame, s_frame_bytes));
+            printf("CAM,pattern,bytes=%lu,crc=0x%08lX%s\r\n", (unsigned long)s_frame_bytes,
+                   (unsigned long)crc32_compute(s_frame, s_frame_bytes), s_skip ? ",skip=2" : "");
             CamTest_BusyExit();
         }
         return true;
@@ -415,6 +506,36 @@ bool CamTest_LineCommand(const char *line)
         }
         return true;
     }
+    if ((strncmp(line, "CAM SKIP", 8U) == 0) && ((line[8] == '\0') || (line[8] == ' ')))
+    {
+        /* K04: режим читання кадру — 0 усе (за замовчуванням), 1 кожен 2-й піксель і лінія.
+         * Без параметра (і з самими пробілами після команди) — лише показати. Змінюється між
+         * кадрами, тож не під час захоплення. */
+        const char *arg = line + 8;
+
+        while (*arg == ' ')
+        {
+            arg++;
+        }
+        if (begin_op("skip", false))
+        {
+            if (*arg == '\0')
+            {
+                printf("CAM,skip,mode=%u\r\n", s_skip ? 1U : 0U);
+            }
+            else if ((strcmp(arg, "0") == 0) || (strcmp(arg, "1") == 0))
+            {
+                s_skip = (*arg == '1');
+                printf("CAM,skip,mode=%u\r\n", s_skip ? 1U : 0U);
+            }
+            else
+            {
+                printf("CAM,skip,status=param\r\n");
+            }
+            CamTest_BusyExit();
+        }
+        return true;
+    }
     if (strcmp(line, "CAM EXPORT") == 0)
     {
         /* I08: останній кадр (CAM TEST або CAM PATTERN) на ПК — FRAME_BEGIN/FRM/FRAME_END */
@@ -422,11 +543,13 @@ bool CamTest_LineCommand(const char *line)
         {
             printf("CAM,busy,op=export,reason=capture\r\n");   /* буфер зараз заповнюється */
         }
-        else if (s_frame_bytes != CAMERA_FRAME_BYTES)
+        else if ((s_frame_bytes == 0U) ||
+                 (s_frame_bytes != ((size_t)s_frame_w * s_frame_h * CAMERA_BPP)))
         {
-            printf("CAM,export,status=no_frame\r\n");
+            printf("CAM,export,status=no_frame\r\n");   /* кадру немає або він неповний */
         }
-        else if (!FrameExport_Start(s_frame, (uint32_t)s_frame_bytes, s_frame_event))
+        else if (!FrameExport_StartEx(s_frame, (uint32_t)s_frame_bytes, s_frame_event, s_frame_w,
+                                      s_frame_h, s_frame_skip))
         {
             printf("CAM,busy,op=export,reason=export\r\n");
         }
@@ -464,6 +587,27 @@ const uint8_t *CamTest_Frame(size_t *bytes)
     return s_frame;
 }
 
+void CamTest_FrameGeometry(uint16_t *w, uint16_t *h, uint8_t *format)
+{
+    if (w != NULL)
+    {
+        *w = s_frame_w;
+    }
+    if (h != NULL)
+    {
+        *h = s_frame_h;
+    }
+    if (format != NULL)
+    {
+        *format = s_frame_skip ? (uint8_t)FRAME_FORMAT_RGB565_SKIP2 : (uint8_t)FRAME_FORMAT_RGB565;
+    }
+}
+
+bool CamTest_SkipMode(void)
+{
+    return s_skip;
+}
+
 bool CamTest_FrameLocked(void)
 {
     return FrameExport_Busy();
@@ -472,8 +616,13 @@ bool CamTest_FrameLocked(void)
 void CamTest_Reset(void)
 {
     s_busy = false;
+    s_unguarded = 0U;
     s_ready = false;
     s_frame_bytes = 0U;
+    s_frame_w = (uint16_t)CAMERA_WIDTH;
+    s_frame_h = (uint16_t)CAMERA_HEIGHT;
+    s_frame_skip = false;
+    s_skip = (TBD_CAM_SKIP != 0U);
     s_frame_event = 0U;
     memset(&s_cam, 0, sizeof(s_cam));
 }

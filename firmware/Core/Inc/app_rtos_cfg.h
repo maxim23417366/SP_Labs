@@ -80,8 +80,27 @@
 #ifndef TBD_STORAGE_POLL_MS
 #define TBD_STORAGE_POLL_MS      100U   /* storage: страховка, якщо сповіщення не прийшло */
 #endif
-#ifndef TBD_CAMERA_POLL_MS
-#define TBD_CAMERA_POLL_MS       10U    /* camera (K03): період; у K04 — сповіщення від fsm */
+/* camera (K04): без періоду — спить на сповіщенні з ID тривоги (TBD_CAMERA_RETRY_MS /
+ * TBD_CAMERA_IDLE_MS — в App/app_config.h, їх обирає AppTasks_CameraWaitMs). Індекс сповіщень,
+ * власний для camera: індекс 0 лишається лічильним (xTaskNotifyGive / ulTaskNotifyTake) для
+ * решти задач і не змішується з числом ID. Потрібно configTASK_NOTIFICATION_ARRAY_ENTRIES > індексу. */
+#ifndef CAMERA_NOTIFY_INDEX
+#define CAMERA_NOTIFY_INDEX      1U
+#endif
+
+/* Стенд K04: 1 — після кожної зйомки друкувати «CAM,tickcheck,…» (скільки тіків ОС і HAL
+ * втратило маскування переривань і скільки догнано). У S1–S3 — 0, формат логів ЛР3 не чіпаємо. */
+#ifndef SL_CAPTURE_TICKCHECK
+#define SL_CAPTURE_TICKCHECK     0
+#endif
+
+/* camera (K04): пріоритет на час читання ліній кадру. Спокійний (1) нижчий за всі задачі, але
+ * поки процесор тримає лінії PCLK / HREF, задачі з пріоритетами cmd, storage, env і logger не
+ * мусять його витісняти навіть там, де вже почали роботу (сон у BMP180, очікування Flash, UART):
+ * між лініями ≈ 6,7 мс, а їхні проходи довші. Пріоритет fsm — рівень буфера: buttons, security,
+ * Tmr Svc і fsm (короткі) працюють як раніше. Рівний PRIO_CAMERA вимикає підняття. */
+#ifndef PRIO_CAMERA_CAPTURE
+#define PRIO_CAMERA_CAPTURE      PRIO_FSM
 #endif
 
 #endif /* APP_RTOS_CFG_H */

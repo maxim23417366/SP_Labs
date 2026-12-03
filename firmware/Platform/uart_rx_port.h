@@ -17,7 +17,7 @@
 #include "main.h"
 
 /* Пріоритет переривання DMA: найнижчий. Обробник лише рахує половини кільця, а
- * запізнення до UART_RX_BUF/2 байтів (89 мс) не шкодить (uart_rx.c). */
+ * запізнення до UART_RX_BUF/2 байтів (178 мс) не шкодить (uart_rx.c). */
 #define UART_RX_DMA_IRQ_PRIO  15U
 
 static inline void uart_rx_hw_start(uint8_t *buf, uint32_t n)
