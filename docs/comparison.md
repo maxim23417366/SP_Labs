@@ -30,8 +30,8 @@
 | Захоплення кадру, avg / max (DWT, `capture_start → capture_done`) | S3 | | | | виміряти (FR-07) | |
 | Запис кадру у W25Q64, avg / max (DWT, `flash_wr_start → flash_wr_done`) | S3 | | | | — | |
 | Відлік затримки на вихід (DWT) | S2 | | | | 15 ± 0,1 с (FR-03) | |
-| Завантаження CPU, avg / max (`LOAD pct=`) | S1 | | | | < 100 % | |
-| Завантаження CPU, avg / max (`LOAD pct=`) | S3 | | | | < 100 % | |
+| Завантаження CPU, avg / max (ЛР3 — `LOAD pct=`; ЛР4 — `100 − IDLE` з `TASKS`, лише avg) | S1 | | | | < 100 % | |
+| Завантаження CPU, avg / max (ЛР3 — `LOAD pct=`; ЛР4 — `100 − IDLE` з `TASKS`, лише avg) | S3 | | | | < 100 % | |
 | Найдовший прохід циклу, max (DWT; у ЛР4 циклу немає — «—») | S3 | | — | | — | |
 
 ### 1.2. Пропущені дедлайни

@@ -52,3 +52,13 @@ __attribute__((weak)) const char *App_LoopName(void)
 {
     return "superloop";
 }
+
+__attribute__((weak)) void App_OsPrintMem(void)
+{
+}
+
+__attribute__((weak)) bool App_OsTasksCommand(const char *line)
+{
+    (void)line;
+    return false;
+}

@@ -92,6 +92,7 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #define portGET_RUN_TIME_COUNTER_VALUE()         AppRtos_RunTimeCounter()
 #define configUSE_TRACE_FACILITY                 1
 #define configUSE_STATS_FORMATTING_FUNCTIONS     1
+#define configRECORD_STACK_HIGH_ADDRESS          1   /* M01: розмір стека задачі в рядку STACK task= */
 
 /* Паритет вимірювань з ЛР3 (§8, рішення 8): trace-макроси й автоматичний друк
  * TASKS лише в окремих прогонах. У S1–S3 — 0. Самі макроси додає M01. */

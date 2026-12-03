@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "app.h"
+#include "app_os.h"
 #include "app_config.h"
 #include "app_tasks.h"
 #include "cam_test.h"
@@ -61,6 +62,7 @@ uint32_t Cmd_Dropped(void)
 static void help(void)
 {
     printf("# LR3: STATS [RAW|RESET] | MEM | PING <n> | MARK <n> | VER | HELP\r\n");
+    printf("#      LR4: TASKS [RESET] (CPU by task since reset) | MEM also prints STACK task= / OSHEAP\r\n");
     printf("#      LOG ERASE (journal W25Q64)\r\n");
     printf("#      CAM TEST (OV7670: init + 1 frame QQVGA RGB565) | CAM REG <hex> [<hex>]\r\n");
     printf("#      CAM PATTERN (test frame) | CAM EXPORT (last frame -> PC, tools/frame_decode.py)\r\n");
@@ -86,6 +88,7 @@ void Cmd_Execute(const char *line)
     else if (strcmp(line, "MEM") == 0)
     {
         AppTasks_PrintMem();
+        App_OsPrintMem();   /* ЛР4 (M01): стек кожної задачі і heap ОС; без ОС — нічого */
     }
     else if (strncmp(line, "PING ", 5U) == 0)
     {
@@ -98,6 +101,10 @@ void Cmd_Execute(const char *line)
     else if (strncmp(line, "MARK ", 5U) == 0)
     {
         Evt_LogArg("mark", (uint32_t)strtoul(&line[5], NULL, 10));
+    }
+    else if (App_OsTasksCommand(line))
+    {
+        /* ЛР4 (M01): TASKS / TASKS RESET — час CPU задач (Core/Src/os_metrics.c) */
     }
     else if (strcmp(line, "VER") == 0)
     {
