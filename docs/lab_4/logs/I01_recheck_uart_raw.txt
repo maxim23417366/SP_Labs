@@ -1,0 +1,297 @@
+#BRIDGE 2026-12-03T12:12:12 stop
+
+#BRIDGE 2026-12-03T13:10:10 start port=/dev/ttyACM0
+
+#BRIDGE 2026-12-03T13:10:10 port open
+ok,t_c=27.3,rh=22,bmp=ok,p_pa=101301
+LOAD pct=31
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=22,bmp=ok,p_pa=101295
+LOAD pct=4
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=22,bmp=ok,p_pa=101298
+LOAD pct=4
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=22,bmp=ok,p_pa=101292
+LOAD pct=4
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=22,bmp=ok,p_pa=101301
+LOAD pct=4
+LOAD pct=0
+ENV,dht=ok,t_c=27.5,rh=22,bmp=ok,p_pLOAD pct=8
+ENV,dht=ok,t_c=28.5,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101293
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.6,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101299
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101299
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+
+#BRIDGE 2026-12-03T13:10:29 mark I01 recheck after MPU reconnect
+
+#BRIDGE 2026-12-03T13:10:29 cmd !RESET (st-flash --reset reset)
+
+#BRIDGE 2026-12-03T13:10:29 st-flash exit=0 ['2026-12-03T13:10:29 INFO common.c: STM32F411xC_xE: 128 KiB SRAM, 512 KiB flash in at least 16 KiB pages.']
+BUILD,fw=SmartLock,lab=LR3,git=fa33f85,cpu_hz=96000000,loop=superloïBUILD,fw=SmartLock,lab=LR3,git=fa33f85,cpu_hz=96000000,loop=superloop
+
+=== SmartLock: peripheral check (LR1, step 6) ===
+[INIT ] I2C1 READY, SPI2 READY, TIM3 READY, USART2 READY -> OK
+[CLOCK] SYSCLK=96000000 HCLK=96000000 PCLK1=48000000 PCLK2=96000000 Hz -> OK
+[I2C1 ] scan 0x08..0x77:
+        0x1D  LSM303D accel/mag (GY-89)
+        0x21  OV7670 camera (SCCB)
+        0x68  MPU-6050
+        0x6B  L3GD20 gyro (GY-89)
+        0x77  BMP180 baro (GY-89)
+        5 device(s) found -> OK
+[SPI2 ] W25Q64 JEDEC ID: EF 40 17 (Winbond, 64 Mbit) -> OK
+[TIM3 ] PWM CH1 (PA6): 50 Hz, pulse 1500 us -> OK
+=== RESULT: ALL OK ===
+
+# SmartLock selftest v2 (LR2)
+I2C,scan,0x1D,0x21,0x68,0x6B,0x77
+ST,START
+ST,UART,OK,baud=115200
+ST,MPU6050,WARN,who=0x68,a_g=1.099,ax_g=0.118,ay_g=0.004,az_g=1.093,gyro_max_dps=12.2,t_c=28.9
+ST,BMP180,OK,id=0x55,t_c=26.6,p_hpa=1013.07
+ST,L3GD20,OK,addr=0x6B,who=0xD4
+ST,LSM303D,WARN,addr=0x1D,who=0x49,role=FR06_accel,raw=7FF8,7FF8,3016,a_g=2.923,ax_g=1.998,ay_g=1.998,az_g=0.750
+ST,W25Q64,OK,jedec=EF4017,size_mbit=64
+ST,OV7670,OK,pid=0x76,ver=0x73,vsync_hz=30
+ST,DHT11,OK,t_c=28.3,rh=21.4,raw=15041C0338,crc=OK
+ST,SERVO_PWM,OK,freq_hz=50,pulse_us=1500,note=no_feedback
+ST,GPIO,OK,btn=1111,lock_b1=1,door=0,pir=0,mpu_int=0
+ST,SUMMARY,WARN,ok=8,warn=2,fail=0,skip=0
+# commands: s selftest | i i2c scan | g gpio watch on/off | m accel x10 (LSM303D, FR-06) | b bmp180
+#           h dht11 x5 | j jedec | f flash r/w | 1/2/3 servo 1000/1500/2000us
+#           a accel diag (LSM303D) | c camera id | k camera slow PCLK on/off | x NACK demo | l LR1 loop traffic | ? help
+#           w flash persist write | v flash persist verify | t sensor read timing
+#           d journal dump | e journal +100 test events | z corrupt newest record | LOG ERASE erase journal
+#           p frame write 38400 B (+journal) | o frame verify last
+LOG,MOUNT,result=mounted,valid=1695,damaged=2,next_seq=1698,boot=133,head=1699,us=258330
+LOG,seq=1698,boot=133,t_ms=1729,type=BOOT,arg=262356869,arg2=0,frame=none,crc=ok
+FRM,MOUNT,frames=126,next_id=504,us=19321
+CAM,init,status=ok,pid=0x76,ver=0x73,clkrc=0x0F,failed_reg=0x00
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+EVT,id=1699,t_ms=1956,name=DOOR_CLOSED,arg=0,flash=ok
+EVT t_us=121650 name=fsm_door_closed
+LOAD pct=9
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101299
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101296
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101299
+LOAD pct=12
+LOAD pct=8
+
+#BRIDGE 2026-12-03T13:11:17 send CAM TEST
+
+#BRIDGE 2026-12-03T13:11:17 send STATS
+CAM,result,status=ok,bytes=38400,lines=120,short=0,vglitch=0,capture_us=2090186,crc=0x27780242,settle_ms=0
+STATS_BEGIN git=fa33f85 t_us=47945484 loops=1983317
+STAT name=loop n=1983317 min_us=16 avg_us=19 max_us=43747
+CPU name=cpu_load windows=45 min_pm=81 avg_pm=100 max_pm=121
+STAT name=fsm n=2 min_us=6 avg_us=9 max_us=12
+POLL name=fsm polls=1983318 runs=2
+STAT name=buttons n=4516 min_us=7 avg_us=12 max_us=12
+JITTER name=buttons period_us=10000 min_us=-4124 max_us=42738 missed=22
+JHIST name=buttons n=4515 h_lt100us=4415 h_lt1ms=12 h_lt10ms=66 h_lt100ms=22 h_ge100ms=0
+STAT name=security n=2269 min_us=1569 avg_us=1570 max_us=1571
+JITTER name=security period_us=20000 min_us=-4127 max_us=24128 missed=22
+JHIST name=security n=2268 h_lt100us=2212 h_lt1ms=12 h_lt10ms=22 h_lt100ms=22 h_ge100ms=0
+STAT name=env n=22 min_us=41040 avg_us=41949 max_us=42024
+JITTER name=env period_us=2000000 min_us=-129 max_us=148 missed=0
+JHIST name=env n=21 h_lt100us=13 h_lt1ms=8 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=1983318 runs=0
+STAT name=storage n=1 min_us=7423 avg_us=7423 max_us=7423
+POLL name=storage polls=1983318 runs=1
+STAT name=mem n=45 min_us=109 avg_us=109 max_us=109
+JITTER name=mem period_us=1000000 min_us=-43624 max_us=43618 missed=0
+JHIST name=mem n=44 h_lt100us=2 h_lt1ms=0 h_lt10ms=6 h_lt100ms=36 h_ge100ms=0
+STAT name=uart n=54 min_us=4 avg_us=1079 max_us=3700
+POLL name=uart polls=1983317 runs=54
+STAT name=btn_b1_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=pir count=0
+STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=mpu count=0
+STAT name=camera n=1 min_us=2090186 avg_us=2090186 max_us=2090186
+STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=evq_wait n=1 min_us=1583 avg_us=1583 max_us=1583
+EVQ len=8 pending=0 max_depth=1 posted=1 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=8
+EVTLOG pending=5 dropped=0
+DIAG name=fsm state=UNLOCKED ignored=0 cam_rejected=0
+DIAG name=buttons dropped=0 late=0 key_lost=0
+DIAG name=security mpu_ok=1 mpu_err=0 mpu_zero=0 lost=0 door_retries=0
+DIAG name=env dht_err=0 bmp_err=0 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=1 stored=1 unsaved=0 dropped=0 last_seq=1699
+DIAG name=camlink requested=0 rejected=0 ok=0 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=0 rejected=0 stored=0 capture_err=0 store_err=0 pending=0
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=45834824 name=uart_cmd_rx
+EVT t_us=45834836 name=capture_start
+ENV,dht=ok,t_c=28.3,rh=21,bmp=ok,p_pa=101310
+LOAD pct=77
+EVT t_us=47927433 name=capture_done
+EVT t_us=47945461 name=uart_cmd_tx
+EVT t_us=47945477 name=uart_cmd_rx
+EVT t_us=48188675 name=uart_cmd_tx
+LOAD pct=14
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.1,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.4,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101299
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101299
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101307
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101302
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101310
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.0,rh=21,bmp=ok,p_pa=101313
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.2,rh=21,bmp=ok,p_pa=101305
+LOAD pct=12
+
+#BRIDGE 2026-12-03T13:12:07 stop
