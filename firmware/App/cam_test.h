@@ -16,6 +16,10 @@
   *          I09: CAM LOAD <frame_id> — кадр із W25Q64 назад у буфер (CAM,load,...,
   *          event=<event_seq>); CAM EXPORT передає його з id = ID події.
   *
+  *          K04: CAM SKIP [0|1] — режим читання з пропуском кожного 2-го пікселя і лінії
+  *          (80 × 60); за замовчуванням 0, як у ЛР3. У режимі 1 рядки CAM,result і
+  *          CAM,photo мають у кінці «,skip=2», FRAME_BEGIN — « skip=2».
+  *
   *          I08: CAM PATTERN — синтетичний кадр у той самий буфер (без камери);
   *          CAM EXPORT — передача останнього кадру на ПК (frame_export.c,
   *          tools/frame_decode.py). Поки йде експорт, CAM TEST / CAM PATTERN
@@ -66,6 +70,17 @@ void CamTest_FillTestPattern(uint8_t *buf, uint16_t width, uint16_t height);
  * камера не відповіла по SCCB — PLATFORM_CAM_ERR_ARG (причина в рядку CAM,init). */
 bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res);
 
+/* K04: скільки разів CamTest_Capture викликали без CamTest_BusyEnter() (порушення інваріанта:
+ * буфер кадру і стан вікна зйомки — один ресурс). У нормальній роботі 0; друкується в DIAG. */
+uint32_t CamTest_UnguardedCaptures(void);
+
+/* K04: розміри кадру в буфері і його формат для запису у Flash (FRAME_FORMAT_RGB565 або
+ * FRAME_FORMAT_RGB565_SKIP2, якщо кадр знятий із пропуском пікселів). Для CAM LOAD — з заголовка. */
+void CamTest_FrameGeometry(uint16_t *w, uint16_t *h, uint8_t *format);
+
+/* K04: режим читання наступних кадрів (CAM SKIP 0|1); початково TBD_CAM_SKIP (0). */
+bool CamTest_SkipMode(void);
+
 /* I09: кадр у буфері належить події event_id — CAM EXPORT передасть id=event_id */
 void CamTest_SetFrameEvent(uint32_t event_id);
 
@@ -78,6 +93,10 @@ bool CamTest_FrameLocked(void);
  * camera відкладає кадр до наступного проходу. Прапорець ставиться під App_CriticalEnter. */
 bool CamTest_BusyEnter(void);
 void CamTest_BusyExit(void);
+/* K04: звільнити ресурс БЕЗ пробудження camera — для самої camera, яка його лише що взяла і
+ * віддає назад (буфер зайнятий експортом): пробудження самої себе крутило б цикл без блокування
+ * весь експорт (С2). Повтор дає TBD_CAMERA_RETRY_MS, кінець експорту будить у frame_export.c. */
+void CamTest_BusyRelease(void);
 bool CamTest_Busy(void);
 
 const char *CamTest_StatusName(platform_cam_status_t s);

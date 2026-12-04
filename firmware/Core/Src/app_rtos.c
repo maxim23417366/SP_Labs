@@ -32,6 +32,7 @@
 #include "app_os.h"
 #include "app_rtos_cfg.h"
 #include "app_tasks.h"
+#include "capture_gate.h"
 #include "platform.h"
 #include "platform_os.h"   /* лише platform_os_ticks(): мс → тіки з округленням угору (єдиний вхід) */
 
@@ -41,6 +42,7 @@
 #include "timers.h"
 
 #include <stdint.h>
+#include <stdio.h>
 
 /* ---- Об'єкти ядра: усе статичне (rtos-design.md §1, п. 5) ---------------------- */
 
@@ -76,6 +78,9 @@ static SemaphoreHandle_t s_log_mutex;
 
 /* Задачі, яких будять через App_OsWake() */
 static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
+
+/* cmd: не будиться через шов, але App_CaptureBegin() мусить знати її базовий пріоритет */
+static TaskHandle_t volatile s_cmd_task;
 
 /* Задачі, яких будять переривання EXTI (Platform_IrqWake) */
 static TaskHandle_t volatile s_irq_buttons;
@@ -144,14 +149,232 @@ void App_OsWake(app_os_task_t t)
    * порожній вказівник був би дірою в створенні задач: AppRtos_Start() це перевіряє. */
   if ((h != NULL) && os_started())
   {
-    /* Лічильник сповіщень: виклик до очікування не губиться, зайві — безпечні */
-    (void)xTaskNotifyGive(h);
+    if (t == APP_TASK_CAMERA)
+    {
+      /* camera чекає на власному індексі (K04): без зміни значення — лише розбудити */
+      (void)xTaskNotifyIndexed(h, CAMERA_NOTIFY_INDEX, 0U, eNoAction);
+    }
+    else
+    {
+      /* Лічильник сповіщень: виклик до очікування не губиться, зайві — безпечні */
+      (void)xTaskNotifyGive(h);
+    }
+  }
+}
+
+/* K04: запит кадру. ID тривоги летить у сповіщенні camera без перезапису: якщо попереднє ще не
+ * забрано, задача й так прокинеться, а що саме знімати, каже слот у camera.c (єдине джерело
+ * правди), тож відмова xTaskNotifyIndexed нічого не губить. Решта задач — як App_OsWake(). */
+void App_OsWakeArg(app_os_task_t t, uint32_t arg)
+{
+  if (t != APP_TASK_CAMERA)
+  {
+    App_OsWake(t);
+    return;
+  }
+  if ((s_wake_task[t] != NULL) && os_started())
+  {
+    (void)xTaskNotifyIndexed(s_wake_task[t], CAMERA_NOTIFY_INDEX, arg, eSetValueWithoutOverwrite);
   }
 }
 
 const char *App_LoopName(void)
 {
   return "freertos";
+}
+
+/* ---- Вікно зйомки кадру (K04, capture_gate.h) -------------------------------------- */
+
+/* K04 (Д5): індекс сповіщень camera має існувати в масиві задач — інакше xTaskNotifyIndexed
+ * спрацював би як configASSERT уже під час роботи, а не при збірці */
+_Static_assert(CAMERA_NOTIFY_INDEX < configTASK_NOTIFICATION_ARRAY_ENTRIES,
+               "CAMERA_NOTIFY_INDEX має бути меншим за configTASK_NOTIFICATION_ARRAY_ENTRIES");
+
+static UBaseType_t s_cap_base;   /* БАЗОВИЙ пріоритет тієї, що знімає (PRIO_CAMERA або PRIO_CMD) */
+static bool        s_cap_boosted;
+static uint32_t    s_cap_cyc0;   /* DWT на початку вікна */
+static uint32_t    s_cap_os0;    /* тік ОС (xTaskGetTickCount) на початку вікна */
+static uint32_t    s_cap_hal0;   /* тік HAL (Platform_Millis) на початку вікна */
+#if SL_CAPTURE_TICKCHECK
+static uint32_t    s_cap_os_win;     /* догнано за поточне вікно (по лініях + у End) */
+static uint32_t    s_cap_hal_win;
+static uint32_t    s_cap_os_total;   /* накопичено догнаних тіків ОС за всі вікна */
+static uint32_t    s_cap_hal_total;
+#endif
+
+/* Тік HAL (TIM11 → HAL_IncTick) під PRIMASK камери губиться так само, як SysTick: прапорець
+ * переривання один. Догнати n тіків: HAL_IncTick() — це uwTick += uwTickFreq, а TIM11 (пріоритет 4)
+ * теж пише uwTick, тож цикл — під вимкненими перериваннями (n ≲ 130, кілька мкс). */
+static void hal_tick_catch_up(uint32_t n)
+{
+  uint32_t primask = __get_PRIMASK();
+
+  __disable_irq();
+  while (n-- != 0U)
+  {
+    HAL_IncTick();
+  }
+  if (primask == 0U)
+  {
+    __enable_irq();
+  }
+}
+
+/* Пара (DWT, тік ОС, тік HAL) в одну мить: під критичною секцією SysTick не втрутиться між
+ * читаннями (TIM11 може — це ±1 мс, яку округлення поглинає) */
+static void cap_sample(uint32_t *cyc, uint32_t *os, uint32_t *hal)
+{
+  taskENTER_CRITICAL();
+  *cyc = Platform_Cycles();
+  *os  = (uint32_t)xTaskGetTickCount();
+  *hal = HAL_GetTick();
+  taskEXIT_CRITICAL();
+}
+
+/* Догнати тіки HAL і ОС до часу за DWT (capture_gate.h, CaptureGate_LostTicks). Лічильники ВЖЕ
+ * містять раніше догнане, тож формула та сама на кожній лінії й у End — різниця «має бути мінус
+ * порахуто» не накопичує похибки, а лишається в межах ±1 тіка. Спершу HAL: задачі, що
+ * прокинуться від тіків ОС, одразу читають Platform_Millis(). xTaskCatchUpTicks() кличемо із
+ * задачі, не з призупиненого планувальника (вимога API). Повертає DWT кінця. */
+static uint32_t cap_catch_up(uint32_t *os_lost_out, uint32_t *hal_lost_out, uint32_t *os_cnt,
+                             uint32_t *hal_cnt)
+{
+  uint32_t cyc1;
+  uint32_t os1;
+  uint32_t hal1;
+  uint32_t os_lost;
+  uint32_t hal_lost;
+
+  cap_sample(&cyc1, &os1, &hal1);
+  os_lost  = CaptureGate_LostTicks(s_cap_cyc0, cyc1, Platform_CpuHz(), (uint32_t)configTICK_RATE_HZ,
+                                   s_cap_os0, os1);
+  hal_lost = CaptureGate_LostTicks(s_cap_cyc0, cyc1, Platform_CpuHz(), 1000U, s_cap_hal0, hal1);
+  if (hal_lost != 0U)
+  {
+    hal_tick_catch_up(hal_lost);
+  }
+  if (os_lost != 0U)
+  {
+    (void)xTaskCatchUpTicks((TickType_t)os_lost);
+  }
+  *os_lost_out  = os_lost;
+  *hal_lost_out = hal_lost;
+  *os_cnt  = os1;
+  *hal_cnt = hal1;
+  return cyc1;
+}
+
+/* Базовий пріоритет задачі, що відкриває вікно: camera (кадр тривоги) або cmd (CAM TEST). Не
+ * uxTaskPriorityGet(): під час Begin задача може тримати м'ютекс (UART, I2C), на якому чекає
+ * вища, і тоді вона має УСПАДКОВАНИЙ пріоритет — повернення «збереженого» зробило б його
+ * базовим назавжди (К04, Питання 1). 0 — інша задача, її не піднімаємо. */
+static UBaseType_t cap_base_priority(void)
+{
+  TaskHandle_t cur = xTaskGetCurrentTaskHandle();
+
+  if (cur == s_wake_task[APP_TASK_CAMERA])
+  {
+    return (UBaseType_t)PRIO_CAMERA;
+  }
+  if (cur == s_cmd_task)
+  {
+    return (UBaseType_t)PRIO_CMD;
+  }
+  return 0U;
+}
+
+/* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
+ * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
+ * ВЖЕ почалися і сплять (BMP180, очікування Flash, м'ютекс UART): без нього вони прокинулись би
+ * посеред кадру й витіснили б camera між лініями на довше за ≈ 6,7 мс. Вікно відкриває або
+ * camera (кадр тривоги), або cmd (CAM TEST) — повертаємо їхній базовий пріоритет. Знімає лише
+ * одна задача за раз (CamTest_BusyEnter), тож статичних змінних досить. */
+void App_CaptureBegin(void)
+{
+  if (!os_started())
+  {
+    return;
+  }
+  cap_sample(&s_cap_cyc0, &s_cap_os0, &s_cap_hal0);
+#if SL_CAPTURE_TICKCHECK
+  s_cap_os_win  = 0U;
+  s_cap_hal_win = 0U;
+#endif
+  s_cap_base    = cap_base_priority();
+  s_cap_boosted = (s_cap_base != 0U) && (s_cap_base < (UBaseType_t)PRIO_CAMERA_CAPTURE);
+  if (s_cap_boosted)
+  {
+    vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
+  }
+}
+
+/* Проміжок між лініями (K04, С4 + С5). Спершу тіки: після кожної лінії відставання HAL і ОС не
+ * більше однієї маски (≈ 1,7 мс), а не ≈ 85 мс до кінця вікна — мітки часу, взяті у вікні
+ * (фронт кнопки, t_ms журналу), і відносні таймери (антидебаунс 20 мс, tmrKeyDeb) не стискаються
+ * на «стрибку» в End. Тоді taskYIELD(): якщо fsm (рівний пріоритет 4) готова, вона виконується
+ * ЗАРАЗ, на початку проміжку ≈ 6,7 мс, а не за round-robin на найближчому тіку — можливо, за
+ * мікросекунди до HREF наступної лінії, коли повернення посеред лінії дає short_frame. Якщо
+ * готових задач рівного пріоритету немає, taskYIELD() повертається одразу. */
+void App_CaptureLineGap(void)
+{
+  uint32_t os_lost;
+  uint32_t hal_lost;
+  uint32_t os_cnt;
+  uint32_t hal_cnt;
+
+  if (!os_started())
+  {
+    return;
+  }
+  (void)cap_catch_up(&os_lost, &hal_lost, &os_cnt, &hal_cnt);
+#if SL_CAPTURE_TICKCHECK
+  s_cap_os_win  += os_lost;
+  s_cap_hal_win += hal_lost;
+#endif
+  taskYIELD();
+}
+
+/* Кінець вікна: остаточна звірка тіків (рядок кадру після останньої лінії і гасіння), потім
+ * повернути базовий пріоритет. Тіки догонимо до повернення пріоритету: тіки, що не мали
+ * пройти, не зачепляють задач нижче за рівень зйомки. */
+void App_CaptureEnd(void)
+{
+  uint32_t cyc1;
+  uint32_t os_lost;
+  uint32_t hal_lost;
+  uint32_t os_cnt;
+  uint32_t hal_cnt;
+
+  if (!os_started())
+  {
+    return;
+  }
+  cyc1 = cap_catch_up(&os_lost, &hal_lost, &os_cnt, &hal_cnt);
+  if (s_cap_boosted)
+  {
+    vTaskPrioritySet(NULL, s_cap_base);
+  }
+  s_cap_boosted = false;
+
+#if SL_CAPTURE_TICKCHECK
+  /* Стенд (K04): скільки тіків втратила зйомка і скільки догнали. Лише в окремих прогонах —
+   * формат логів ЛР3 не змінюється. dwt_ms — за DWT; os_ticks / hal_ms — лічильники ПІСЛЯ догону
+   * (мусять збігатись з dwt_ms ±2); os_lost / hal_lost — догнано за вікно (по лініях і в End),
+   * os_end / hal_end — з них у End (≲ 2 — по-лінійний догон працює), *_total — за всі вікна. */
+  s_cap_os_win   += os_lost;
+  s_cap_hal_win  += hal_lost;
+  s_cap_os_total  += s_cap_os_win;
+  s_cap_hal_total += s_cap_hal_win;
+  printf("CAM,tickcheck,dwt_ms=%lu,os_ticks=%lu,hal_ms=%lu,os_lost=%lu,hal_lost=%lu,os_end=%lu,"
+         "hal_end=%lu,os_total=%lu,hal_total=%lu\r\n",
+         (unsigned long)(((uint64_t)(uint32_t)(cyc1 - s_cap_cyc0) * 1000U) / Platform_CpuHz()),
+         (unsigned long)((os_cnt - s_cap_os0) + os_lost),
+         (unsigned long)((hal_cnt - s_cap_hal0) + hal_lost), (unsigned long)s_cap_os_win,
+         (unsigned long)s_cap_hal_win, (unsigned long)os_lost, (unsigned long)hal_lost,
+         (unsigned long)s_cap_os_total, (unsigned long)s_cap_hal_total);
+#else
+  (void)cyc1;
+#endif
 }
 
 /* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */
@@ -390,16 +613,24 @@ static void security_task(void *arg)
 
 /* env: прокидається кожні TBD_ENV_WAKE_MS (1 с) — нагляд за MPU-6050 і I2C, який у ЛР3
  * робив App_Loop() раз на TBD_MPU_RETRY_MS. DHT11 + BMP180 (раз на 2 с, перший прохід — через
- * період, як у ЛР3) у цьому ж проході вирішує App: AppTasks_EnvPass() */
+ * період, як у ЛР3) у цьому ж проході вирішує App: AppTasks_EnvPass().
+ * K04 (С3): чекає на сповіщенні з тайм-аутом «до сітки», а не xTaskDelayUntil. Прохід, що потрапив
+ * у вікно зйомки, App відкладає, а CaptureGate_End() будить env (App_OsWake(APP_TASK_ENV)) — на
+ * серії зйомок підряд сітка в 90 % випадків влучає у вікно, і без пробудження нагляд за I2C /
+ * DHT11 / BMP180 зникав би на хвилини. Сітка без «боргу» (AppPeriod_*): після затяжного вікна — один
+ * прохід, а не наздоганяння пропущених. Зайвий прохід на пробудженні безпечний: DHT11 / BMP180 мають
+ * власний період у App, App_SensorService — свій мінімальний інтервал. */
 static void env_task(void *arg)
 {
-  TickType_t last   = xTaskGetTickCount();
-  TickType_t period = ms_ticks(TBD_ENV_WAKE_MS);
+  app_period_t period;
 
   (void)arg;
+  AppPeriod_Init(&period, (uint32_t)xTaskGetTickCount(), (uint32_t)ms_ticks(TBD_ENV_WAKE_MS));
   for (;;)
   {
-    (void)xTaskDelayUntil(&last, period);
+    (void)ulTaskNotifyTake(pdTRUE,
+                           (TickType_t)AppPeriod_Wait(&period, (uint32_t)xTaskGetTickCount(), 1U));
+    (void)AppPeriod_Due(&period, (uint32_t)xTaskGetTickCount(), 0U);
     (void)AppTasks_EnvPass();
   }
 }
@@ -457,23 +688,23 @@ static void logger_task(void *arg)
   }
 }
 
-/* camera (K03): період 10 мс на пріоритеті 1; сповіщення від fsm і м'ютекс SPI на
- * сторінку — K04. Кроки сітки веде AppPeriod_* (без «боргу», D1): xTaskDelayUntil після
- * 2-секундного захоплення не блокувався б ≈ 200 проходів підряд (last застарів), а так
- * після затяжного проходу — один тік паузи й далі звичайний період. Для K04: сповіщення
- * APP_TASK_CAMERA тут — лічильник (xTaskNotifyGive, індекс 0); ID тривог K04 має класти
- * в окремий індекс сповіщень, не змішуючи Give і SetValue. */
+/* camera (K04): найнижчий пріоритет, без періоду. Спить на власному індексі сповіщень
+ * (CAMERA_NOTIFY_INDEX): fsm будить її з ID тривоги (SmartLock_CameraRequest → App_OsWakeArg),
+ * кінець команди CAM … або експорту — без числа. Тайм-аут дає App (AppTasks_CameraWaitMs):
+ * короткий повтор, поки запит прийнято, а кадр відкладено, інакше довгий страхувальний запас.
+ * Захоплення кадру відкриває вікно зйомки (App_CaptureBegin / End), а запис у W25Q64 іде вже
+ * поза ним сторінками: кожну операцію w25q64 тримає mSpi окремо (H02). Після затяжного проходу
+ * пріоритет уже повернуто, тож задачі нижчих пріоритетів не голодують і без паузи тут. */
 static void camera_task(void *arg)
 {
-  app_period_t period;
+  uint32_t value;
 
   (void)arg;
-  AppPeriod_Init(&period, xTaskGetTickCount(), ms_ticks(TBD_CAMERA_POLL_MS));
   for (;;)
   {
     (void)AppTasks_CameraPass();
-    vTaskDelay(AppPeriod_Wait(&period, xTaskGetTickCount(), 1U));
-    (void)AppPeriod_Due(&period, xTaskGetTickCount(), 0U);
+    (void)xTaskNotifyWaitIndexed(CAMERA_NOTIFY_INDEX, 0U, UINT32_MAX, &value,
+                                 ms_ticks(AppTasks_CameraWaitMs()));
   }
 }
 
@@ -490,8 +721,6 @@ static void camera_task(void *arg)
 
 void AppRtos_Start(void)
 {
-  static TaskHandle_t volatile *const no_slot = NULL;
-
   s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
   configASSERT(s_log_mutex != NULL);
 
@@ -507,9 +736,9 @@ void AppRtos_Start(void)
   CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  &s_irq_buttons);
   CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
   CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
-  CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      no_slot);
+  CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
   CREATE(storage_task,  "storage",  TBD_STACK_STORAGE_WORDS,  PRIO_STORAGE,  s_stk_storage,  &s_tcb_storage,  &s_wake_task[APP_TASK_STORAGE]);
-  CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      no_slot);
+  CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      &s_wake_task[APP_TASK_ENV]);
   CREATE(logger_task,   "logger",   TBD_STACK_LOGGER_WORDS,   PRIO_LOGGER,   s_stk_logger,   &s_tcb_logger,   &s_wake_task[APP_TASK_LOGGER]);
   CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
 
@@ -519,6 +748,7 @@ void AppRtos_Start(void)
   {
     configASSERT(s_wake_task[i] != NULL);
   }
+  configASSERT(s_cmd_task != NULL);
   configASSERT(s_irq_buttons != NULL);
   configASSERT(s_irq_security != NULL);
 

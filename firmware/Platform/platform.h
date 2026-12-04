@@ -135,11 +135,11 @@ int      Platform_TakeKeyEdge(platform_key_edge_t *e);
 uint32_t Platform_KeyLost(void);
 
 /* Скільки разів прийом USART2 втратив байти. З прийомом через DMA (uart_rx.c) це
- * переповнення кільця UART_RX_BUF: програма не читала ~178 мс під потоком байтів.
+ * переповнення кільця UART_RX_BUF: програма не читала ~356 мс під потоком байтів.
  * Кожна втрата — один PLATFORM_UART_LOST з Platform_UartGetChar(). */
 uint32_t Platform_UartOverruns(void);
 
-/* Найбільше байтів, що чекали в кільці прийому (з UART_RX_BUF = 2048) — наскільки
+/* Найбільше байтів, що чекали в кільці прийому (з UART_RX_BUF = 4096) — наскільки
  * близько потік команд підійшов до втрат */
 uint32_t Platform_UartRxPeak(void);
 
@@ -252,10 +252,26 @@ typedef struct
   uint16_t height;
   uint8_t  bytes_per_pixel;
   uint8_t  irq_lock_per_line;   /* 1 — переривання маскуються на час однієї лінії */
+  uint8_t  skip;                /* K04: 1 — читати кожен 2-й піксель і кожну 2-гу лінію (0 — усе, як у ЛР3).
+                                 * Буфер отримує (width + 1) / 2 × (height + 1) / 2 пікселів; PCLK тактує і для
+                                 * пропущених пікселів, тож лінія триває стільки ж, а лінії без читання йдуть
+                                 * БЕЗ маскування переривань: маскованого часу вдвічі менше. */
   uint32_t vsync_timeout_us;    /* очікування кожного фронту VSYNC */
   uint32_t vsync_min_us;        /* коротший імпульс VSYNC — завада, а не початок кадру (0 — без фільтра) */
   uint32_t href_timeout_us;     /* очікування початку кожної лінії */
   uint32_t pclk_spin_max;       /* ітерацій очікування фронту PCLK */
+  /* K04: точки, у яких App встигає втрутитись у зйомку (Platform не знає про ОС — лише викликає;
+   * NULL — нічого). Порядок: пошук VSYNC (без хуків: нічого не маскується) → on_frame_start →
+   * [лінія: HREF, маска, байти, зняття маски → on_line_end] × N → on_frame_end.
+   * on_frame_start / on_frame_end — парні: якщо кадр не почався (VSYNC_TIMEOUT), не викликається
+   * жодна; якщо on_frame_start викликано, on_frame_end — за будь-якого результату. on_line_end —
+   * одразу після зняття маски читаної лінії (початок проміжку ≈ 6,7 мс), лише коли лінія пройшла
+   * без помилки; для пропущених ліній режиму skip не викликається. Хуки виконуються з
+   * увімкненими перериваннями, тож можуть тривати, але лише в проміжку: кожен викликач відповідає
+   * за те, щоб вкластись у ≈ 6,7 мс до наступної лінії. */
+  void (*on_frame_start)(void);
+  void (*on_line_end)(void);
+  void (*on_frame_end)(void);
 } platform_cam_cfg_t;
 
 typedef struct
@@ -265,6 +281,8 @@ typedef struct
   uint16_t short_lines;
   uint16_t vsync_glitches; /* відкинуто коротких імпульсів VSYNC (завади, лог 15 ЛР3) */
   uint32_t cycles;         /* тривалість захоплення, такти DWT */
+  uint16_t width;          /* K04: розміри кадру в буфері (з пропуском — половина, округлена вгору); 0 — кадру немає */
+  uint16_t height;
 } platform_cam_result_t;
 
 platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,

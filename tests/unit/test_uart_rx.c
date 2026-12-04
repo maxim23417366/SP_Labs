@@ -185,7 +185,7 @@ static void test_almost_full_ring_is_not_loss(void)
   TEST_ASSERT_EQUAL_UINT32(UART_RX_BUF - 16U, UartRx_Peak());
 }
 
-/* Переповнення: цикл не читав довше ~178 мс під потоком — один LOST на місці втрати,
+/* Переповнення: цикл не читав довше ~356 мс під потоком — один LOST на місці втрати,
  * старі байти відкинуто, нові приймаються далі */
 static void test_overflow_reports_lost_once_and_recovers(void)
 {
@@ -218,6 +218,74 @@ static void test_restart_resets_state(void)
   expect_pattern(7U, 3U);
 }
 
+
+/* ЛР4 (K04, Б1): вікно зйомки кадру — cmd не читає кільце window_ms, а ПК шле «PING <n>\r\n» (n 5-значне, 12 Б) із
+ * частотою rate_hz (як сценарій §6.2, uart_load --load-rate). Повертає, скільки байтів прийшло за
+ * вікно; потім усе вичитується — скільки команд (рядків) дійшло цілими і скільки LOST. */
+static uint32_t stream_during_window(uint32_t window_ms, uint32_t rate_hz, uint32_t *lines_ok,
+                                     unsigned *lost)
+{
+  uint32_t total = 0U;
+  uint32_t n_lines = (window_ms * rate_hz) / 1000U;
+  static char rx[8192];
+  size_t n;
+
+  for (uint32_t k = 0U; k < n_lines; k++)
+  {
+    char line[24];
+    int len = snprintf(line, sizeof(line), "PING %lu\r\n", (unsigned long)(10000U + k));
+
+    fake_uart_dma_rx((const uint8_t *)line, (size_t)len);
+    total += (uint32_t)len;
+  }
+  n = drain(rx, sizeof(rx), lost);
+  *lines_ok = 0U;
+  for (size_t i = 0U; i < n; i++)
+  {
+    if (rx[i] == '\n')
+    {
+      (*lines_ok)++;
+    }
+  }
+  return total;
+}
+
+static void test_capture_window_at_100hz_does_not_overflow_the_ring(void)
+{
+  uint32_t ok;
+  unsigned lost;
+  uint32_t bytes = stream_during_window(1200U, 100U, &ok, &lost);   /* 120 ліній × 8,36 мс + гасіння */
+
+  TEST_ASSERT_TRUE_MESSAGE((bytes >= 1100U) && (bytes <= 1600U), "≈ 12 Б × 120 команд");
+  TEST_ASSERT_EQUAL_UINT(0U, lost);                                 /* rx_overrun 0 */
+  TEST_ASSERT_EQUAL_UINT32(120U, ok);                               /* усі команди дійшли цілими */
+  TEST_ASSERT_EQUAL_UINT32(0U, UartRx_Lost());
+  TEST_ASSERT_EQUAL_UINT32(bytes, UartRx_Peak());                   /* пік = усе, що набралося за вікно */
+}
+
+static void test_whole_capture_incl_vsync_wait_would_have_lost_on_old_ring_only(void)
+{
+  uint32_t ok;
+  unsigned lost;
+  uint32_t bytes = stream_during_window(2100U, 100U, &ok, &lost);   /* найдовша зйомка зі стенду, лог 21 */
+
+  TEST_ASSERT_TRUE_MESSAGE(bytes > 2048U - 16U, "на кільці 2048 Б це була б втрата (rx_overrun 1)");
+  TEST_ASSERT_EQUAL_UINT(0U, lost);                                 /* на 4096 Б — ні */
+  TEST_ASSERT_EQUAL_UINT32(210U, ok);
+}
+
+static void test_ring_limit_is_far_beyond_the_window(void)
+{
+  uint32_t ok;
+  unsigned lost;
+  /* запас: скільки секунд потоку 100 Гц тримає кільце — не менше ×2,5 до довжини вікна 1,2 с */
+  uint32_t max_ms = ((UART_RX_BUF - 16U) * 1000U) / (12U * 100U);
+
+  TEST_ASSERT_TRUE(max_ms >= 3000U);
+  (void)stream_during_window(max_ms + 400U, 100U, &ok, &lost);
+  TEST_ASSERT_EQUAL_UINT(1U, lost);                                 /* за межею — рівно одна позначка втрати */
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -229,5 +297,8 @@ int main(void)
   RUN_TEST(test_almost_full_ring_is_not_loss);
   RUN_TEST(test_overflow_reports_lost_once_and_recovers);
   RUN_TEST(test_restart_resets_state);
+  RUN_TEST(test_capture_window_at_100hz_does_not_overflow_the_ring);
+  RUN_TEST(test_whole_capture_incl_vsync_wait_would_have_lost_on_old_ring_only);
+  RUN_TEST(test_ring_limit_is_far_beyond_the_window);
   return UNITY_END();
 }

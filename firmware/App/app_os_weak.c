@@ -30,7 +30,35 @@ __attribute__((weak)) void App_OsWake(app_os_task_t t)
     (void)t;
 }
 
+__attribute__((weak)) void App_OsWakeArg(app_os_task_t t, uint32_t arg)
+{
+    (void)t;
+    (void)arg;
+}
+
+__attribute__((weak)) void App_CaptureBegin(void)
+{
+}
+
+__attribute__((weak)) void App_CaptureEnd(void)
+{
+}
+
+__attribute__((weak)) void App_CaptureLineGap(void)
+{
+}
+
 __attribute__((weak)) const char *App_LoopName(void)
 {
     return "superloop";
+}
+
+__attribute__((weak)) void App_OsPrintMem(void)
+{
+}
+
+__attribute__((weak)) bool App_OsTasksCommand(const char *line)
+{
+    (void)line;
+    return false;
 }

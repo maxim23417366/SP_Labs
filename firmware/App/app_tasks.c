@@ -18,6 +18,7 @@
 #include "app_config.h"
 #include "app_os.h"
 #include "bench.h"
+#include "capture_gate.h"
 #include "cmd.h"
 #include "event_queue.h"
 #include "evt.h"
@@ -295,6 +296,13 @@ bool AppTasks_EnvPass(void)
     {
         return false;
     }
+    /* K04: DHT11 (≈ 25 мс під призупиненим планувальником), BMP180 і нагляд за I2C не
+     * починаються, поки камера читає лінії кадру. Період (s_env_period) не зсувається: прохід
+     * наздожене наступне прокидання env, ≤ TBD_ENV_WAKE_MS після зйомки. */
+    if (CaptureGate_Defers(CAPG_ENV))
+    {
+        return false;
+    }
     now_ms = Platform_Millis();
 
     /* Те, що в Super Loop робив App_Loop() після Sched_RunOnce(): нагляд за MPU-6050 і
@@ -314,10 +322,24 @@ bool AppTasks_EnvPass(void)
     return did;
 }
 bool AppTasks_CameraPass(void)   { return Sched_RunTask(IDX_CAMERA); }
-bool AppTasks_StoragePass(void)  { return Sched_RunTask(IDX_STORAGE); }
+bool AppTasks_StoragePass(void)
+{
+    /* K04: стирання й запис сторінок журналу — до кінця вікна зйомки (FIFO журналу чекає) */
+    if (CaptureGate_Defers(CAPG_STORAGE))
+    {
+        return false;
+    }
+    return Sched_RunTask(IDX_STORAGE);
+}
 bool AppTasks_CmdPass(void)
 {
     if (!Sched_Started())
+    {
+        return false;
+    }
+    /* K04: команда друкує відповідь і може тривати довго (STATS ≈ 0,12 с) — байти лишаються
+     * в DMA-кільці UART до кінця вікна зйомки */
+    if (CaptureGate_Defers(CAPG_CMD))
     {
         return false;
     }
@@ -326,7 +348,17 @@ bool AppTasks_CmdPass(void)
     Platform_Poll();
     return Sched_RunTask(IDX_CMD);
 }
-bool AppTasks_LoggerPass(void)   { return Sched_RunTask(IDX_LOGGER); }
+bool AppTasks_LoggerPass(void)
+{
+    /* K04: друк (EVT, LOAD, STACK / HEAP, рядки кадру) — після вікна зйомки: один символ UART
+     * ≈ 87 мкс, а рядок EVT блокує задачу на кілька мс. Час DWT тримаємо і тут. */
+    if (CaptureGate_Defers(CAPG_LOGGER))
+    {
+        Perf_TimeKeep();
+        return false;
+    }
+    return Sched_RunTask(IDX_LOGGER);
+}
 
 /* ---- ініціалізація ----------------------------------------------------------------- */
 void AppTasks_Init(void)

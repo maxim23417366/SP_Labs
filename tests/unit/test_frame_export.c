@@ -343,6 +343,31 @@ static void test_super_loop_export_roundtrip_and_host_log(void)
   (void)fclose(f);
 }
 
+/* K04: кадр іншого розміру; позначка « skip=2» лише в режимі пропуску, без неї рядок як у ЛР3 */
+static struct { bool skip; } start_ex_args;
+static const uint8_t start_ex_px[8] = { 1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U };
+static void run_start_ex(void)
+{
+  TEST_ASSERT_TRUE(FrameExport_StartEx(start_ex_px, 8U, 3U, 2U, 2U, start_ex_args.skip));
+}
+
+static void test_start_ex_prints_geometry_and_skip_marker_only_when_skipped(void)
+{
+  const char *o;
+
+  start_ex_args.skip = true;
+  o = capture(run_start_ex);
+  TEST_ASSERT_NOT_NULL(strstr(o, "FRAME_BEGIN id=3 seq=0 w=2 h=2 fmt=RGB565 len=8 crc32="));
+  TEST_ASSERT_NOT_NULL(strstr(o, " chunk=32 skip=2\r\n"));
+  FrameExport_Abort();
+
+  start_ex_args.skip = false;
+  o = capture(run_start_ex);
+  TEST_ASSERT_NOT_NULL(strstr(o, " chunk=32\r\n"));
+  TEST_ASSERT_NULL(strstr(o, "skip="));
+  FrameExport_Abort();
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -352,5 +377,6 @@ int main(void)
   RUN_TEST(test_cam_pattern_export_and_busy);
   RUN_TEST(test_export_after_cam_test_keeps_same_crc);
   RUN_TEST(test_super_loop_export_roundtrip_and_host_log);
+  RUN_TEST(test_start_ex_prints_geometry_and_skip_marker_only_when_skipped);
   return UNITY_END();
 }
