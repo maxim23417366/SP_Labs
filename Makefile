@@ -4,6 +4,7 @@
 # firmware/Makefile не використовується: CubeMX перезаписує його при кожній генерації.
 #
 #   make build    — зібрати прошивку: firmware/build/firmware.{elf,bin,hex}
+#                   ЛР4: вимірювальна збірка — make clean && make flash EXTRA_DEFS="-DSL_OS_COST=1"
 #   make clean    — видалити артефакти збірки
 #   make flash    — зібрати і прошити плату через ST-Link
 #   make monitor  — відкрити UART-термінал (ST-Link VCP, 115200 8N1)
@@ -66,7 +67,7 @@ image:
 	docker build -q -t $(IMAGE) docker/
 
 build: image
-	$(DOCKER_RUN) $(FW_MAKE) -j$(JOBS) all GIT_HASH=$(GIT_HASH)
+	$(DOCKER_RUN) $(FW_MAKE) -j$(JOBS) all GIT_HASH=$(GIT_HASH) EXTRA_DEFS="$(EXTRA_DEFS)"
 
 mem-report: build
 	$(DOCKER_RUN) $(FW_MAKE) mem-report GIT_HASH=$(GIT_HASH)
@@ -134,3 +135,4 @@ help:
 	@echo make flash   - build and flash the board via ST-Link
 	@echo make monitor - open UART terminal, PORT=$(PORT) BAUD=$(BAUD)
 	@echo make image   - rebuild Docker image
+	

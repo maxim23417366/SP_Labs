@@ -82,5 +82,7 @@ const char *App_LoopName(void);
 void App_OsPrintMem(void);
 bool App_OsTasksCommand(const char *line);
 
-#endif /* APP_OS_H */
+/* ЛР4 (M02): «OSCOST CTX» і «TRACE» (Core/Src/os_cost.c, вимірювальна збірка); true — команду оброблено */
+bool App_OsCostCommand(const char *line);
 
+#endif /* APP_OS_H */

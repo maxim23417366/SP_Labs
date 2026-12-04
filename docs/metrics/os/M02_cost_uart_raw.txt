@@ -1,0 +1,358 @@
+dht=err,bmp=ok,p_pa=101312
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101324
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bLOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+EVT t_us=1036242824 name=btn_b1_press
+EVT t_us=1036242853 name=btn_b1_handled
+EVT t_us=1036263558 name=fsm_lock_request
+EVT,id=2088,t_ms=1038097,name=LOCK_ACTIVATED,arg=15000,flash=ok
+LOAD pct=15
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101320
+LOAD pct=11
+LOAD pct=8
+EVT t_us=1039694427 name=btn_b1_press
+EVT t_us=1039694456 name=btn_b1_handled
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101329
+LOAD pct=11
+LOAD pct=8
+EVT t_us=1044000811 name=btn_b1_press
+EVT t_us=1044000840 name=btn_b1_handled
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101326
+EVT t_us=1048537134 name=btn_b1_press
+EVT t_us=1048537162 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101335
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101329
+EVT t_us=1052513460 name=btn_b1_press
+EVT t_us=1052513491 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101335
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101332
+EVT t_us=1056078678 name=btn_b1_press
+EVT t_us=1056078707 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+EVT t_us=1060140561 name=btn_b1_press
+EVT t_us=1060140589 name=btn_b1_handled
+EVT t_us=1060149104 name=fsm_tamper
+LOAD pct=13
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101320
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101332
+EVT t_us=1064184786 name=btn_b1_press
+EVT t_us=1064184815 name=btn_b1_handled
+EVT t_us=1064349104 name=fsm_tamper
+LOAD pct=13
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101326
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+EVT t_us=1068551842 name=btn_b1_press
+EVT t_us=1068551871 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+EVT t_us=1072457350 name=btn_b1_press
+EVT t_us=1072457378 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101326
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101326
+LOAD pct=11
+EVT t_us=1077365286 name=btn_b1_press
+EVT t_us=1077365315 name=btn_b1_handled
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101320
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101326
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+EVT t_us=1082097883 name=btn_b1_press
+EVT t_us=1082097912 name=btn_b1_handled
+EVT t_us=1082309104 name=fsm_tamper
+LOAD pct=13
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=12
+EVT t_us=1085669662 name=btn_b1_press
+EVT t_us=1085669690 name=btn_b1_handled
+LOAD pct=9
+EVT t_us=1085829104 name=fsm_tamper
+ENV,dht=err,bmp=ok,p_pa=101326
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101317
+EVT t_us=1088685795 name=btn_b1_press
+EVT t_us=1088685824 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+EVT t_us=1091601486 name=btn_b1_press
+EVT t_us=1091601514 name=btn_b1_handled
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101320
+LOAD pct=11
+EVT t_us=1095067248 name=btn_b1_press
+EVT t_us=1095067277 name=btn_b1_handled
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+EVT t_us=1098669516 name=btn_b1_press
+EVT t_us=1098669545 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101340
+EVT t_us=1102060601 name=btn_b1_press
+EVT t_us=1102060632 name=btn_b1_handled
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+EVT t_us=1105363446 name=btn_b1_press
+EVT t_us=1105363477 name=btn_b1_handled
+EVT t_us=1105549104 name=fsm_tamper
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+EVT t_us=1108927623 name=btn_b1_press
+EVT t_us=1108927652 name=btn_b1_handled
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101323
+LOAD pct=11
+LOAD pct=8
+EVT t_us=1111959508 name=btn_b1_press
+EVT t_us=1111959537 name=btn_b1_handled
+ENV,dht=err,bmp=ok,p_pa=101334
+EVT t_us=1112149104 name=fsm_tamper
+LOAD pct=13
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+EVT t_us=1115588500 name=btn_b1_press
+EVT t_us=1115588529 name=btn_b1_handled
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=11
+EVT t_us=1118976083 name=btn_b1_press
+EVT t_us=1118976112 name=btn_b1_handled
+EVT t_us=1119149104 name=fsm_tamper
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101317
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101319
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101337
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101319
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101319
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101319
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101319
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+LOAD pct=8
+EVT t_us=1179990850 name=btn_b1_press
+EVT t_us=1179990879 name=btn_b1_handled
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=8
+LOAD pct=11
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=8
+LOAD pct=11
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101325
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101322
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101328
+LOAD pct=11
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101331
+LOAD pct=11
+OSCOST name=ctx_switch n=100 min_cyc=618 avg_cyc=618 max_cyc=629 min_ns=6437 avg_ns=6437 max_ns=6552
+EVT t_us=1214352566 name=uart_cmd_rx
+EVT t_us=1214363941 name=uart_cmd_tx
+LOAD pct=10
+ENV,dht=err,bmp=ok,p_pa=101334
+LOAD pct=11
+LOAD pct=8
