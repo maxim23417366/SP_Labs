@@ -256,7 +256,7 @@ static void test_locked_motion_gives_photo_in_flash_and_clean_stats(void)
   TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=capgate windows=1 deferred_logger="));   /* одна зйомка — одне вікно */
   TEST_ASSERT_NOT_NULL(strstr(o, " unguarded=0 late_lines=0\r\n"));                  /* усі зйомки під BusyEnter, без пізніх ліній */
   TEST_ASSERT_NOT_NULL(strstr(o, " unsaved=0 dropped=0 "));    /* журнал: усі записи у Flash */
-  TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=buttons dropped=0 late=0 key_lost=0\r\n"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, " dropped=0\r\nUART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 "));   /* EVQ */
   TEST_ASSERT_NOT_NULL(strstr(o, "STATS_END\r\n"));
 }

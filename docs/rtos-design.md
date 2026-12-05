@@ -34,7 +34,7 @@
 | Задача | Що робить (модуль ЛР3) | Пріоритет | Запуск: період або подія | Ланцюжок ЛР3 | Стек, слів |
 |---|---|:-:|---|---:|---:|
 | `Tmr Svc` | службова задача ядра: програмні таймери (§3.3) | **7** | команди таймерів | — | 256 (`configTIMER_TASK_STACK_DEPTH`) |
-| `buttons` | B1 і 4 кнопки коду: антидребезг, збирання коду (`sl_buttons.c`) | **6** | подія: `qKeys` від EXTI і таймерів антидребезгу | 152 Б | 160 |
+| `buttons` | B1 і 4 кнопки коду: антидребезг, збирання коду (`sl_buttons.c`) | **6** | подія: сповіщення від EXTI (фронти — у кільце `key_edges.c`) і від `tmrKeyDeb` | 152 Б | 160 |
 | `security` | PIR, геркон з антидребезгом, MPU-6050 → `MOTION` / `TAMPER` / `DOOR_*` (`sl_security.c`) | **5** | період `TBD_PERIOD_SECURITY_US` = 20 мс (`vTaskDelayUntil`) + сповіщення від EXTI PIR / MPU_INT: між кроками сітки лише фронти (`AppTasks_SecurityEdgePass`, без I²C і антидребезгу геркона — K03, правки за рев'ю C3) | 288 Б | 224 |
 | `fsm` | стани `UNLOCKED / EXIT_DELAY / LOCKED`, серво, запит кадру (`sl_fsm.c`, `sl_camera_link.c`) | **4** | подія: `qFsm` | 136 Б | 160 |
 | `cmd` | рядкові команди ЛР3 і однолітерні ЛР2 (`cmd.c`, `bench.c`) | **3** | подія: сповіщення від DMA / IDLE UART; страхувальний тайм-аут `TBD_CMD_POLL_MS` = 10 мс; у проході ще `Platform_Poll()` (трафік ЛР1, команда `l`); не більше `TBD_CMD_PASSES_PER_WAKE` = 8 проходів за прокидання | 1 072 Б | 512 |
@@ -70,7 +70,7 @@
 | 3 | `storage` | FR-08, FR-10, FR-13 (записи в W25Q64) | записи можна відкласти на десятки мс, але не на 2 с зйомки; рівний з `cmd` пріоритет — квантування часу між ними (`configUSE_TIME_SLICING 1`) |
 | 2 | `env` | FR-14, FR-15 | період 2 с, допуск — секунди; DHT11 ≈ 25 мс і BMP180 ≈ 12 мс блокують, тож задача має поступатися всім, крім камери |
 | 2 | `logger` | FR-12, вимірювання (`EVT`, `LOAD`, `STACK`) | друк не має спотворювати виміряні інтервали (як у ЛР3), але має йти й під час зйомки, інакше `EVTLOG dropped` (у S3 ЛР3 — 1 005) |
-| 1 | `camera` | FR-07; обмеження 1 | зйомка 1,3–2,1 с + запис 0,85 с — найдовша операція; найнижчий пріоритет, щоб її витісняли всі. Виняток (K04): поки процесор читає лінії кадру, пріоритет тимчасово піднято до рівня `fsm` (`PRIO_CAMERA_CAPTURE`), а `logger`, `env`, `storage` і `cmd` не починають роботу — інакше будь-який їхній прохід довший за паузу між лініями ≈ 6,7 мс псує кадр (§4.1) |
+| 1 | `camera` | FR-07; обмеження 1 | зйомка 1,3–2,1 с + запис 0,85 с — найдовша операція; найнижчий пріоритет, щоб її витісняли всі. Виняток (K04): поки процесор читає лінії кадру, пріоритет тимчасово піднято до 7, як у `Tmr Svc` (`PRIO_CAMERA_CAPTURE`, #92), а `logger`, `env`, `storage` і `cmd` не починають роботу — інакше будь-який їхній прохід довший за паузу між лініями ≈ 6,7 мс псує кадр (§4.1) |
 
 ## 3. Механізми взаємодії
 
@@ -78,7 +78,7 @@
 
 | Механізм | Від → до | Елемент | Глибина | Поведінка при заповненні |
 |---|---|---|---:|---|
-| `qKeys` (черга) | EXTI B1 і кнопок 1–4, колбек таймера антидребезгу → `buttons` | `key_ev_t` {`src` (B1, K1…K4), `kind` (фронт / стабільно), `t_cyc` DWT} — 8 Б | `TBD_KEYQ_LEN` = 32 | `xQueueSendFromISR` без очікування; невдача → лічильник `key_lost` (той самий, що `Platform_KeyLost()`). **K06:** реалізовано кільцем `Platform/key_edges.c` (`platform_key_edge_t` {`btn`, `t_cyc`, `t_ms`}, `PLATFORM_KEY_EDGE_QUEUE` = 32) без об'єкта ядра: один записувач (ISR), один читач (`buttons`); колбек таймера в кільце не пише, лише будить задачу (див. §3.3). Рівень піна ISR не читає. |
+| `qKeys` (черга; **у K06 замінена кільцем фронтів, див. нижче**) | EXTI кнопок 1–4 → `buttons` (B1 — сповіщення) | `key_ev_t` {`src` (B1, K1…K4), `kind` (фронт / стабільно), `t_cyc` DWT} — 8 Б | `TBD_KEYQ_LEN` = 32 | `xQueueSendFromISR` без очікування; невдача → лічильник `key_lost` (той самий, що `Platform_KeyLost()`). **K06:** замість черги реалізовано кільцем `Platform/key_edges.c` (`platform_key_edge_t` {`btn`, `t_cyc`, `t_ms`}, `PLATFORM_KEY_EDGE_QUEUE` = 32) без об'єкта ядра: один записувач (ISR), один читач (`buttons`); колбек таймера в кільце не пише, лише будить задачу (див. §3.3). Рівень піна ISR не читає. **Переповнення:** фронт не губиться — коли кільце повне, ISR складає його в запис «пачка» своєї кнопки (прапорець, перший і останній `t_cyc`/`t_ms`, O(1)); `buttons` забирає пачку після кільця, як серію фронтів невідомої довжини, і вирішує її звичайною тишею 20 мс і одним читанням рівня — завада з рівнем «відпущено» цифри не дає, справжнє натискання розпізнається. `DIAG buttons`: `key_burst` (скільки пачок), `edges=a/b/c/d` (усі фронти кнопок 1–4); `key_lost` лишається 0, крім випадку, коли серію з пачкою закрито без читання рівня (цикл стояв довше за 20 мс, прийшов новий фронт). |
 | `qFsm` (черга) | `buttons`, `security`, `env`, таймер `tmrExitDelay`, `camera` (результат кадру) → `fsm` | `sl_event_t` {`type`, `arg`, `t_cycles`} — 12 Б (`event_queue.h`) | `TBD_EVQ_LEN` = 8 | `xQueueSend(…, 0)`; невдача → `EVQ dropped` (рядок `STATS` без змін) |
 | `qJournal` (черга) | `fsm`, `security`, `env`, `camera` → `storage` | `sl_log_rec_t` — 20 Б (`sl_journal.h`) | `TBD_JOURNAL_FIFO_LEN` = 16 | ID запису (`seq`) видає `SmartLock_LogEvent` у критичній секції — він потрібен одразу (зв'язок кадр ↔ тривога); сам запис — копією в чергу; невдача → `JournalDropped` |
 | сповіщення `security`, біти | EXTI0 (PIR), EXTI9_5 (MPU_INT) → `security` | `EV_PIR`, `EV_MPU` (`eSetBits`) | — | біт уже стоїть → лічильник `OVR name=pir|mpu` (як `ev_overruns` у ЛР3) |
@@ -121,7 +121,7 @@
 | Ресурс | Хто користується | Механізм | Тайм-аут | Найдовше утримання (ЛР3) | Ризик |
 |---|---|---|---|---|---|
 | I²C1 (MPU-6050, BMP180, LSM303D) | `security` (5), `env` (2), `cmd` (стендові команди) | м'ютекс `mI2c` | `TBD_I2C_MUTEX_MS` = 30 | BMP180 12,0–12,7 мс; зависла шина ≈ 26 мс на звернення (лог 15) | інверсія `env` → `security`: пом'якшує успадкування пріоритету; щоб утримання було коротшим, BMP180 відпускає м'ютекс на час перетворення (H02) |
-| SPI2 (W25Q64: журнал і кадри) | `storage` (3), `camera` (1), `cmd` (`CAM LOAD`, дамп журналу) | м'ютекс `mSpi` | `TBD_SPI_MUTEX_MS` = 100 | стирання сектора 63,4–64,0 мс (datasheet — до 400 мс); запис кадру 0,85 с | `camera` бере м'ютекс **на сторінку** (≈ 2 мс) або сектор, а не на весь кадр, — інакше журнал чекав би 0,85 с; очікування готовності Flash — `vTaskDelay(1)`, а не активне опитування (H02). Перевірено в K04 (`test_frame_store`, `test_frame_write_locks_spi_per_page_not_per_frame`): кадр 38 400 Б = 10 стирань секторів + 150 сторінок даних + сторінка заголовка, кожна операція `w25q64_*` — окреме блокування `bus->lock`, під одним блокуванням ніколи більш як одна зміна пам'яті, вкладення немає. Журнал (`flash_log`) бере те саме `mSpi` теж на операцію, тож між сторінками кадру журнал встигає записати. Під час **читання ліній** кадру `storage` не пише (§4.1), після нього — вільно |
+| SPI2 (W25Q64: журнал і кадри) | `storage` (3), `camera` (1), `cmd` (`CAM LOAD`, дамп журналу) | м'ютекс `mSpi` | `TBD_SPI_MUTEX_MS` = 100 | стирання сектора 63,4–64,0 мс (datasheet — до 400 мс); запис кадру 0,85 с | `camera` бере м'ютекс **на сторінку** (≈ 2 мс) або сектор, а не на весь кадр, — інакше журнал чекав би 0,85 с; очікування готовності Flash — `vTaskDelay(1)`, а не активне опитування (H02). Перевірено в K04 (`test_frame_store`, `test_frame_write_locks_spi_per_page_not_per_frame`): кадр 38 400 Б = 10 стирань секторів + 150 сторінок даних + сторінка заголовка, кожна операція `w25q64_*` — окреме блокування `bus->lock`, під одним блокуванням ніколи більш як одна зміна пам'яті, вкладення немає. Читання кадру (`CAM LOAD`, `frame_store_read`) теж йде сторінками по 256 Б, кожна — окремий `w25q64_read` зі своїм блокуванням і тайм-аутом (#94): один обмін на 38 400 Б у ЛР4 перевищував тайм-аут опитування SPI 160 мс (`CAM LOAD` → `flash_err`) і тримав би `mSpi` довше за `TBD_SPI_MUTEX_MS`. Журнал (`flash_log`) бере те саме `mSpi` теж на операцію, тож між сторінками кадру журнал встигає записати. Під час **читання ліній** кадру `storage` не пише (§4.1), після нього — вільно |
 | USART2 TX (`printf`) | `cmd`, `storage`, `env`, `logger`, `camera` | м'ютекс `mUartTx` на рядок | `portMAX_DELAY` (утримувачі — лише задачі ≤ 3) | ≈ 86,8 мкс × символ, рядок ≈ 5 мс; `STATS` ≈ 0,12 с | `FATAL …` з хуків друкує без м'ютекса (система вже зупинена) |
 | журнал у Flash (`s_log` у `storage.c`) | `storage` (3: `Storage_Append`), `cmd` (3: `Storage_WriteRecord`, `d`, `e`, `z`, `LOG ERASE`) | м'ютекс `mLog` через шов `App_LogLock()` / `App_LogUnlock()` (не рекурсивний; береться лише коли планувальник працює) | `portMAX_DELAY` | запис ≈ мс, стирання сектора до 400 мс, команда `e` ≈ 1 с | `storage` чекає, поки `cmd` закінчить довгу команду: FIFO журналу (16) може переповнитись → `JournalDropped`. Порядок захоплення `mLog` → `mSpi` → `mUartTx`, у зворотний бік не береться (K03, правки за рев'ю C1) |
 | буфер кадру, DVP, SCCB (`cam_test.c`) | `camera` (1), `cmd` (`CAM TEST / PATTERN / LOAD / REG / EXPORT`) | прапорець «зайнято» (`CamTest_BusyEnter` / `Exit`, ставиться в критичній секції): команда під час захоплення дістає `CAM,busy,op=…,reason=capture`, а `camera` при зайнятому ресурсі (команда або експорт) відкладає кадр тривоги до наступного проходу | — | кадр 1,3–2,1 с + запис 0,85 с | K03: прапорець «зайнято». K04 лишає його як є (запит один за раз, `rejected` при другому, кадр тривоги не губиться, а відкладається) і додає «вікно зйомки» — окремий прапорець `App_CaptureActive()` лише на час читання ліній (§4.1): буфер і DVP та сама зона, але вікно коротше і про нього знають інші задачі |
@@ -168,12 +168,12 @@ API ядра, мають пріоритет **числом ≥ 5** (методи
 | Переривання | Джерело (пін) | NVIC | Що робить ISR | Кого будить і чим |
 |---|---|:-:|---|---|
 | EXTI0 | PIR (PA0), фронт | 5 | мітка DWT (`ev_mark`) | `security`: `xTaskNotifyFromISR(EV_PIR, eSetBits)` |
-| EXTI1 | кнопка 2 (PA1) | 5 | — | `buttons`: `xQueueSendFromISR(qKeys)` |
-| EXTI4 | кнопка 3 (PA4) | 5 | — | `buttons`: `xQueueSendFromISR(qKeys)` |
+| EXTI1 | кнопка 2 (PA1) | 5 | — | `buttons`: фронт у кільце `key_edges.c` + `xTaskNotifyFromISR` |
+| EXTI4 | кнопка 3 (PA4) | 5 | — | `buttons`: фронт у кільце `key_edges.c` + `xTaskNotifyFromISR` |
 | EXTI9_5 | MPU_INT (PB5) | 5 | мітка DWT | `security`: `xTaskNotifyFromISR(EV_MPU, eSetBits)` |
-| EXTI9_5 | кнопки 4 (PA7) і 1 (PA9) | 5 | — | `buttons`: `xQueueSendFromISR(qKeys)` |
+| EXTI9_5 | кнопки 4 (PA7) і 1 (PA9) | 5 | — | `buttons`: фронт у кільце `key_edges.c` + `xTaskNotifyFromISR` |
 | EXTI9_5 | VSYNC камери (EXTI8) | 5 | лише `vsync_count++` | нікого (API ядра не викликає) |
-| EXTI15_10 | B1 (PC13), спад | 5 | мітка DWT | `buttons`: `xQueueSendFromISR(qKeys)` |
+| EXTI15_10 | B1 (PC13), спад | 5 | мітка DWT | `buttons`: фронт у кільце `key_edges.c` + `xTaskNotifyFromISR` |
 | DMA1_Stream5 | USART2_RX, HT / TC | 15 (як у ЛР3, `UART_RX_DMA_IRQ_PRIO`) | — | `cmd`: `vTaskNotifyGiveFromISR` |
 | USART2 (нове) | IDLE лінії | 15 | зняти прапорець IDLE | `cmd`: `vTaskNotifyGiveFromISR` (короткі команди не чекають HT при 1 024 Б) |
 | SysTick | ядро | 15 (`configKERNEL_INTERRUPT_PRIORITY`) | тік ОС | розблоковує задачі за часом |
@@ -295,7 +295,7 @@ App; хостові тести `test_capture_gate`):
 - `buttons`, `security`, `fsm` і `Tmr Svc` працюють як звичайно: їхні проходи короткі, а фронти EXTI від прапорця не
   залежать;
 - сильні `App_CaptureBegin/End` (`app_rtos.c`) на час вікна піднімають пріоритет задачі, що знімає, до
-  `PRIO_CAMERA_CAPTURE` (= пріоритет `fsm`) і повертають її **базовий** пріоритет: `PRIO_CAMERA` або `PRIO_CMD`, за
+  `PRIO_CAMERA_CAPTURE` (= 7, як `Tmr Svc`; #92) і повертають її **базовий** пріоритет: `PRIO_CAMERA` або `PRIO_CMD`, за
   дескриптором поточної задачі, а не `uxTaskPriorityGet()` на початку вікна (К04, Питання 1: якщо задача в цю мить тримає
   `mUartTx` / `mI2c`, на якому чекає вища, вона має успадкований пріоритет, і повернення «збереженого» зробило б його
   базовим назавжди; інша задача, ніж `camera` / `cmd`, не піднімається). Знімає або `camera` (кадр тривоги), або `cmd`
@@ -423,7 +423,7 @@ flowchart LR
     DMA["DMA1_Stream5 + USART2 IDLE<br/>UART RX"]
   end
 
-  TMR["Tmr Svc (7)<br/>tmrExitDelay 15 с<br/>tmrKeyDeb 20 мс<br/>tmrCodeTimeout 5 с"]
+  TMR["Tmr Svc (7)<br/>tmrExitDelay 15 с<br/>tmrKeyDeb (антидребезг 20 мс, код 5 с)"]
   BTN["buttons (6)"]
   SEC["security (5)<br/>20 мс"]
   FSM["fsm (4)"]
@@ -437,13 +437,13 @@ flowchart LR
   SPI[("mSpi<br/>SPI2 W25Q64")]
   UTX[("mUartTx<br/>USART2 TX")]
 
-  EXB1 -- qKeys --> BTN
-  EXK -- qKeys --> BTN
+  EXB1 -- "notify" --> BTN
+  EXK -- "кільце фронтів + notify" --> BTN
   EXPIR -- "notify EV_PIR" --> SEC
   EXMPU -- "notify EV_MPU" --> SEC
   DMA -- notify --> CMD
 
-  TMR -- "qKeys (debounce, code timeout)" --> BTN
+  TMR -- "notify (tmrKeyDeb)" --> BTN
   TMR -- "qFsm (exit delay)" --> FSM
   BTN -- qFsm --> FSM
   SEC -- qFsm --> FSM
@@ -488,7 +488,7 @@ flowchart LR
 
 1. **Мітка реакції — та сама точка, що в ЛР3:** момент, коли задача **забрала** подію від ISR, до
    антидребезгу (у ЛР3 — `take()` в `app_tasks.c`). У ЛР4:
-   * `buttons` — одразу після `xQueueReceive` з `qKeys` для фронту, **до** запуску `tmrKeyDeb`
+   * `buttons` — одразу після забирання фронту з кільця `key_edges.c` (B1 — сповіщення), **до** запуску `tmrKeyDeb`
      (`btn_b1_handled`, імпульс PB1 `PROBE_REACT`);
    * `security` — одразу після пробудження сповіщенням `EV_PIR` (`pir_handled`, PB1).
 
@@ -542,7 +542,7 @@ flowchart LR
 | `configSUPPORT_STATIC_ALLOCATION` | 1 | §1, п. 5 |
 | `configTASK_NOTIFICATION_ARRAY_ENTRIES` | 2 | §3.1: індекс 0 — лічильні сповіщення задач, індекс 1 (`CAMERA_NOTIFY_INDEX`) — ID тривоги для `camera` |
 | `INCLUDE_vTaskPrioritySet`, `INCLUDE_uxTaskPriorityGet` | 1 | підняття пріоритету на час читання ліній кадру (§4.1); `xTaskCatchUpTicks` доступна без додаткової опції |
-| `PRIO_CAMERA_CAPTURE` (`app_rtos_cfg.h`) | = `PRIO_FSM` (4) | пріоритет `camera` або `cmd` (CAM TEST) на час читання ліній (§4.1); `= PRIO_CAMERA` вимикає |
+| `PRIO_CAMERA_CAPTURE` (`app_rtos_cfg.h`) | 7 (#92) | пріоритет `camera` або `cmd` (CAM TEST) на час читання ліній (§4.1); `= PRIO_CAMERA` вимикає |
 | прапорець збірки `SL_CAPTURE_TICKCHECK` | 0 у S1–S3 | 1 — рядок `CAM,tickcheck,…` після кожної зйомки (перевірка догону тіків, §4.1) |
 | `configUSE_TIMERS`, `configTIMER_TASK_PRIORITY`, `configTIMER_TASK_STACK_DEPTH` | 1, 7, 256 | §3.3 |
 | `configMAX_SYSCALL_INTERRUPT_PRIORITY` | 5 | §4 |

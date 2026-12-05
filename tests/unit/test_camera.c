@@ -557,6 +557,48 @@ static void test_cam_load_after_restart_and_export_with_event_id(void)
   TEST_ASSERT_NOT_NULL(strstr(cmd("CAM EXPORT"), "CAM,export,status=no_frame\r\n"));   /* буфер скинуто */
 }
 
+/* #94: CAM LOAD читає кадр сторінками: у «ЛР4» (обмін довший за сторінку = тайм-аут) він
+ * проходить; помилка шини дає status=flash_err з точною причиною в err= */
+static void test_issue94_cam_load_paged_and_err_field(void)
+{
+  uint32_t id;
+  const char *o;
+
+  flash_present();
+  camera_present();
+  (void)capture(run_boot);
+  fake_platform.now_ms = 700U;
+  id = security_event(SL_LOG_TAMPER);
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(id, 700U));
+  (void)capture(run_poll);
+  (void)capture(run_drain);
+
+  fake_w25q64_set_max_transfer(W25Q64_PAGE_SIZE);
+  o = cmd("CAM LOAD 1");
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,load,frame=1,status=ok,"));
+  TEST_ASSERT_NULL(strstr(o, "err="));
+  TEST_ASSERT_LESS_OR_EQUAL_UINT(W25Q64_PAGE_SIZE, fake_w25q64_max_transfer());
+
+  /* Читання даних (після заголовка) падає з тайм-аутом: LR3-статус + причина в хвості рядка */
+  fake_w25q64_fail_from(2U, 1U, DEV_ERR_TIMEOUT);
+  o = cmd("CAM LOAD 1");
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,load,frame=1,status=flash_err,"));
+  TEST_ASSERT_NOT_NULL(strstr(o, ",err=timeout\r\n"));
+  fake_w25q64_fail_from(2U, 1U, DEV_ERR_BUS);
+  TEST_ASSERT_NOT_NULL(strstr(cmd("CAM LOAD 1"), "status=flash_err,"));
+  fake_w25q64_fail_from(2U, 1U, DEV_ERR_BUS);
+  TEST_ASSERT_NOT_NULL(strstr(cmd("CAM LOAD 1"), ",err=bus\r\n"));
+  fake_w25q64_fail_from(2U, 1U, DEV_ERR_NACK);
+  TEST_ASSERT_NOT_NULL(strstr(cmd("CAM LOAD 1"), ",err=nack\r\n"));
+
+  /* CRC — окремий статус, без err= */
+  fake_w25q64_fail_from(0U, 0U, DEV_OK);
+  fake_w25q64_mem()[FLASH_FRAME_BASE + FLASH_FRAME_DATA_OFFSET + 1000U] ^= 0x01U;
+  o = cmd("CAM LOAD 1");
+  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,load,frame=1,status=crc,"));
+  TEST_ASSERT_NULL(strstr(o, "err="));
+}
+
 /* K04: режим пропуску — кадр тривоги 80 × 60 з окремим форматом у заголовку Flash, CAM LOAD і
  * CAM EXPORT повертають розміри й позначку; режим за замовчуванням (0) кадр не змінює */
 static void test_alarm_frame_in_skip_mode_is_stored_reduced_and_marked(void)
@@ -753,6 +795,7 @@ int main(void)
   RUN_TEST(test_deferred_counts_once_per_request_not_per_retry);
   RUN_TEST(test_alarm_frame_written_and_read_back_bytewise);
   RUN_TEST(test_cam_load_after_restart_and_export_with_event_id);
+  RUN_TEST(test_issue94_cam_load_paged_and_err_field);
   RUN_TEST(test_alarm_frame_in_skip_mode_is_stored_reduced_and_marked);
   RUN_TEST(test_capture_error_gives_photo_err_capture);
   RUN_TEST(test_store_error_gives_photo_err_store);

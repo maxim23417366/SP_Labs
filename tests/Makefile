@@ -129,7 +129,7 @@ $(BUILD)/app/%.o: $(FW_APP)/%.c $(APP_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_APP) $(COVFLAGS) -c $< -o $@
 
-$(APP_DBLS:%=$(BUILD)/doubles/%.o) $(BUILD)/doubles/fake_dvp.o $(BUILD)/doubles/fake_uart_dma.o $(BUILD)/doubles/fake_app_os.o: $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(APP_HDRS) $(DEV_HDRS)
+$(APP_DBLS:%=$(BUILD)/doubles/%.o) $(BUILD)/doubles/fake_dvp.o $(BUILD)/doubles/fake_uart_dma.o $(BUILD)/doubles/fake_app_os.o: $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(APP_HDRS) $(DEV_HDRS) $(FW_PLAT)/key_edges.c $(FW_PLAT)/key_edges.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_APP) -c $< -o $@
 

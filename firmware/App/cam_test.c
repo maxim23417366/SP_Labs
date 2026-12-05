@@ -343,12 +343,25 @@ static const char *load_name(dev_status_t s)
     }
 }
 
+/* Точна причина flash_err у полі err= (#94): значення dev_status_t, не змішане з status= */
+static const char *load_err_name(dev_status_t s)
+{
+    switch (s)
+    {
+        case DEV_ERR_TIMEOUT: return "timeout";
+        case DEV_ERR_BUS:     return "bus";
+        case DEV_ERR_NACK:    return "nack";
+        default:              return "other";
+    }
+}
+
 static void cam_load(const char *arg)
 {
     char *end = NULL;
     unsigned long id = strtoul(arg, &end, 10);
     frame_header_t h;
     dev_status_t st;
+    bool flash_err;
 
     memset(&h, 0, sizeof(h));
     if ((end == arg) || (*end != '\0'))
@@ -372,9 +385,11 @@ static void cam_load(const char *arg)
         s_frame_bytes = 0U;         /* буфер міг бути частково перезаписаний */
         s_frame_event = 0U;
     }
-    printf("CAM,load,frame=%lu,status=%s,event=%lu,w=%u,h=%u,len=%lu,crc=0x%08lX\r\n", id,
+    flash_err = (strcmp(load_name(st), "flash_err") == 0);
+    printf("CAM,load,frame=%lu,status=%s,event=%lu,w=%u,h=%u,len=%lu,crc=0x%08lX%s%s\r\n", id,
            load_name(st), (unsigned long)h.event_seq, (unsigned)h.width, (unsigned)h.height,
-           (unsigned long)s_frame_bytes, (unsigned long)crc32_compute(s_frame, s_frame_bytes));
+           (unsigned long)s_frame_bytes, (unsigned long)crc32_compute(s_frame, s_frame_bytes),
+           flash_err ? ",err=" : "", flash_err ? load_err_name(st) : "");
 }
 
 bool CamTest_BusyEnter(void)

@@ -1013,20 +1013,122 @@ static void test_edges_burst_with_even_count_is_glitch(void)
   TEST_ASSERT_EQUAL_UINT(0U, SmartLock_ButtonsCodeProgress());
 }
 
-/* Кільце фронтів переповнилось: втрата лічиться (key_lost), а прохід далі живий:
- * рівень, що не збігається з прийнятим, сам відкриває серію */
-static void test_edge_ring_overflow_counts_key_lost_and_poll_recovers(void)
+/* n фронтів кнопки btn підряд (крок step_us) від моменту t0_us */
+static void noise_edges(uint8_t btn, uint32_t t0_us, unsigned n, uint32_t step_us)
+{
+  for (unsigned i = 0U; i < n; i++)
+  {
+    fake_platform_key_edge_us(btn, t0_us + (step_us * i));
+  }
+}
+
+/* Кільце фронтів переповнилось: фронти не губляться, а йдуть у пачку (key_burst); рівень,
+ * що не збігається з прийнятим, далі дає натискання як завжди */
+static void test_edge_ring_overflow_goes_to_burst_and_poll_recovers(void)
 {
   start_idle();
-  for (unsigned i = 0U; i < 2U * PLATFORM_KEY_EDGE_QUEUE; i++)
-  {
-    fake_platform_key_edge_us(0U, (g_now + 5U) * 1000U + 100U * i);
-  }
-  TEST_ASSERT_TRUE(Platform_KeyLost() > 0U);
+  noise_edges(0U, (g_now + 5U) * 1000U, 2U * PLATFORM_KEY_EDGE_QUEUE, 100U);
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+  TEST_ASSERT_EQUAL_UINT32(1U, Platform_KeyBurst());
   press(k_btn[0]);   /* кнопку справді натиснуто й утримують */
   (void)poll_at(g_now + 500U, false);
   (void)run(2U * TBD_BTN_DEBOUNCE_MS);
   TEST_ASSERT_EQUAL_UINT(1U, SmartLock_ButtonsCodeProgress());
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+}
+
+/* K06 (bench key_lost=477): серія з 200 фронтів завади на відпущеній кнопці — жодної цифри,
+ * key_lost = 0, key_burst > 0, лічильник фронтів показує шум */
+static void test_noise_burst_of_200_edges_on_released_button_gives_no_digit(void)
+{
+  start_idle();
+  noise_edges(1U, (g_now + 5U) * 1000U, 200U, 20U);   /* 4 мс шуму, рівень лишається «відпущено» */
+  (void)poll_at(g_now + STEP, false);
+  (void)run(4U * TBD_BTN_DEBOUNCE_MS);
+  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_ButtonsCodeProgress());
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+  TEST_ASSERT_TRUE(Platform_KeyBurst() > 0U);
+  TEST_ASSERT_EQUAL_UINT32(200U, Platform_KeyEdgeCount(1U));
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyEdgeCount(0U));
+  TEST_ASSERT_EQUAL_UINT32(0U, SmartLock_EventsPending());
+}
+
+/* Справжнє натискання з дребезгом на 100 фронтів: рівень читається після тиші — одна цифра */
+static void test_real_press_with_100_edge_bounce_gives_exactly_one_digit(void)
+{
+  start_idle();
+  press(k_btn[2]);
+  noise_edges(2U, (g_now + 5U) * 1000U, 100U, 30U);
+  (void)poll_at(g_now + STEP, false);
+  (void)run(ACCEPT_MS);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_ButtonsCodeProgress());
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+  TEST_ASSERT_TRUE(Platform_KeyBurst() > 0U);
+  release(k_btn[2]);
+  noise_edges(2U, (g_now + 5U) * 1000U, 2U, 100U);
+  (void)run(ACCEPT_MS);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_ButtonsCodeProgress());   /* відпускання цифри не додає */
+}
+
+/* Переповнення посеред натискання (пачка з переповнення), далі відпускання: одна цифра */
+static void test_overflow_mid_press_then_release_gives_one_digit(void)
+{
+  start_idle();
+  press(k_btn[3]);
+  fake_platform_key_edge_us(3U, (g_now + 5U) * 1000U);
+  noise_edges(3U, (g_now + 5U) * 1000U + 100U, 60U, 50U);   /* ring повний після ~31 фронту */
+  TEST_ASSERT_TRUE(Platform_KeyBurst() > 0U);
+  (void)run(ACCEPT_MS);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_ButtonsCodeProgress());
+  release(k_btn[3]);
+  noise_edges(3U, (g_now + 5U) * 1000U, 40U, 25U);          /* відпускання теж із пачкою */
+  (void)run(ACCEPT_MS);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_ButtonsCodeProgress());
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+}
+
+/* Пачка двох кнопок одночасно переповнила кільце: обидві розв'язуються окремо за рівнем */
+static void test_overflow_two_buttons_resolved_independently(void)
+{
+  start_idle();
+  press(k_btn[0]);   /* кнопка 1 натиснута, кнопка 2 лише шумить */
+  for (unsigned i = 0U; i < 40U; i++)
+  {
+    fake_platform_key_edge_us((uint8_t)(i & 1U), (g_now + 5U) * 1000U + (50U * i));
+  }
+  (void)run(ACCEPT_MS);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_ButtonsCodeProgress());
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+}
+
+/* Єдиний випадок key_lost після K06: серію з пачкою закрито без читання рівня (цикл стояв
+ * довше за антидребезг, а далі прийшов новий фронт) — парність невідома */
+static void test_burst_closed_without_level_read_counts_key_lost(void)
+{
+  start_idle();
+  noise_edges(0U, (g_now + 5U) * 1000U, 2U * PLATFORM_KEY_EDGE_QUEUE, 50U);
+  (void)poll_at(g_now + 8U, false);                         /* серія відкрита, ovf */
+  TEST_ASSERT_EQUAL_UINT32(0U, Platform_KeyLost());
+  fake_platform_key_edge_us(0U, (g_now + 3U * TBD_BTN_DEBOUNCE_MS) * 1000U);
+  (void)poll_at(g_now + (3U * TBD_BTN_DEBOUNCE_MS), false); /* новий фронт: стара серія закрита */
+  TEST_ASSERT_EQUAL_UINT32(1U, Platform_KeyLost());
+  (void)run(2U * TBD_BTN_DEBOUNCE_MS);
+  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_ButtonsCodeProgress());
+}
+
+/* Кільце не вичерпано за прохід: пачка чекає, NextDueMs просить повторний прохід через 1 мс */
+static void test_backlog_keeps_next_due_at_1ms_and_burst_waits(void)
+{
+  start_idle();
+  noise_edges(0U, (g_now + 5U) * 1000U, PLATFORM_KEY_EDGE_QUEUE - 1U, 10U);   /* кільце повне */
+  noise_edges(0U, (g_now + 6U) * 1000U, 10U, 10U);                           /* пачка */
+  TEST_ASSERT_TRUE(Platform_KeyBurst() > 0U);
+  (void)poll_at(g_now + STEP, false);
+  /* усе в кільці забрано рівно за ємність: backlog ще можливий */
+  TEST_ASSERT_TRUE(SmartLock_ButtonsNextDueMs(g_now) >= 1U);
+  (void)run(4U * TBD_BTN_DEBOUNCE_MS);
+  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_ButtonsCodeProgress());
+  TEST_ASSERT_EQUAL_UINT32(0U, SmartLock_ButtonsNextDueMs(g_now));
 }
 
 /* Різниці тактів стійкі до переходу CYCCNT через 2^32 */
@@ -1668,7 +1770,13 @@ int main(void)
   RUN_TEST(test_keys_queued_before_start_are_discarded);
   RUN_TEST(test_two_quick_legitimate_presses_give_two_digits);
   RUN_TEST(test_edges_burst_with_even_count_is_glitch);
-  RUN_TEST(test_edge_ring_overflow_counts_key_lost_and_poll_recovers);
+  RUN_TEST(test_edge_ring_overflow_goes_to_burst_and_poll_recovers);
+  RUN_TEST(test_noise_burst_of_200_edges_on_released_button_gives_no_digit);
+  RUN_TEST(test_real_press_with_100_edge_bounce_gives_exactly_one_digit);
+  RUN_TEST(test_overflow_mid_press_then_release_gives_one_digit);
+  RUN_TEST(test_overflow_two_buttons_resolved_independently);
+  RUN_TEST(test_burst_closed_without_level_read_counts_key_lost);
+  RUN_TEST(test_backlog_keeps_next_due_at_1ms_and_burst_waits);
   RUN_TEST(test_cycle_counter_wrap_between_edges);
   RUN_TEST(test_next_due_is_zero_when_idle);
   RUN_TEST(test_next_due_tracks_debounce_then_code_timeout);

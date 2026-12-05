@@ -64,11 +64,7 @@ typedef struct
   uint32_t     uart_overruns;
   uint32_t     uart_rx_peak;      /* Platform_UartRxPeak() */
 
-  /* K06 (#54): кільце фронтів кнопок коду (Platform_TakeKeyEdge), як у ISR */
-  platform_key_edge_t key_q[PLATFORM_KEY_EDGE_QUEUE];
-  unsigned     key_head;
-  unsigned     key_tail;
-  uint32_t     key_lost;
+  /* K06 (#54): кільце фронтів кнопок коду — справжній key_edges.c, стан у ньому */
 
   uint32_t     inputs;            /* Platform_ReadInputs(): біти PLATFORM_IN_* */
 
@@ -141,8 +137,8 @@ void fake_platform_dht_script(const fake_dht_step_t *steps, size_t n);
 void fake_platform_raise_event(platform_event_t ev, uint32_t t_cycles);
 
 /* K06 (#54): як ISR кнопок коду — фронт кнопки btn (0..3) у момент t_cyc / t_ms. Рівень
- * піна не змінюється (його задає тест через fake_platform_set_inputs). Повне кільце
- * — key_lost, як на платі. */
+ * піна не змінюється (його задає тест через fake_platform_set_inputs). Повне кільце —
+ * пачка (key_burst), як на платі: це справжній Platform/key_edges.c. */
 void fake_platform_key_edge(uint8_t btn, uint32_t t_cyc, uint32_t t_ms);
 
 /* Те саме за мікросекундами від 0 (1 такт = 1 мкс): t_ms = t_us / 1000. */
