@@ -99,6 +99,18 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #ifndef SL_RTOS_TRACE
 #define SL_RTOS_TRACE                            0
 #endif
+/* M02: імпульс тіку на PB0 і команда OSCOST CTX (Core/Src/os_cost.c). У S1–S3 — 0 */
+#ifndef SL_OS_COST
+#define SL_OS_COST                               0
+#endif
+#if SL_RTOS_TRACE
+void OsCost_TraceSwitchedIn(void);
+#define traceTASK_SWITCHED_IN()                  OsCost_TraceSwitchedIn()
+#endif
+#if SL_OS_COST
+void OsCost_TickBegin(void);
+#define traceTASK_INCREMENT_TICK( xTickCount )   OsCost_TickBegin()
+#endif
 
 /* ---- Співпрограми — не використовуються ----------------------------------- */
 #define configUSE_CO_ROUTINES                    0

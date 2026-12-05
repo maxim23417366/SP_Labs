@@ -74,7 +74,7 @@
 
 | | |
 |---|---|
-| **Збірка** | Стек задачі `env` менший за виміряний high water mark на `TBD_STACK_CUT` = 64 Б: `make … OS_ENV_STACK_WORDS=<(used − 64) / 4>`, де `used` — з рядка `STACK task=env used=…` звичайної прошивки (M02). Поки виміру немає — стартова оцінка 160 слів (640 Б). Варіант A — `configCHECK_FOR_STACK_OVERFLOW 2`, варіант B — `0`. Після старту рядок `OS2 env_stack_words=… check=…` |
+| **Збірка** | Стек задачі `env` менший за виміряний high water mark на `TBD_STACK_CUT` = 64 Б: `make … OS_ENV_STACK_WORDS=<(used − 64) / 4>`, де `used` — з рядка `STACK task=env used=…` звичайної прошивки (M02). За M02 `used` = 472 Б, тож за замовчуванням 102 слова (408 Б). Варіант A — `configCHECK_FOR_STACK_OVERFLOW 2`, варіант B — `0`. Після старту рядок `OS2 env_stack_words=… check=…` |
 | **Дії** | Прошити, скинути МК, 2 хв нічого не робити (`env` читає DHT11 і BMP180 кожні 2 с). Режим `UNLOCKED` |
 | **Що вимірюємо** | Рядок `FATAL stack_overflow task=env`, час від старту до нього, поведінка після хука. Для B — що відбувається без контролю (зависання, HardFault, зіпсовані рядки, перезапуск) |
 | **Логи** | `OS-2-check2`, `OS-2-check0` |

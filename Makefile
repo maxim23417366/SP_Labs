@@ -4,6 +4,7 @@
 # firmware/Makefile не використовується: CubeMX перезаписує його при кожній генерації.
 #
 #   make build    — зібрати прошивку: firmware/build/firmware.{elf,bin,hex}
+#                   ЛР4: вимірювальна збірка — make clean && make flash EXTRA_DEFS="-DSL_OS_COST=1"
 #   make clean    — видалити артефакти збірки
 #   make flash    — зібрати і прошити плату через ST-Link
 #   make monitor  — відкрити UART-термінал (ST-Link VCP, 115200 8N1)
@@ -72,8 +73,8 @@ image:
 # Без OS_SCENARIO — звичайна прошивка ЛР4, жоден сценарій не ввімкнений.
 OS_SCENARIO ?=
 OS_VARIANT  ?= A
-# №2: стек env = виміряний пік (STACK task=env used=…, M02) − 64 Б, у словах. Стартова оцінка.
-OS_ENV_STACK_WORDS ?= 160
+# №2: стек env = виміряний пік (STACK task=env used=472 Б, M02) − 64 Б = 408 Б = 102 слова
+OS_ENV_STACK_WORDS ?= 102
 # №5: heap ОС, менший за динамічний запит OS_DYN_BYTES з Core/Src/os_scenario.c
 OS_HEAP_BYTES ?= 1024
 
@@ -99,6 +100,8 @@ OS_DEFS_5A := -DOS_SCENARIO=5 -DconfigTOTAL_HEAP_SIZE=$(OS_HEAP_BYTES)U
 OS_DEFS_6A := -DOS_SCENARIO=6 -DconfigTICK_RATE_HZ=1000
 OS_DEFS_6B := -DOS_SCENARIO=6 -DconfigTICK_RATE_HZ=100
 
+# Без сценарію — лише EXTRA_DEFS з командного рядка (вимірювальні збірки M02)
+FW_BUILD_ARGS := EXTRA_DEFS="$(EXTRA_DEFS)"
 ifneq ($(OS_SCENARIO),)
   # Сценарії 3 і 5 без варіантів: OS_VARIANT ігнорується
   OS_KEY  := $(OS_SCENARIO)$(if $(filter 3 5,$(OS_SCENARIO)),A,$(OS_VARIANT))
@@ -106,7 +109,7 @@ ifneq ($(OS_SCENARIO),)
   ifeq ($(OS_NAME),)
     $(error OS_SCENARIO=$(OS_SCENARIO) OS_VARIANT=$(OS_VARIANT): такої збірки немає, є: $(OS_LIST))
   endif
-  FW_BUILD_ARGS := BUILD_DIR=build/os/$(OS_NAME) 'EXTRA_DEFS=$(OS_DEFS_$(OS_KEY)) -DOS_SCENARIO_NAME=\"$(OS_NAME)\"'
+  FW_BUILD_ARGS := BUILD_DIR=build/os/$(OS_NAME) 'EXTRA_DEFS=$(OS_DEFS_$(OS_KEY)) $(EXTRA_DEFS) -DOS_SCENARIO_NAME=\"$(OS_NAME)\"'
   BUILD_DIR     := $(FW_DIR)/build/os/$(OS_NAME)
 endif
 
@@ -187,3 +190,4 @@ help:
 	@echo make os-scenarios - all 10 OS scenario builds into firmware/build/os/NAME.bin
 	@echo make monitor - open UART terminal, PORT=$(PORT) BAUD=$(BAUD)
 	@echo make image   - rebuild Docker image
+	

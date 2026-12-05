@@ -63,6 +63,7 @@ static void help(void)
 {
     printf("# LR3: STATS [RAW|RESET] | MEM | PING <n> | MARK <n> | VER | HELP\r\n");
     printf("#      LR4: TASKS [RESET] (CPU by task since reset) | MEM also prints STACK task= / OSHEAP\r\n");
+    printf("#      LR4 measurement builds: OSCOST CTX (SL_OS_COST=1) | TRACE (SL_RTOS_TRACE=1)\r\n");
     printf("#      LOG ERASE (journal W25Q64)\r\n");
     printf("#      CAM TEST (OV7670: init + 1 frame QQVGA RGB565) | CAM REG <hex> [<hex>]\r\n");
     printf("#      CAM PATTERN (test frame) | CAM EXPORT (last frame -> PC, tools/frame_decode.py)\r\n");
@@ -105,6 +106,10 @@ void Cmd_Execute(const char *line)
     else if (App_OsTasksCommand(line))
     {
         /* ЛР4 (M01): TASKS / TASKS RESET — час CPU задач (Core/Src/os_metrics.c) */
+    }
+    else if (App_OsCostCommand(line))
+    {
+        /* ЛР4 (M02): OSCOST CTX / TRACE — вартість ОС і трасування (Core/Src/os_cost.c) */
     }
     else if (strcmp(line, "VER") == 0)
     {

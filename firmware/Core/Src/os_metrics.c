@@ -173,7 +173,8 @@ void App_OsPrintMem(void)
     for (UBaseType_t i = 0U; i < n; i++)
     {
         /* Стек росте вниз: від pxStackBase (найнижча адреса) до pxEndOfStack
-         * (configRECORD_STACK_HIGH_ADDRESS = 1); high water mark — у словах */
+         * (configRECORD_STACK_HIGH_ADDRESS = 1); high water mark — у словах. Ядро вирівнює вершину
+         * стека на 8 Б, тож reserved буває на 4 Б менше заданого розміру (160 слів → 636 Б) */
         uint32_t reserved = (uint32_t)((s_st[i].pxEndOfStack - s_st[i].pxStackBase) + 1) *
                             (uint32_t)sizeof(StackType_t);
         uint32_t free_b = (uint32_t)s_st[i].usStackHighWaterMark * (uint32_t)sizeof(StackType_t);
@@ -190,8 +191,20 @@ void App_OsPrintMem(void)
 
     printf("STACK task=MSP reserved=%lu used=%lu free=%lu\r\n", (unsigned long)msp_res,
            (unsigned long)msp_used, (unsigned long)((msp_res > msp_used) ? (msp_res - msp_used) : 0U));
-    printf("OSHEAP free=%lu min_ever_free=%lu total=%lu\r\n",
-           (unsigned long)xPortGetFreeHeapSize(),
-           (unsigned long)xPortGetMinimumEverFreeHeapSize(),
-           (unsigned long)configTOTAL_HEAP_SIZE);
+    /* heap_4 ініціалізується лише першим pvPortMalloc. Поки жодного виділення не було (усі
+     * об'єкти ОС статичні), xPortGetFreeHeapSize() і xPortGetMinimumEverFreeHeapSize() повертають 0,
+     * хоча heap порожній. Тоді друкуємо free = min_ever_free = total і пояснення окремим рядком. */
+    HeapStats_t hs;
+    size_t heap_free = xPortGetFreeHeapSize();
+    size_t heap_min  = xPortGetMinimumEverFreeHeapSize();
+
+    vPortGetHeapStats(&hs);
+    if (hs.xNumberOfSuccessfulAllocations == 0U)
+    {
+        heap_free = configTOTAL_HEAP_SIZE;
+        heap_min  = configTOTAL_HEAP_SIZE;
+        printf("# OSHEAP: no pvPortMalloc yet (all kernel objects static), heap unused\r\n");
+    }
+    printf("OSHEAP free=%lu min_ever_free=%lu total=%lu\r\n", (unsigned long)heap_free,
+           (unsigned long)heap_min, (unsigned long)configTOTAL_HEAP_SIZE);
 }

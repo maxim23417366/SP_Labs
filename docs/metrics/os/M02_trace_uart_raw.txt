@@ -1,0 +1,356 @@
+ü# unknown '.', ? for help
+# unknown '.', ? for help
+LOAD pct=9
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101324
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101327
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101324
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101327
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101327
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101330
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101324
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101327
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101312
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101327
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101318
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101315
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=101324
+LOAD pct=12
+TRACE_BEGIN n=256
+TRACE t_us=108052515 task=IDLE
+TRACE t_us=108053487 task=cmd
+TRACE t_us=108053511 task=IDLE
+TRACE t_us=108062487 task=logger
+TRACE t_us=108062515 task=IDLE
+TRACE t_us=108063487 task=cmd
+TRACE t_us=108063511 task=IDLE
+TRACE t_us=108067487 task=security
+TRACE t_us=108069097 task=IDLE
+TRACE t_us=108072487 task=logger
+TRACE t_us=108072515 task=IDLE
+TRACE t_us=108073487 task=cmd
+TRACE t_us=108073511 task=IDLE
+TRACE t_us=108082487 task=logger
+TRACE t_us=108082515 task=IDLE
+TRACE t_us=108083487 task=cmd
+TRACE t_us=108083511 task=IDLE
+TRACE t_us=108087487 task=security
+TRACE t_us=108089097 task=IDLE
+TRACE t_us=108092487 task=logger
+TRACE t_us=108092515 task=IDLE
+TRACE t_us=108093487 task=cmd
+TRACE t_us=108093511 task=IDLE
+TRACE t_us=108102487 task=logger
+TRACE t_us=108102515 task=IDLE
+TRACE t_us=108103487 task=cmd
+TRACE t_us=108103511 task=IDLE
+TRACE t_us=108107487 task=security
+TRACE t_us=108109097 task=IDLE
+TRACE t_us=108112487 task=logger
+TRACE t_us=108112515 task=IDLE
+TRACE t_us=108113487 task=cmd
+TRACE t_us=108113511 task=IDLE
+TRACE t_us=108122487 task=logger
+TRACE t_us=108122515 task=IDLE
+TRACE t_us=108123487 task=cmd
+TRACE t_us=108123511 task=IDLE
+TRACE t_us=108127487 task=security
+TRACE t_us=108129097 task=fsm
+TRACE t_us=108129127 task=IDLE
+TRACE t_us=108132487 task=logger
+TRACE t_us=108132515 task=IDLE
+TRACE t_us=108133487 task=cmd
+TRACE t_us=108133511 task=IDLE
+TRACE t_us=108137487 task=storage
+TRACE t_us=108137511 task=IDLE
+TRACE t_us=108142487 task=logger
+TRACE t_us=108142515 task=IDLE
+TRACE t_us=108143487 task=cmd
+TRACE t_us=108143511 task=IDLE
+TRACE t_us=108147487 task=security
+TRACE t_us=108149096 task=IDLE
+TRACE t_us=108152487 task=logger
+TRACE t_us=108152515 task=IDLE
+TRACE t_us=108153487 task=cmd
+TRACE t_us=108153511 task=IDLE
+TRACE t_us=108162487 task=logger
+TRACE t_us=108162515 task=IDLE
+TRACE t_us=108163487 task=cmd
+TRACE t_us=108163511 task=IDLE
+TRACE t_us=108167487 task=security
+TRACE t_us=108169097 task=IDLE
+TRACE t_us=108172487 task=logger
+TRACE t_us=108172515 task=IDLE
+TRACE t_us=108173487 task=cmd
+TRACE t_us=108173511 task=IDLE
+TRACE t_us=108182487 task=logger
+TRACE t_us=108182515 task=IDLE
+TRACE t_us=108183487 task=cmd
+TRACE t_us=108183511 task=IDLE
+TRACE t_us=108187487 task=security
+TRACE t_us=108189097 task=IDLE
+TRACE t_us=108192487 task=logger
+TRACE t_us=108192515 task=IDLE
+TRACE t_us=108193487 task=cmd
+TRACE t_us=108193511 task=IDLE
+TRACE t_us=108202487 task=logger
+TRACE t_us=108202515 task=IDLE
+TRACE t_us=108203487 task=cmd
+TRACE t_us=108203511 task=IDLE
+TRACE t_us=108207487 task=security
+TRACE t_us=108209097 task=IDLE
+TRACE t_us=108212487 task=logger
+TRACE t_us=108212515 task=IDLE
+TRACE t_us=108213487 task=cmd
+TRACE t_us=108213511 task=IDLE
+TRACE t_us=108222487 task=logger
+TRACE t_us=108222515 task=IDLE
+TRACE t_us=108223487 task=cmd
+TRACE t_us=108223511 task=IDLE
+TRACE t_us=108227487 task=security
+TRACE t_us=108229097 task=IDLE
+TRACE t_us=108232487 task=logger
+TRACE t_us=108232515 task=IDLE
+TRACE t_us=108233487 task=cmd
+TRACE t_us=108233511 task=IDLE
+TRACE t_us=108237487 task=storage
+TRACE t_us=108237511 task=IDLE
+TRACE t_us=108242487 task=logger
+TRACE t_us=108242515 task=IDLE
+TRACE t_us=108243487 task=cmd
+TRACE t_us=108243511 task=IDLE
+TRACE t_us=108247487 task=security
+TRACE t_us=108249097 task=IDLE
+TRACE t_us=108252487 task=logger
+TRACE t_us=108252515 task=IDLE
+TRACE t_us=108253487 task=cmd
+TRACE t_us=108253511 task=IDLE
+TRACE t_us=108262487 task=logger
+TRACE t_us=108262515 task=IDLE
+TRACE t_us=108263487 task=cmd
+TRACE t_us=108263511 task=IDLE
+TRACE t_us=108267487 task=security
+TRACE t_us=108269097 task=IDLE
+TRACE t_us=108272487 task=logger
+TRACE t_us=108272515 task=IDLE
+TRACE t_us=108273487 task=cmd
+TRACE t_us=108273511 task=IDLE
+TRACE t_us=108282487 task=logger
+TRACE t_us=108282630 task=IDLE
+TRACE t_us=108283487 task=cmd
+TRACE t_us=108283511 task=IDLE
+TRACE t_us=108287487 task=security
+TRACE t_us=108289097 task=IDLE
+TRACE t_us=108292487 task=logger
+TRACE t_us=108293487 task=cmd
+TRACE t_us=108293511 task=logger
+TRACE t_us=108293787 task=IDLE
+TRACE t_us=108294487 task=logger
+TRACE t_us=108294515 task=IDLE
+TRACE t_us=108303487 task=cmd
+TRACE t_us=108303511 task=IDLE
+TRACE t_us=108304487 task=logger
+TRACE t_us=108304515 task=IDLE
+TRACE t_us=108307487 task=security
+TRACE t_us=108309096 task=IDLE
+TRACE t_us=108313487 task=cmd
+TRACE t_us=108313511 task=IDLE
+TRACE t_us=108314487 task=logger
+TRACE t_us=108314515 task=IDLE
+TRACE t_us=108323487 task=cmd
+TRACE t_us=108323511 task=IDLE
+TRACE t_us=108324487 task=logger
+TRACE t_us=108324515 task=IDLE
+TRACE t_us=108327487 task=security
+TRACE t_us=108329097 task=IDLE
+TRACE t_us=108333487 task=cmd
+TRACE t_us=108333511 task=IDLE
+TRACE t_us=108334487 task=logger
+TRACE t_us=108334515 task=IDLE
+TRACE t_us=108337487 task=storage
+TRACE t_us=108337511 task=IDLE
+TRACE t_us=108343487 task=cmd
+TRACE t_us=108343511 task=IDLE
+TRACE t_us=108344487 task=logger
+TRACE t_us=108344515 task=IDLE
+TRACE t_us=108347487 task=security
+TRACE t_us=108349097 task=IDLE
+TRACE t_us=108353487 task=cmd
+TRACE t_us=108353511 task=IDLE
+TRACE t_us=108354487 task=logger
+TRACE t_us=108354515 task=IDLE
+TRACE t_us=108363487 task=cmd
+TRACE t_us=108363511 task=IDLE
+TRACE t_us=108364487 task=logger
+TRACE t_us=108364515 task=IDLE
+TRACE t_us=108367487 task=security
+TRACE t_us=108369097 task=IDLE
+TRACE t_us=108373487 task=cmd
+TRACE t_us=108373511 task=IDLE
+TRACE t_us=108374487 task=logger
+TRACE t_us=108374515 task=IDLE
+TRACE t_us=108383487 task=cmd
+TRACE t_us=108383511 task=IDLE
+TRACE t_us=108384487 task=logger
+TRACE t_us=108384515 task=IDLE
+TRACE t_us=108387487 task=security
+TRACE t_us=108389097 task=IDLE
+TRACE t_us=108393487 task=cmd
+TRACE t_us=108393511 task=IDLE
+TRACE t_us=108394487 task=logger
+TRACE t_us=108394515 task=IDLE
+TRACE t_us=108403487 task=cmd
+TRACE t_us=108403511 task=IDLE
+TRACE t_us=108404487 task=logger
+TRACE t_us=108404515 task=IDLE
+TRACE t_us=108407487 task=security
+TRACE t_us=108409096 task=IDLE
+TRACE t_us=108413487 task=cmd
+TRACE t_us=108413511 task=IDLE
+TRACE t_us=108414487 task=logger
+TRACE t_us=108414515 task=IDLE
+TRACE t_us=108423487 task=cmd
+TRACE t_us=108423511 task=IDLE
+TRACE t_us=108424487 task=logger
+TRACE t_us=108424515 task=IDLE
+TRACE t_us=108427487 task=security
+TRACE t_us=108429097 task=IDLE
+TRACE t_us=108433487 task=cmd
+TRACE t_us=108433511 task=IDLE
+TRACE t_us=108434487 task=logger
+TRACE t_us=108434515 task=IDLE
+TRACE t_us=108437487 task=storage
+TRACE t_us=108437511 task=IDLE
+TRACE t_us=108443487 task=cmd
+TRACE t_us=108443511 task=IDLE
+TRACE t_us=108444487 task=logger
+TRACE t_us=108444515 task=IDLE
+TRACE t_us=108447487 task=security
+TRACE t_us=108449097 task=IDLE
+TRACE t_us=108453487 task=cmd
+TRACE t_us=108453511 task=IDLE
+TRACE t_us=108454487 task=logger
+TRACE t_us=108454515 task=IDLE
+TRACE t_us=108463487 task=cmd
+TRACE t_us=108463511 task=IDLE
+TRACE t_us=108464487 task=logger
+TRACE t_us=108464515 task=IDLE
+TRACE t_us=108467487 task=security
+TRACE t_us=108469097 task=IDLE
+TRACE t_us=108473487 task=cmd
+TRACE t_us=108473511 task=IDLE
+TRACE t_us=108474487 task=logger
+TRACE t_us=108474515 task=IDLE
+TRACE t_us=108483487 task=cmd
+TRACE t_us=108483511 task=IDLE
+TRACE t_us=108484487 task=logger
+TRACE t_us=108484515 task=IDLE
+TRACE t_us=108487487 task=security
+TRACE t_us=108489097 task=IDLE
+TRACE t_us=108493487 task=cmd
+TRACE t_us=108493511 task=IDLE
+TRACE t_us=108494487 task=logger
+TRACE t_us=108494515 task=IDLE
+TRACE t_us=108496899 task=cmd
+TRACE t_us=108496941 task=IDLE
+TRACE t_us=108502082 task=cmd
+TRACE t_us=108502123 task=IDLE
+TRACE t_us=108504487 task=logger
+TRACE t_us=108504515 task=IDLE
+TRACE t_us=108507395 task=cmd
+TRACE t_us=108507436 task=IDLE
+TRACE t_us=108507487 task=security
+TRACE t_us=108509097 task=IDLE
+TRACE t_us=108512534 task=cmd
+TRACE t_us=108512575 task=IDLE
+TRACE t_us=108514487 task=logger
+TRACE t_us=108514515 task=IDLE
+TRACE t_us=108517751 task=cmd
+TRACE t_us=108517793 task=IDLE
+TRACE t_us=108522847 task=cmd
+TRACE t_us=108522888 task=IDLE
+TRACE t_us=108524486 task=logger
+TRACE t_us=108524515 task=IDLE
+TRACE t_us=108527487 task=security
+TRACE t_us=108529097 task=cmd
+TRACE_END
+LOAD pct=8
+EVT t_us=108529106 name=uart_cmd_rx
+EVT t_us=109418763 name=uart_cmd_tx
+ENV,dht=err,bmp=ok,p_pa=101321
+LOAD pct=100
+LOAD pct=8

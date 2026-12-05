@@ -123,11 +123,20 @@ K01 (`docs/rtos-design.md`, PR #68).
 ```text
 STACK task=<ім'я задачі> reserved=<bytes> used=<bytes> free=<bytes>
 ```
-*Приклад:*
+*Приклад* (плата, збірка `b153f2c`, після 1,5 хв роботи; повний вивід — `docs/metrics/os/M01_tasks_mem_b153f2c.txt`):
 ```text
-STACK task=buttons reserved=640 used=212 free=428
-STACK task=MSP reserved=4096 used=520 free=3576
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+STACK task=Tmr_Svc reserved=1024 used=112 free=912
+STACK task=buttons reserved=636 used=156 free=480
+STACK task=security reserved=892 used=388 free=504
+STACK task=cmd reserved=2044 used=768 free=1276
+STACK task=logger reserved=1276 used=720 free=556
+STACK task=IDLE reserved=512 used=40 free=472
+STACK task=MSP reserved=4096 used=720 free=3376
 ```
+Перші два рядки — рядки ЛР3 (§3.6); у прикладі показано не всі задачі. Ядро вирівнює вершину стека
+на 8 Б, тож `reserved` буває на 4 Б менше заданого в `rtos-design.md` (160 слів = 640 Б → 636 Б).
 *Регулярний вираз:* `^STACK task=(\S+) reserved=(\d+) used=(\d+) free=(\d+)$`.
 Допустимий скорочений варіант (лише high water mark у словах): `STACK task=<ім'я> free_min_words=<слова>`.
 Рядок `STACK reserved=…` без `task=` (§3.6) — це стек ЛР3. Сума стеків задач рахується без `MSP`.
@@ -137,7 +146,14 @@ STACK task=MSP reserved=4096 used=520 free=3576
 ```text
 OSHEAP free=<bytes> min_ever_free=<bytes> total=<configTOTAL_HEAP_SIZE>
 ```
-*Приклад:* `OSHEAP free=9216 min_ever_free=8704 total=20480` → пік використання = `total − min_ever_free`.
+Пік використання = `total − min_ever_free`. heap_4 ініціалізується лише першим `pvPortMalloc`. Поки
+жодного виділення не було, тобто всі об'єкти ОС статичні, як у поточній прошивці, рядок показує
+`free = min_ever_free = total` і перед ним — коментар:
+```text
+# OSHEAP: no pvPortMalloc yet (all kernel objects static), heap unused
+OSHEAP free=4096 min_ever_free=4096 total=4096
+```
+У збірці `b153f2c` цього ще не було, і рядок помилково показував `free=0 min_ever_free=0`.
 *Регулярний вираз:* `^OSHEAP free=(\d+) min_ever_free=(\d+) total=(\d+)$` (парсер приймає й префікс `HEAP free=`).
 
 **Час CPU по задачах** (run-time stats) — за командою `TASKS`, блок між `TASKS_BEGIN` і `TASKS_END`.
@@ -149,21 +165,30 @@ TASKS_BEGIN total=<такти від TASKS RESET>
 TASK name=<ім'я> prio=<пріоритет> runtime=<такти> pct=<0.0..100.0>
 TASKS_END
 ```
-*Приклад:*
+*Приклад* (плата, збірка `b153f2c`, спокій 62 с від `TASKS RESET`, без натискань):
 ```text
-TASKS_BEGIN total=60000000
-TASK name=IDLE prio=0 runtime=52800000 pct=88
-TASK name=security prio=5 runtime=2400000 pct=4
-TASK name=camera prio=1 runtime=4800000 pct=8
+TASKS,reset
+TASKS_BEGIN total=5952779024
+TASK name=Tmr_Svc prio=7 runtime=0 pct=0.0
+TASK name=buttons prio=6 runtime=0 pct=0.0
+TASK name=security prio=5 runtime=479111939 pct=8.0
+TASK name=fsm prio=4 runtime=176437 pct=0.0
+TASK name=cmd prio=3 runtime=14625375 pct=0.2
+TASK name=storage prio=3 runtime=1432438 pct=0.0
+TASK name=env prio=2 runtime=32896395 pct=0.6
+TASK name=logger prio=2 runtime=24968138 pct=0.4
+TASK name=camera prio=1 runtime=134726 pct=0.0
+TASK name=IDLE prio=0 runtime=5399433998 pct=90.7
 TASKS_END
 ```
-Блок містить усі задачі, і `IDLE` теж. Сума `runtime` дорівнює `total`.
+Блок містить усі задачі, і `IDLE` теж. Сума `runtime` дорівнює `total` з точністю до кількох сотень
+тактів, бо знімок береться не миттєво. `total` / 96 МГц = 62,0 с, що збігається з часом між командами.
 *Регулярний вираз:* `^TASK name=(\S+)(?: prio=(\d+))? runtime=(\d+) pct=(<?\d+(?:\.\d+)?)%?$`.
 Усередині блоку дозволено й сирий вивід `vTaskGetRunTimeStats` (`ім'я<таб>час<таб>відсоток%`,
 `<1%` → 0,5 %). Пробіл в імені (`Tmr Svc`) парсер замінює на `_`.
 
 **Завантаження CPU у ЛР4 (M-05)** — `100 − частка IDLE` з блоку `TASKS`, за сценарій від `TASKS RESET`
-до `TASKS`. Парсер рахує його за `runtime`; у прикладі вище це 12 %. У порівнянні з ЛР3 беремо
+до `TASKS`. Парсер рахує його за `runtime`; у прикладі вище це 9,3 %, а `LOAD pct=` у тому самому прогоні — 8–12 %. У порівнянні з ЛР3 беремо
 «ЛР3: `LOAD pct=`» проти «ЛР4: `100 − IDLE`». У ЛР3 `LOAD pct=` і є часткою зайнятого CPU, бо прохід циклу
 ніхто не витісняв і він не спав. `LOAD pct=` у ЛР4 друкується далі, але це wall-time проходів: у нього
 входять витіснення і сон усередині проходу, тож з ЛР3 його не порівнюють (`rtos-design.md` §7.1, п. 2;
