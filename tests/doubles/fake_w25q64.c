@@ -28,6 +28,8 @@ static unsigned     fail_skip;
 static unsigned     fail_left;
 static dev_status_t fail_status;
 
+static size_t   max_len_seen;
+static size_t   max_len_limit;   /* 0 — без обмеження */
 static unsigned erase_count;
 static unsigned program_count;
 static unsigned protocol_errors;
@@ -43,6 +45,8 @@ void fake_w25q64_reset(void)
   cut_armed = 0;
   fail_skip = 0U;
   fail_left = 0U;
+  max_len_seen = 0U;
+  max_len_limit = 0U;
   erase_count = 0U;
   program_count = 0U;
   protocol_errors = 0U;
@@ -69,6 +73,16 @@ void fake_w25q64_power_on(void)
 int fake_w25q64_powered(void)
 {
   return powered;
+}
+
+void fake_w25q64_set_max_transfer(size_t limit)
+{
+  max_len_limit = limit;
+}
+
+size_t fake_w25q64_max_transfer(void)
+{
+  return max_len_seen;
 }
 
 void fake_w25q64_fail_transfers(unsigned count, dev_status_t status)
@@ -252,6 +266,14 @@ static dev_status_t fake_transfer(void *ctx, const uint8_t *tx, uint8_t *rx, siz
   if (!cs)
   {
     protocol_errors++;
+  }
+  if (len > max_len_seen)
+  {
+    max_len_seen = len;
+  }
+  if (max_len_limit != 0U && len > max_len_limit)
+  {
+    return DEV_ERR_TIMEOUT;   /* довгий обмін не вкладається в тайм-аут опитування (#94) */
   }
   if (fail_skip > 0U)
   {

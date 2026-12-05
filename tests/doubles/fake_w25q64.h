@@ -41,6 +41,11 @@ void fake_w25q64_fail_transfers(unsigned count, dev_status_t status);
 /* Те саме, але після skip успішних викликів transfer() */
 void fake_w25q64_fail_from(unsigned skip, unsigned count, dev_status_t status);
 
+/* #94: найдовший transfer() від reset; limit > 0 — довший за limit байтів transfer()
+ * повертає DEV_ERR_TIMEOUT (як опитування HAL_SPI з тайм-аутом 160 мс у ЛР4). 0 — без обмеження */
+void   fake_w25q64_set_max_transfer(size_t limit);
+size_t fake_w25q64_max_transfer(void);
+
 /* Скільки разів виконано стирання сектора і запис сторінки */
 unsigned fake_w25q64_erase_count(void);
 unsigned fake_w25q64_program_count(void);

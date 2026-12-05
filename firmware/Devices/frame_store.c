@@ -368,7 +368,19 @@ dev_status_t frame_store_read(frame_store_t *fs, uint32_t frame_id, frame_header
   {
     return DEV_ERR_PARAM;
   }
-  st = frame_store_read_data(fs, hdr, 0U, buf, hdr->data_len);
+  /* Сторінками (#94): один w25q64_read на 38 400 Б тримав SPI понад 160 мс — у ЛР4 це тайм-аут
+   * опитування і голодування storage на mSpi. Кожна сторінка — окремий кадр SPI зі своїм
+   * блокуванням шини і тайм-аутом, як у frame_store_verify */
+  for (uint32_t off = 0U; st == DEV_OK && off < hdr->data_len; off += W25Q64_PAGE_SIZE)
+  {
+    uint32_t n = hdr->data_len - off;
+
+    if (n > W25Q64_PAGE_SIZE)
+    {
+      n = W25Q64_PAGE_SIZE;
+    }
+    st = frame_store_read_data(fs, hdr, off, &buf[off], n);
+  }
   if (st == DEV_OK && crc32_compute(buf, hdr->data_len) != hdr->data_crc)
   {
     st = DEV_ERR_STATE;

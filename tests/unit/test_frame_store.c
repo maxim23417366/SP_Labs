@@ -170,6 +170,44 @@ static void test_blank_mount(void)
   TEST_ASSERT_EQUAL_UINT32(0U, fs.valid_frames);
 }
 
+/* #94: frame_store_read читає сторінками — жодного обміну SPI довшого за 256 Б */
+static void test_issue94_read_is_paged_and_survives_page_limit(void)
+{
+  frame_header_t h = hdr_for(QQVGA_RGB565, 5U);
+  frame_header_t got;
+  uint32_t id = 0U;
+
+  fill(img, QQVGA_RGB565, 0x42U);
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_write(&fs, &h, img, &id));
+
+  /* Модель «ЛР4»: будь-який обмін довший за сторінку — тайм-аут */
+  fake_w25q64_set_max_transfer(W25Q64_PAGE_SIZE);
+  memset(rd, 0, sizeof(rd));
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_read(&fs, id, &got, rd, sizeof(rd)));
+  TEST_ASSERT_EQUAL_MEMORY(img, rd, QQVGA_RGB565);
+  TEST_ASSERT_LESS_OR_EQUAL_UINT(W25Q64_PAGE_SIZE, fake_w25q64_max_transfer());
+
+  /* Неповна остання сторінка (довжина не кратна 256) */
+  h = hdr_for(1000U, 6U);
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_write(&fs, &h, img, &id));
+  memset(rd, 0, sizeof(rd));
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_read(&fs, id, &got, rd, sizeof(rd)));
+  TEST_ASSERT_EQUAL_MEMORY(img, rd, 1000U);
+}
+
+/* #94: CRC усього буфера перевіряється і після читання сторінками */
+static void test_issue94_paged_read_still_detects_crc_mismatch(void)
+{
+  frame_header_t h = hdr_for(QQVGA_RGB565, 7U);
+  frame_header_t got;
+  uint32_t id = 0U;
+
+  fill(img, QQVGA_RGB565, 0x43U);
+  TEST_ASSERT_EQUAL(DEV_OK, frame_store_write(&fs, &h, img, &id));
+  fake_w25q64_mem()[frame_store_slot_addr(id) + FLASH_FRAME_DATA_OFFSET + 30000U] ^= 0x01U;
+  TEST_ASSERT_EQUAL(DEV_ERR_STATE, frame_store_read(&fs, id, &got, rd, sizeof(rd)));
+}
+
 static void test_qqvga_rgb565_roundtrip_bytewise(void)
 {
   frame_header_t h = hdr_for(QQVGA_RGB565, 17U);
@@ -562,6 +600,8 @@ int main(void)
   RUN_TEST(test_header_rejects_invalid);
   RUN_TEST(test_slot_addresses);
   RUN_TEST(test_blank_mount);
+  RUN_TEST(test_issue94_read_is_paged_and_survives_page_limit);
+  RUN_TEST(test_issue94_paged_read_still_detects_crc_mismatch);
   RUN_TEST(test_qqvga_rgb565_roundtrip_bytewise);
   RUN_TEST(test_frame_survives_restart);
   RUN_TEST(test_chunked_write_equals_whole);

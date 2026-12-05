@@ -235,7 +235,10 @@ CAM,photo,event=<id>,status=ok|capture_err|store_err,cap=<статус>,capture_
   у Flash → seq події і `frame_id`. Після рестарту кадр читається командою
   `CAM LOAD <frame_id>`:
   `CAM,load,frame=<n>,status=ok|no_frame|crc|param|flash_err,event=<seq>,w=160,h=120,len=38400,crc=0x...`,
-  а `CAM EXPORT` передає його з `id` = ID події.
+  а `CAM EXPORT` передає його з `id` = ID події. Кадр читається сторінками по 256 Б (#94), як
+  `frame_store_verify`: один обмін SPI на 38 400 Б у ЛР4 перевищував тайм-аут опитування (160 мс)
+  і тримав `mSpi` довше за `TBD_SPI_MUTEX_MS`. При `status=flash_err` у кінці рядка додається
+  `,err=timeout|bus|nack|other` (причина з `dev_status_t`); для інших статусів поля немає.
 
 **Host-тест** (`test_camera`, справжні `camera.c`, `sl_camera_*`, `sl_journal` → `storage.c`,
 `frames.c` → `frame_store` → драйвер W25Q64 над `fake_w25q64`; підмінено лише DVP і SCCB):
