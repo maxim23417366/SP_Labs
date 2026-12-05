@@ -129,9 +129,9 @@ static void cb_frame_start(void)
     CaptureGate_Begin();
 }
 
-static void cb_line_end(void)
+static void cb_line_end(uint32_t next_line_us)
 {
-    CaptureGate_LineGap();
+    CaptureGate_LineGap(next_line_us);
 }
 
 static void cb_frame_end(void)
@@ -190,6 +190,7 @@ bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res)
     ov7670_rgb565_swap_bytes(s_frame, res->bytes);   /* датчик: молодший байт першим */
 #endif
     Evt_Log("capture_done");
+    CaptureGate_NoteLateLines(res->late_lines);
 
     s_frame_bytes = res->bytes;
     s_frame_w = res->width;

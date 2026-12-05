@@ -64,9 +64,10 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
   res->bytes = (uint32_t)need;
   res->lines = res->height;
   res->short_lines = fake_camera.short_lines;
+  res->late_lines = fake_camera.late_lines;
   for (uint16_t y = 0U; (y < res->height) && (cfg->on_line_end != NULL); y++)
   {
-    cfg->on_line_end();
+    cfg->on_line_end(fake_camera.next_line_us);
   }
   if (cfg->on_frame_end != NULL)
   {

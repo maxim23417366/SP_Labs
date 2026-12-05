@@ -187,6 +187,8 @@ const char *App_LoopName(void)
 
 /* K04 (Д5): індекс сповіщень camera має існувати в масиві задач — інакше xTaskNotifyIndexed
  * спрацював би як configASSERT уже під час роботи, а не при збірці */
+_Static_assert(PRIO_CAMERA_CAPTURE < configMAX_PRIORITIES,
+               "PRIO_CAMERA_CAPTURE має бути меншим за configMAX_PRIORITIES");
 _Static_assert(CAMERA_NOTIFY_INDEX < configTASK_NOTIFICATION_ARRAY_ENTRIES,
                "CAMERA_NOTIFY_INDEX має бути меншим за configTASK_NOTIFICATION_ARRAY_ENTRIES");
 
@@ -311,12 +313,11 @@ void App_CaptureBegin(void)
 /* Проміжок між лініями (K04, С4 + С5). Спершу тіки: після кожної лінії відставання HAL і ОС не
  * більше однієї маски (≈ 1,7 мс), а не ≈ 85 мс до кінця вікна — мітки часу, взяті у вікні
  * (фронт кнопки, t_ms журналу), і відносні таймери (антидебаунс 20 мс, tmrKeyDeb) не стискаються
- * на «стрибку» в End. Тоді taskYIELD(): якщо fsm (рівний пріоритет 4) готова, вона виконується
- * ЗАРАЗ, на початку проміжку ≈ 6,7 мс, а не за round-robin на найближчому тіку — можливо, за
- * мікросекунди до HREF наступної лінії, коли повернення посеред лінії дає short_frame. Якщо
- * готових задач рівного пріоритету немає, taskYIELD() повертається одразу. */
-void App_CaptureLineGap(void)
+ * на «стрибку» в End. Тоді сон до наступної лінії (нижче): у цей час працюють buttons, security,
+ * fsm і решта, а камера — найвища — прокидається раніше за HREF і їх витісняє. */
+void App_CaptureLineGap(uint32_t next_line_us)
 {
+  const uint32_t tick_us = 1000000U / (uint32_t)configTICK_RATE_HZ;
   uint32_t os_lost;
   uint32_t hal_lost;
   uint32_t os_cnt;
@@ -331,7 +332,19 @@ void App_CaptureLineGap(void)
   s_cap_os_win  += os_lost;
   s_cap_hal_win += hal_lost;
 #endif
-  taskYIELD();
+  /* K04 (short_frame): камера на найвищому пріоритеті сама віддає проміжок іншим задачам і сама
+   * повертається вчасно. vTaskDelay(n) будить через (n − 1 … n] тіків, тож n × тік ≤ час до лінії
+   * мінус запас — прокинемось не пізніше ніж за TBD_CAPTURE_WAKE_MARGIN_US до HREF і того, хто
+   * в цей момент працює, витіснимо. Оцінки немає (перша лінія) або проміжок коротший за тік —
+   * не спимо, лише taskYIELD() (рівний пріоритет — Tmr Svc). */
+  if (next_line_us > (TBD_CAPTURE_WAKE_MARGIN_US + tick_us))
+  {
+    vTaskDelay((TickType_t)((next_line_us - TBD_CAPTURE_WAKE_MARGIN_US) / tick_us));
+  }
+  else
+  {
+    taskYIELD();
+  }
 }
 
 /* Кінець вікна: остаточна звірка тіків (рядок кадру після останньої лінії і гасіння), потім

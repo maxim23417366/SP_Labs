@@ -194,7 +194,7 @@ static void test_boot_banner_tasks_and_strong_modules(void)
   TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=camera accepted=0 rejected=0 stored=0 "));
   /* K04: рядок вікна зйомки одразу після camera, у STATS поруч з рештою DIAG */
   TEST_ASSERT_NOT_NULL(strstr(o, "pending=0\r\nDIAG name=capgate windows=0 deferred_logger=0 deferred_env=0 "
-                                 "deferred_storage=0 deferred_cmd=0 unguarded=0\r\n"));
+                                 "deferred_storage=0 deferred_cmd=0 unguarded=0 late_lines=0\r\n"));
 }
 
 /* VER — той самий рядок BUILD, коли термінал відкрито вже після старту */
@@ -254,7 +254,7 @@ static void test_locked_motion_gives_photo_in_flash_and_clean_stats(void)
   TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=camera accepted=1 rejected=0 stored=1 capture_err=0 "
                                  "store_err=0 pending=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=capgate windows=1 deferred_logger="));   /* одна зйомка — одне вікно */
-  TEST_ASSERT_NOT_NULL(strstr(o, " unguarded=0\r\n"));                               /* усі зйомки під BusyEnter */
+  TEST_ASSERT_NOT_NULL(strstr(o, " unguarded=0 late_lines=0\r\n"));                  /* усі зйомки під BusyEnter, без пізніх ліній */
   TEST_ASSERT_NOT_NULL(strstr(o, " unsaved=0 dropped=0 "));    /* журнал: усі записи у Flash */
   TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=buttons dropped=0 late=0 key_lost=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, " dropped=0\r\nUART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 "));   /* EVQ */

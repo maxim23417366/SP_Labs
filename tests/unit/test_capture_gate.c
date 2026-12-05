@@ -362,12 +362,24 @@ static void test_line_gap_hook_runs_after_each_read_line_inside_the_window(void)
 
 static void test_line_gap_outside_window_does_nothing(void)
 {
-  CaptureGate_LineGap();
+  CaptureGate_LineGap(5000U);
   TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.capture_gaps);
   CaptureGate_Begin();
-  CaptureGate_LineGap();
+  CaptureGate_LineGap(5000U);
   CaptureGate_End();
   TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.capture_gaps);
+}
+
+/* K04 (short_frame): час до наступної лінії від Platform доходить до ОС без змін, а пізні лінії
+ * кадру лічаться в DIAG name=capgate late_lines */
+static void test_line_gap_passes_time_to_next_line_and_counts_late_lines(void)
+{
+  camera_ok();
+  fake_camera.next_line_us = 6650U;
+  fake_camera.late_lines = 3U;
+  (void)capture(run_capture);
+  TEST_ASSERT_EQUAL_UINT32(6650U, fake_app_os.last_gap_us);
+  TEST_ASSERT_EQUAL_UINT32(3U, CaptureGate_Stats()->late_lines);
 }
 
 static void test_end_wakes_env_so_the_grid_tick_inside_the_window_is_not_lost(void)
@@ -613,6 +625,7 @@ int main(void)
   RUN_TEST(test_vsync_timeout_never_opens_the_window);
   RUN_TEST(test_line_gap_hook_runs_after_each_read_line_inside_the_window);
   RUN_TEST(test_line_gap_outside_window_does_nothing);
+  RUN_TEST(test_line_gap_passes_time_to_next_line_and_counts_late_lines);
   RUN_TEST(test_end_wakes_env_so_the_grid_tick_inside_the_window_is_not_lost);
   RUN_TEST(test_capture_without_busy_enter_is_counted_as_unguarded);
   RUN_TEST(test_capture_without_camera_never_opens_window);

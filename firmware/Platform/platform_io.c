@@ -19,6 +19,9 @@
 /* ---- піни, яких немає в firmware.ioc ЛР1 ------------------------------------ */
 #define DOOR_PORT   GPIOB
 #define DOOR_PIN    GPIO_PIN_4     /* D5, геркон ORD324 */
+
+/* K04: найдовше очікування кінця вікна зйомки перед обміном з DHT11, мс (вікно ≈ 1–1,2 с) */
+#define DHT_CAMERA_WAIT_MAX_MS  3000U
 #define DHT_PORT    GPIOB
 #define DHT_PIN     GPIO_PIN_6     /* D10, DHT11 DATA */
 
@@ -177,7 +180,23 @@ dev_status_t Platform_Dht11Capture(uint16_t high_us[40])
 
   if (os)
   {
-    vTaskSuspendAll();
+    /* K04 (short_frame): обмін ≈ 5 мс під призупиненим планувальником не можна починати, поки
+     * камера читає лінії кадру — задача camera не встигла б до наступної лінії. Перевірка — вже
+     * під призупиненим планувальником, щоб вікно не відкрилось між нею і обміном. Лінія лишається
+     * в LOW довше за 20 мс (вікно ≈ 1–1,2 с) — для DHT11 це той самий старт. */
+    uint32_t waited_ms = 0U;
+
+    for (;;)
+    {
+      vTaskSuspendAll();
+      if ((Platform_CameraWindowActive() == 0) || (waited_ms >= DHT_CAMERA_WAIT_MAX_MS))
+      {
+        break;
+      }
+      (void)xTaskResumeAll();
+      Platform_DelayMs(1U);
+      waited_ms++;
+    }
   }
   __disable_irq();
   HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_SET);

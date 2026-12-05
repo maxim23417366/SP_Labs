@@ -51,6 +51,7 @@ typedef struct
 {
     uint32_t windows;               /* скільки разів відкривалось вікно (VSYNC знайдено, лінії читались) */
     uint32_t deferred[CAPG_COUNT];  /* проходів, відкладених на час вікна, за задачами */
+    uint32_t late_lines;            /* ліній, на початок яких захоплення прийшло пізно (short_frame) */
 } capture_gate_stats_t;
 
 /* Відкрити / закрити вікно. Парно; вкладення не збільшує вікно (хук ОС — на першому Begin
@@ -59,8 +60,12 @@ void CaptureGate_Begin(void);
 void CaptureGate_End(void);
 
 /* Початок проміжку між двома прочитаними лініями (cfg->on_line_end у cam_test.c): якщо вікно
- * відкрите, викликає App_CaptureLineGap() (догнати тіки, поступитися fsm). Поза вікном — нічого. */
-void CaptureGate_LineGap(void);
+ * відкрите, викликає App_CaptureLineGap(next_line_us) (догнати тіки, дати час іншим задачам і
+ * повернутись до наступної лінії). next_line_us — скільки мкс до неї, 0 — невідомо. Поза вікном — нічого. */
+void CaptureGate_LineGap(uint32_t next_line_us);
+
+/* Після кадру: скільки ліній захоплення почало пізно (platform_cam_result_t.late_lines) — у stats */
+void CaptureGate_NoteLateLines(uint32_t n);
 
 /* true — зараз читаються лінії кадру. Лише читання слова: можна з будь-якої задачі. */
 bool App_CaptureActive(void);

@@ -270,7 +270,10 @@ typedef struct
    * увімкненими перериваннями, тож можуть тривати, але лише в проміжку: кожен викликач відповідає
    * за те, щоб вкластись у ≈ 6,7 мс до наступної лінії. */
   void (*on_frame_start)(void);
-  void (*on_line_end)(void);
+  /* next_line_us — скільки мкс до фронту HREF наступної лінії (за кроком ліній, виміряним DWT);
+   * 0 — оцінки немає (перша лінія, щойно пізній прихід). Хук мусить повернути керування раніше:
+   * пізній прихід = початок лінії втрачено (late_lines, short_frame). */
+  void (*on_line_end)(uint32_t next_line_us);
   void (*on_frame_end)(void);
 } platform_cam_cfg_t;
 
@@ -283,7 +286,12 @@ typedef struct
   uint32_t cycles;         /* тривалість захоплення, такти DWT */
   uint16_t width;          /* K04: розміри кадру в буфері (з пропуском — половина, округлена вгору); 0 — кадру немає */
   uint16_t height;
+  uint16_t late_lines;     /* K04: ліній, на початок яких захоплення прийшло пізно (HREF уже 1) */
 } platform_cam_result_t;
+
+/* K04: 1 — зараз читаються лінії кадру (від знайденого VSYNC до кінця). Для драйверів Platform,
+ * що на мілісекунди зупиняють планувальник (DHT11): вони чекають кінця вікна. */
+int Platform_CameraWindowActive(void);
 
 platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,
                                              size_t cap, platform_cam_result_t *res);
