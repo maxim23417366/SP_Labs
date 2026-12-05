@@ -7,6 +7,11 @@
   *          self-test) і коли планувальник призупинено, працює лише один
   *          потік виконання, тож блокування пропускається, а Lock() одразу
   *          повертає true. Шинами не користуються з ISR.
+  *
+  *          Блокування вкладається: задача, що вже тримає шину, може взяти її
+  *          ще раз (лічильник входів); віддається після останнього unlock().
+  *          H05, сценарій 1B: -DPLATFORM_SPI_BINARY_SEM — mSpi без успадкування
+  *          пріоритету (двійковий семафор), щоб показати інверсію.
   ******************************************************************************
   */
 #ifndef PLATFORM_OS_H
@@ -16,10 +21,17 @@
 #include <stdint.h>
 
 /* Тайм-аути м'ютексів (rtos-design.md §3.2; уточнює M02 після S3) */
+#ifndef TBD_I2C_MUTEX_MS
 #define TBD_I2C_MUTEX_MS   30U
+#endif
+/* H05, сценарій ОС 1: -DTBD_SPI_MUTEX_MS=0xFFFFFFFFU — чекати без ліміту */
+#ifndef TBD_SPI_MUTEX_MS
 #define TBD_SPI_MUTEX_MS   100U
+#endif
 /* mUartTx: рядок ≈ 5 мс, STATS ≈ 0,12 с; довше — це завислий незакінчений рядок */
+#ifndef TBD_UART_TX_LINE_MS
 #define TBD_UART_TX_LINE_MS 500U
+#endif
 
 typedef enum
 {

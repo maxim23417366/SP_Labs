@@ -54,7 +54,8 @@ CORE_SOURCES := \
   Core/Src/stm32f4xx_hal_timebase_tim.c \
   Core/Src/app_rtos.c \
   Core/Src/os_metrics.c \
-  Core/Src/os_cost.c
+  Core/Src/os_cost.c \
+  Core/Src/os_scenario.c
 
 # Лише модулі, увімкнені в Core/Inc/stm32f4xx_hal_conf.h (STM32Cube FW_F4 V1.28.3).
 # Навіщо кожен — docs/architecture.md, розділ «Модулі HAL».
@@ -77,7 +78,8 @@ ASM_SOURCES := startup_stm32f411xe.s
 # ---- Прапорці ------------------------------------------------------------------
 
 C_DEFS := -DUSE_HAL_DRIVER -DSTM32F411xE -DGIT_HASH=\"$(GIT_HASH)\"
-# ЛР4: прапорці вимірювальних збірок, напр. EXTRA_DEFS="-DSL_OS_COST=1" (після make clean)
+# ЛР4: прапорці вимірювальних збірок, напр. EXTRA_DEFS="-DSL_OS_COST=1" (після make clean);
+# збірки сценаріїв ОС (H05) теж передають свої -D сюди
 C_DEFS += $(EXTRA_DEFS)
 C_INCLUDES := \
   -ICore/Inc -IPlatform -IDevices -IApp \

@@ -67,6 +67,26 @@ uint32_t Platform_Millis(void)
   return HAL_GetTick();
 }
 
+/* Хто тримає блокування і скільки разів увійшов (вкладене блокування тією самою задачею:
+ * сценарій ОС №1 тримає mSpi на весь «кадр», а операції W25Q64 всередині беруть його знову).
+ * Власника пишуть лише під блокуванням; чужа задача порівнює його лише зі своїм хендлом. */
+static TaskHandle_t volatile s_owner[PLATFORM_LOCK_COUNT];
+static uint8_t               s_depth[PLATFORM_LOCK_COUNT];
+
+static SemaphoreHandle_t create(platform_lock_t which)
+{
+#if defined(PLATFORM_SPI_BINARY_SEM)
+  /* H05, сценарій ОС 1B: mSpi — двійковий семафор, без успадкування пріоритету */
+  if (which == PLATFORM_LOCK_SPI)
+  {
+    SemaphoreHandle_t h = xSemaphoreCreateBinaryStatic(&s_mutex_buf[which]);
+    (void)xSemaphoreGive(h);   /* створюється «зайнятим» */
+    return h;
+  }
+#endif
+  return xSemaphoreCreateMutexStatic(&s_mutex_buf[which]);
+}
+
 static SemaphoreHandle_t mutex(platform_lock_t which)
 {
   if (s_mutex[which] == NULL)
@@ -75,7 +95,7 @@ static SemaphoreHandle_t mutex(platform_lock_t which)
     vTaskSuspendAll();
     if (s_mutex[which] == NULL)
     {
-      s_mutex[which] = xSemaphoreCreateMutexStatic(&s_mutex_buf[which]);
+      s_mutex[which] = create(which);
       vQueueAddToRegistry(s_mutex[which], s_names[which]);
     }
     (void)xTaskResumeAll();
@@ -85,12 +105,22 @@ static SemaphoreHandle_t mutex(platform_lock_t which)
 
 bool platform_os_lock(platform_lock_t which, uint32_t timeout_ms)
 {
+  TaskHandle_t me;
+
   if ((which >= PLATFORM_LOCK_COUNT) || !platform_os_running())
   {
     return true;
   }
+  me = xTaskGetCurrentTaskHandle();
+  if (s_owner[which] == me)
+  {
+    s_depth[which]++;   /* вже наше: вкладений вхід */
+    return true;
+  }
   if (xSemaphoreTake(mutex(which), ms_to_ticks(timeout_ms)) == pdTRUE)
   {
+    s_owner[which] = me;
+    s_depth[which] = 1U;
     return true;
   }
   s_timeouts[which]++;
@@ -99,21 +129,23 @@ bool platform_os_lock(platform_lock_t which, uint32_t timeout_ms)
 
 void platform_os_unlock(platform_lock_t which)
 {
-  if ((which >= PLATFORM_LOCK_COUNT) || !platform_os_running() || (s_mutex[which] == NULL))
+  /* Блокування, пропущене до старту ядра, нічого не взяло — і віддавати нічого */
+  if (!platform_os_held(which))
   {
     return;
   }
-  /* Блокування, пропущене до старту ядра, нічого не взяло — і віддавати нічого */
-  if (platform_os_held(which))
+  if (--s_depth[which] != 0U)
   {
-    (void)xSemaphoreGive(s_mutex[which]);
+    return;
   }
+  s_owner[which] = NULL;
+  (void)xSemaphoreGive(s_mutex[which]);
 }
 
 bool platform_os_held(platform_lock_t which)
 {
   return (which < PLATFORM_LOCK_COUNT) && platform_os_running() && (s_mutex[which] != NULL) &&
-         (xSemaphoreGetMutexHolder(s_mutex[which]) == xTaskGetCurrentTaskHandle());
+         (s_owner[which] == xTaskGetCurrentTaskHandle());
 }
 
 uint32_t platform_os_lock_timeouts(platform_lock_t which)

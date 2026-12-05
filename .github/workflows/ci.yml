@@ -57,6 +57,17 @@ jobs:
       - name: Host checks - tests, coverage, tools, python (I11)
         run: make host-checks GIT_HASH="$GIT_HASH"
 
+      # ЛР4 (H05): усі 10 збірок сценаріїв ОС (docs/lab_4/os-scenarios.md §1) — щоб вони
+      # не ламались непомітно; .bin для стенда — в окремому артефакті
+      - name: OS scenario builds (H05)
+        run: make os-scenarios GIT_HASH="$GIT_HASH"
+
+      - name: Upload OS scenario builds (H05)
+        uses: actions/upload-artifact@v4
+        with:
+          name: os-scenarios-${{ env.GIT_HASH }}
+          path: firmware/build/os/*.bin
+
       # Прошивка, карта лінкування, звіти пам'яті і лог host-checks одного коміту.
       # if: always() — лог host-checks і те, що встигло зібратися, і тоді, коли крок упав
       - name: Upload firmware and host checks log (I10, I11)
