@@ -343,8 +343,22 @@ static void heap_task(void *arg)
 {
   (void)arg;
   vTaskDelay(MS(OS5_START_MS));
-  printf("OSHEAP free=%u min_ever_free=%u total=%u\r\n", (unsigned)xPortGetFreeHeapSize(),
-         (unsigned)xPortGetMinimumEverFreeHeapSize(), (unsigned)configTOTAL_HEAP_SIZE);
+  {
+    /* heap_4 ініціалізується лише першим pvPortMalloc: до нього xPortGetFreeHeapSize() = 0, хоча
+     * heap порожній (стенд, 745fba5). Як у MEM (M01, os_metrics.c): тоді free = total. */
+    HeapStats_t hs;
+    size_t      heap_free = xPortGetFreeHeapSize();
+    size_t      heap_min  = xPortGetMinimumEverFreeHeapSize();
+
+    vPortGetHeapStats(&hs);
+    if (hs.xNumberOfSuccessfulAllocations == 0U)
+    {
+      heap_free = configTOTAL_HEAP_SIZE;
+      heap_min  = configTOTAL_HEAP_SIZE;
+    }
+    printf("OSHEAP free=%u min_ever_free=%u total=%u\r\n", (unsigned)heap_free, (unsigned)heap_min,
+           (unsigned)configTOTAL_HEAP_SIZE);
+  }
   printf("OS5 alloc bytes=%u\r\n", (unsigned)OS_DYN_BYTES);
   (void)xQueueCreate(1U, OS_DYN_BYTES);   /* не вдасться: хук зупиняє МК */
   printf("OS5 alloc returned (hook did not stop)\r\n");
