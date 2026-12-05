@@ -383,6 +383,26 @@ int Platform_TakeKeyEdge(platform_key_edge_t *e)
   return KeyEdges_Take(e);
 }
 
+int Platform_TakeKeyBurst(platform_key_burst_t *b)
+{
+  return KeyEdges_TakeBurst(b);
+}
+
+uint32_t Platform_KeyBurst(void)
+{
+  return KeyEdges_Burst();
+}
+
+uint32_t Platform_KeyEdgeCount(uint8_t btn)
+{
+  return KeyEdges_Count(btn);
+}
+
+void Platform_KeyNoteLost(void)
+{
+  KeyEdges_NoteLost();
+}
+
 uint32_t Platform_KeyLost(void)
 {
   return KeyEdges_Lost();

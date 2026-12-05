@@ -129,9 +129,32 @@ typedef struct
 #define PLATFORM_KEY_COUNT        4U    /* кнопок коду */
 #define PLATFORM_KEY_EDGE_QUEUE   32U   /* місць у кільці фронтів, степінь двійки (одне — порожнє) */
 
+/* Пачка фронтів однієї кнопки, що не влізла в кільце (завади сервопривода дають сотні фронтів
+ * за мілісекунди): ISR не губить її, а запам'ятовує, що на кнопці були фронти від first до
+ * last. Скільки їх було і яким став рівень, невідомо — App вирішує це як для звичайної серії:
+ * тиша TBD_BTN_DEBOUNCE_MS, далі одне читання рівня. */
+typedef struct
+{
+  uint8_t  btn;
+  uint32_t first_cyc;
+  uint32_t first_ms;
+  uint32_t last_cyc;
+  uint32_t last_ms;
+} platform_key_burst_t;
+
 /* 1 — фронт забрано з кільця в *e (найстаріший першим), 0 — кільце порожнє. */
 int      Platform_TakeKeyEdge(platform_key_edge_t *e);
-/* Скільки фронтів відкинуто, бо кільце було повне. */
+/* Пачка однієї кнопки, що не влізла в кільце: 1 — забрано в *b, 0 — немає. Викликати після
+ * Platform_TakeKeyEdge (фронти в кільці старші за пачку). */
+int      Platform_TakeKeyBurst(platform_key_burst_t *b);
+/* Скільки пачок почалось через повне кільце (діагностика key_burst). */
+uint32_t Platform_KeyBurst(void);
+/* Усі фронти кнопки коду btn (0..3) від старту, разом із пачками (діагностика edges=). */
+uint32_t Platform_KeyEdgeCount(uint8_t btn);
+/* App: пачку закрито без читання рівня (задача не встигла), її підсумок невідомий. */
+void     Platform_KeyNoteLost(void);
+/* Скільки разів втрата могла вплинути на рішення (key_lost). Після K06 це лише
+ * Platform_KeyNoteLost() і фронт з хибним номером кнопки; повне кільце сюди не потрапляє. */
 uint32_t Platform_KeyLost(void);
 
 /* Скільки разів прийом USART2 втратив байти. З прийомом через DMA (uart_rx.c) це

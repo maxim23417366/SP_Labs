@@ -17,6 +17,13 @@
   *          (мітка = перший фронт серії) або відпускання; якщо ні — завада. Дребезг
   *          і запізніла ISR після вікна маски лише відсувають читання, але не
   *          змінюють результат.
+  *
+  *          Переповнення кільця (K06, bench: key_lost=477 від завад сервопривода): ISR не
+  *          губить фронти, а складає їх у запис «пачка» кнопки (Platform_TakeKeyBurst: від
+  *          першого до останнього фронту). Тут пачка — така сама серія з прапорцем ovf
+  *          (кількість фронтів невідома): та сама тиша TBD_BTN_DEBOUNCE_MS і одне читання
+  *          рівня. Завада, після якої рівень «відпущено», цифри не дає; справжнє натискання
+  *          з дребезгом на сотні фронтів розпізнається, бо рівень читається після тиші.
   ******************************************************************************
   */
 #include "sl_buttons.h"
@@ -54,6 +61,7 @@ typedef struct
     bool     stable;      /* прийнятий (після тиші) стан: true = натиснуто */
     bool     raw;         /* рівень, прочитаний у попередньому проході (страховка) */
     bool     open;        /* є серія фронтів, яка ще не прочитана */
+    bool     ovf;         /* у серії є пачка з переповнення: парність фронтів невідома */
     uint8_t  n;           /* фронтів у серії (насичується на 255) */
     uint32_t first_cyc;   /* такт DWT першого фронту серії */
     uint32_t first_ms;
@@ -76,6 +84,7 @@ typedef struct
 static struct
 {
     bool     started;
+    bool     backlog;               /* кільце не вичерпано за прохід: пачки чекають наступного */
     btn_t    btn[BTN_COUNT];
     uint8_t  entry[TBD_CODE_LEN];   /* введені символи; стирається після оцінки */
     uint8_t  count;
@@ -93,11 +102,13 @@ void SmartLock_ButtonsInit(void)
     uint8_t i;
 
     s_b.started = false;
+    s_b.backlog = false;
     for (i = 0U; i < BTN_COUNT; i++)
     {
         s_b.btn[i].stable = false;
         s_b.btn[i].raw = false;
         s_b.btn[i].open = false;
+        s_b.btn[i].ovf = false;
         s_b.btn[i].n = 0U;
         s_b.btn[i].first_cyc = 0U;
         s_b.btn[i].first_ms = 0U;
@@ -264,7 +275,8 @@ static void transition(uint8_t i, bool new_state, bool deferred, uint32_t *b1_pr
 /* Фронт кнопки i у момент (cyc, ms). Якщо попередня серія вже мала б закінчитись
  * (тиша >= TBD_BTN_DEBOUNCE_MS), а цикл її не вирішив (стояв у зйомці), вона
  * закривається без читання за парністю фронтів: непарна кількість — зміна стану,
- * парна — глітч. Рівень у проході, що їх забрав, читається лише для останньої серії.
+ * парна — глітч. Серія з пачкою переповнення (ovf) парності не має: стан вважається
+ * незмінним, а рішення, що могло бути хибним, лічиться в key_lost. Рівень у проході, що їх забрав, читається лише для останньої серії.
  * true — стабільний стан змінився. */
 static bool feed_edge(uint8_t i, uint32_t cyc, uint32_t ms, uint32_t *b1_press)
 {
@@ -274,7 +286,11 @@ static bool feed_edge(uint8_t i, uint32_t cyc, uint32_t ms, uint32_t *b1_press)
     if (b->open && (cyc_gap_us(cyc, b->last_cyc) >= (TBD_BTN_DEBOUNCE_MS * 1000U)))
     {
         b->open = false;
-        if ((b->n & 1U) != 0U)
+        if (b->ovf)
+        {
+            Platform_KeyNoteLost();
+        }
+        else if ((b->n & 1U) != 0U)
         {
             transition(i, !b->stable, true, b1_press);
             changed = true;
@@ -283,6 +299,7 @@ static bool feed_edge(uint8_t i, uint32_t cyc, uint32_t ms, uint32_t *b1_press)
     if (!b->open)
     {
         b->open = true;
+        b->ovf = false;
         b->n = 0U;
         b->first_cyc = cyc;
         b->first_ms = ms;
@@ -293,6 +310,19 @@ static bool feed_edge(uint8_t i, uint32_t cyc, uint32_t ms, uint32_t *b1_press)
     }
     b->last_cyc = cyc;
     b->last_ms = ms;
+    return changed;
+}
+
+/* Пачка фронтів з переповнення кільця: як серія з першого фронту до останнього. Рівня в ISR
+ * немає, тож вирішить звичайна тиша і одне читання. true — стабільний стан змінився. */
+static bool feed_burst(const platform_key_burst_t *k, uint32_t *b1_press)
+{
+    btn_t *b = &s_b.btn[k->btn];
+    bool   changed = feed_edge(k->btn, k->first_cyc, k->first_ms, b1_press);
+
+    b->ovf = true;
+    b->last_cyc = k->last_cyc;
+    b->last_ms = k->last_ms;
     return changed;
 }
 
@@ -382,6 +412,10 @@ static void start(uint32_t in)
     {
         /* фронти до старту модуля — не код */
     }
+    while (Platform_TakeKeyBurst(NULL) != 0)
+    {
+        /* і пачки теж */
+    }
     s_b.started = true;
 }
 
@@ -392,6 +426,7 @@ bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
     bool     seen[BTN_COUNT] = { false, false, false, false, false };
     uint32_t b1_press = 0U;
     platform_key_edge_t e;
+    platform_key_burst_t k;
     unsigned n;
     uint8_t  i;
 
@@ -410,6 +445,17 @@ bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
         {
             did |= feed_edge(e.btn, e.t_cyc, e.t_ms, &b1_press);
             seen[e.btn] = true;
+        }
+    }
+    /* Пачки з переповнення — лише коли кільце вичерпано: фронти в ньому старші за пачку.
+     * Інакше — наступного проходу (backlog тримає NextDueMs на 1 мс). */
+    s_b.backlog = (n >= PLATFORM_KEY_EDGE_QUEUE);
+    while (!s_b.backlog && (Platform_TakeKeyBurst(&k) != 0))
+    {
+        if (k.btn < BTN_CODE_COUNT)
+        {
+            did |= feed_burst(&k, &b1_press);
+            seen[k.btn] = true;
         }
     }
     if (b1_edge)
@@ -497,6 +543,10 @@ uint32_t SmartLock_ButtonsNextDueMs(uint32_t now_ms)
     if (!s_b.started)
     {
         return 0U;
+    }
+    if (s_b.backlog)
+    {
+        return 1U;
     }
     for (i = 0U; i < BTN_COUNT; i++)
     {

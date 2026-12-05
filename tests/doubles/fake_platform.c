@@ -11,6 +11,9 @@
 #include "mock_spi.h"
 #include "platform.h"
 
+/* K06: ті самі кільце і пачки, що на платі (Platform/key_edges.c, без HAL) */
+#include "key_edges.c"
+
 fake_platform_t fake_platform;
 
 void fake_platform_reset(void)
@@ -23,6 +26,7 @@ void fake_platform_reset(void)
   fake_platform.servo_freq_hz  = 50U;
   fake_platform.servo_pulse_us = 1500U;
   fake_platform.sccb_status    = DEV_OK;
+  KeyEdges_Reset();
 }
 
 const dev_i2c_bus_t *Platform_SensorI2c(void)
@@ -326,17 +330,7 @@ uint32_t Platform_EventOverruns(platform_event_t ev)
 /* ---- K06 (#54): кільце фронтів кнопок коду ---------------------------------------- */
 void fake_platform_key_edge(uint8_t btn, uint32_t t_cyc, uint32_t t_ms)
 {
-  unsigned next = (fake_platform.key_head + 1U) % PLATFORM_KEY_EDGE_QUEUE;
-
-  if (next == fake_platform.key_tail)
-  {
-    fake_platform.key_lost++;
-    return;
-  }
-  fake_platform.key_q[fake_platform.key_head].btn   = btn;
-  fake_platform.key_q[fake_platform.key_head].t_cyc = t_cyc;
-  fake_platform.key_q[fake_platform.key_head].t_ms  = t_ms;
-  fake_platform.key_head = next;
+  KeyEdges_Push(btn, t_cyc, t_ms);   /* справжнє кільце і пачки переповнення, як ISR на платі */
 }
 
 void fake_platform_key_edge_us(uint8_t btn, uint32_t t_us)
@@ -352,21 +346,32 @@ void fake_platform_key(uint8_t btn, uint32_t t_down_ms, uint32_t t_up_ms)
 
 int Platform_TakeKeyEdge(platform_key_edge_t *e)
 {
-  if (fake_platform.key_tail == fake_platform.key_head)
-  {
-    return 0;
-  }
-  if (e != NULL)
-  {
-    *e = fake_platform.key_q[fake_platform.key_tail];
-  }
-  fake_platform.key_tail = (fake_platform.key_tail + 1U) % PLATFORM_KEY_EDGE_QUEUE;
-  return 1;
+  return KeyEdges_Take(e);
+}
+
+int Platform_TakeKeyBurst(platform_key_burst_t *b)
+{
+  return KeyEdges_TakeBurst(b);
+}
+
+uint32_t Platform_KeyBurst(void)
+{
+  return KeyEdges_Burst();
+}
+
+uint32_t Platform_KeyEdgeCount(uint8_t btn)
+{
+  return KeyEdges_Count(btn);
+}
+
+void Platform_KeyNoteLost(void)
+{
+  KeyEdges_NoteLost();
 }
 
 uint32_t Platform_KeyLost(void)
 {
-  return fake_platform.key_lost;
+  return KeyEdges_Lost();
 }
 
 uint32_t Platform_UartOverruns(void)
