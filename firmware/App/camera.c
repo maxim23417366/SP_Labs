@@ -192,8 +192,9 @@ void Camera_PrintDiag(void)
     /* K04: вікно зйомки — скільки відкрито і скільки проходів відкладено (критерії rtos-design.md
      * §4.1); unguarded — виклики CamTest_Capture без BusyEnter (мусить бути 0) */
     printf("DIAG name=capgate windows=%lu deferred_logger=%lu deferred_env=%lu "
-           "deferred_storage=%lu deferred_cmd=%lu unguarded=%lu\r\n",
+           "deferred_storage=%lu deferred_cmd=%lu unguarded=%lu late_lines=%lu\r\n",
            (unsigned long)g->windows, (unsigned long)g->deferred[CAPG_LOGGER],
            (unsigned long)g->deferred[CAPG_ENV], (unsigned long)g->deferred[CAPG_STORAGE],
-           (unsigned long)g->deferred[CAPG_CMD], (unsigned long)CamTest_UnguardedCaptures());
+           (unsigned long)g->deferred[CAPG_CMD], (unsigned long)CamTest_UnguardedCaptures(),
+           (unsigned long)g->late_lines);
 }

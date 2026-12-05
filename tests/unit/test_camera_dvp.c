@@ -328,8 +328,9 @@ static void hook_start(void)
   }
 }
 
-static void hook_line(void)
+static void hook_line(uint32_t next_line_us)
 {
+  (void)next_line_us;
   h_lines++;
   h_irq_at_line_hook += fake_dvp.irq_depth;
   if ((h_start != 1U) || (h_end != 0U))
@@ -453,6 +454,125 @@ static void test_hooks_not_called_for_bad_arguments_and_null_hooks_are_fine(void
   TEST_ASSERT_EQUAL_UINT(0U, h_start + h_lines + h_end);
 }
 
+/* ---- K04 (short_frame): час до наступної лінії і пізній прихід -------------------------- */
+
+#define SLOW_CYC_PER_READ  1000U   /* 1 крок моделі ≈ 10,4 мкс: крок ліній ≈ 0,8 мс, як «справжній» */
+
+static uint32_t g_next_us[H];
+static unsigned g_line;
+static int      g_late_at = -1;     /* на якій лінії хук «засинає» надто довго */
+static uint32_t g_margin_steps;     /* хук спить до next_line_us мінус стільки кроків */
+
+static void advance_steps(uint32_t n)
+{
+  fake_dvp.step += n;
+  fake_platform.cycles += n * fake_dvp.cycles_per_read;
+}
+
+static uint32_t us_to_steps(uint32_t us)
+{
+  return (uint32_t)(((uint64_t)us * (fake_platform.cpu_hz / 1000000U)) / fake_dvp.cycles_per_read);
+}
+
+/* Хук «ОС»: спить до наступної лінії мінус запас; на лінії g_late_at — повертається посеред неї */
+static void hook_sleeper(uint32_t next_line_us)
+{
+  if (g_line < H)
+  {
+    g_next_us[g_line] = next_line_us;
+  }
+  if ((int)g_line == g_late_at)
+  {
+    advance_steps(fake_dvp.blank_steps + 4U);      /* HREF наступної лінії вже 4 кроки як 1 */
+  }
+  else if (us_to_steps(next_line_us) > g_margin_steps)
+  {
+    advance_steps(us_to_steps(next_line_us) - g_margin_steps);
+  }
+  g_line++;
+}
+
+static void slow_setup(void)
+{
+  fake_dvp.cycles_per_read = SLOW_CYC_PER_READ;
+  cfg.vsync_timeout_us = 100000U;
+  cfg.href_timeout_us = 10000U;
+  cfg.on_line_end = hook_sleeper;
+  memset(g_next_us, 0, sizeof(g_next_us));
+  g_line = 0U;
+  g_late_at = -1;
+  g_margin_steps = 2U;
+}
+
+static void test_line_end_reports_time_to_next_line(void)
+{
+  platform_cam_result_t r;
+  uint32_t period_us = (uint32_t)(((uint64_t)(fake_dvp.blank_steps + LINE * 4U) * SLOW_CYC_PER_READ) / 96U);
+
+  slow_setup();
+  g_margin_steps = 1000U;                           /* не спить: лише записує оцінки */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  assert_frame_ok();
+  TEST_ASSERT_EQUAL_UINT32(0U, g_next_us[0]);       /* після першої лінії кроку ще не знаємо */
+  for (unsigned y = 1U; y < H; y++)
+  {
+    TEST_ASSERT_TRUE_MESSAGE(g_next_us[y] > 0U, "оцінка є з другої лінії");
+    TEST_ASSERT_TRUE_MESSAGE(g_next_us[y] < period_us, "до наступної лінії менше за крок");
+  }
+  TEST_ASSERT_EQUAL_UINT(0U, r.late_lines);
+}
+
+/* «ОС» спить, скільки дозволено, і прокидається за 2 кроки до HREF — кадр цілий */
+static void test_sleeping_until_next_line_keeps_frame_whole(void)
+{
+  platform_cam_result_t r;
+
+  slow_setup();
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  assert_frame_ok();
+  TEST_ASSERT_EQUAL_UINT(0U, r.short_lines);
+  TEST_ASSERT_EQUAL_UINT(0U, r.late_lines);
+}
+
+/* Стенд b153f2c: задачу витіснили, і вона повернулась посеред лінії — лінія коротка й позначена */
+static void test_return_in_the_middle_of_line_is_counted_late(void)
+{
+  platform_cam_result_t r;
+
+  slow_setup();
+  g_late_at = 2;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_SHORT_FRAME, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_UINT(1U, r.late_lines);
+  TEST_ASSERT_EQUAL_UINT(1U, r.short_lines);
+  TEST_ASSERT_EQUAL_UINT32(0U, g_next_us[3]);       /* після пізньої лінії кроку не знаємо — не спимо */
+  TEST_ASSERT_TRUE(g_next_us[4] > 0U);              /* і знову знаємо після вчасної */
+}
+
+/* Вікно для DHT11: відкрите лише між знайденим VSYNC і кінцем кадру */
+static int g_window_in_hook;
+
+static void hook_window(uint32_t next_line_us)
+{
+  (void)next_line_us;
+  g_window_in_hook += Platform_CameraWindowActive();
+}
+
+static void test_window_flag_is_set_only_while_reading_lines(void)
+{
+  platform_cam_result_t r;
+
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+  g_window_in_hook = 0;
+  cfg.on_line_end = hook_window;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_INT((int)H, g_window_in_hook);
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+
+  fake_dvp.no_vsync = 1;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_VSYNC_TIMEOUT, Platform_CameraCapture(&cfg, buf, sizeof(buf), &r));
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -474,5 +594,9 @@ int main(void)
   RUN_TEST(test_hooks_not_called_when_vsync_never_comes);
   RUN_TEST(test_hooks_end_is_paired_on_every_error_after_start);
   RUN_TEST(test_hooks_not_called_for_bad_arguments_and_null_hooks_are_fine);
+  RUN_TEST(test_line_end_reports_time_to_next_line);
+  RUN_TEST(test_sleeping_until_next_line_keeps_frame_whole);
+  RUN_TEST(test_return_in_the_middle_of_line_is_counted_late);
+  RUN_TEST(test_window_flag_is_set_only_while_reading_lines);
   return UNITY_END();
 }

@@ -16,6 +16,8 @@ typedef struct
   platform_cam_status_t status;      /* що повернути */
   uint32_t              cycles;      /* r.cycles (1 такт = 1 мкс у fake_platform) */
   uint16_t              short_lines;
+  uint16_t              late_lines;      /* K04: r.late_lines */
+  uint32_t              next_line_us;    /* K04: що передати в on_line_end */
   uint16_t              vsync_glitches;
   uint32_t              calls;
   platform_cam_cfg_t    last_cfg;

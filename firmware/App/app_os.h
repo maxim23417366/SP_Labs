@@ -68,7 +68,7 @@ void App_CaptureEnd(void);
  * і ОС, втрачені під маскою цієї лінії, — так відставання годинників у вікні не росте до ≈ 85 мс,
  * а лишається ≲ 2 мс; 2) taskYIELD(): fsm (пріоритет 4, рівний піднятому camera) виконується
  * тут, у проміжку, а не відбирає CPU за round-robin посеред HREF наступної лінії. Слабка — порожня. */
-void App_CaptureLineGap(void);
+void App_CaptureLineGap(uint32_t next_line_us);
 
 /* Ім'я циклу в банері «BUILD,…,loop=<ім'я>»: «superloop», коли керує App_Loop(),
  * і «freertos» у прошивці ЛР4. Банер друкується в App_Init() ще до старту ядра,

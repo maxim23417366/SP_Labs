@@ -99,9 +99,10 @@ void App_CaptureEnd(void)
   fake_app_os.capture_depth--;
 }
 
-void App_CaptureLineGap(void)
+void App_CaptureLineGap(uint32_t next_line_us)
 {
   fake_app_os.capture_gaps++;
+  fake_app_os.last_gap_us = next_line_us;
   if (fake_app_os.capture_depth == 0)
   {
     fake_app_os.capture_gaps_outside++;

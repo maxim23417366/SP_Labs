@@ -35,6 +35,7 @@ typedef struct
   unsigned capture_underflows;          /* End без Begin */
   unsigned capture_gaps;                /* K04: App_CaptureLineGap() — проміжок після прочитаної лінії */
   unsigned capture_gaps_outside;        /* … викликаний поза вікном (мусить бути 0) */
+  uint32_t last_gap_us;                 /* next_line_us останнього проміжку */
 } fake_app_os_t;
 
 extern fake_app_os_t fake_app_os;
