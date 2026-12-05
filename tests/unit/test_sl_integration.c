@@ -638,6 +638,7 @@ static void test_door_open_in_locked_is_forced_open_without_photo(void)
   boot(T0_MS, true);
   SmartLock_CameraStubSetAccept(true);
   lock_with_b1();
+  run_for(TBD_DOOR_SERVO_HOLD_MS);   /* K03: засувка доїхала, поштовх дверей уже не рахується */
 
   /* короткий відскок дверей (50 мс) — не відкриття */
   door(false);
@@ -661,10 +662,35 @@ static void test_door_open_in_locked_is_forced_open_without_photo(void)
   run_for(300U);
   enter_code(code_ok, TBD_CODE_LEN, false);
   door(false);
-  run_for(300U);
+  run_for(TBD_DOOR_SERVO_HOLD_MS + 300U);   /* K03: після руху серво DOOR_OPEN — з вікном */
   TEST_ASSERT_EQUAL(SL_STATE_UNLOCKED, SmartLock_FsmState());
   TEST_ASSERT_EQUAL_UINT(1U, count_type(SL_LOG_FORCED_OPEN));
   TEST_ASSERT_EQUAL_UINT(1U, count_type(SL_LOG_DOOR_OPEN));
+  expect_no_losses();
+}
+
+/* ---- K03 (FR-13): поштовх дверей засувкою після LOCKED — не FORCED_OPEN --------------- */
+/* Стенд (K03-check): геркон розімкнений приблизно з 120 до 220+ мс після LOCKED → FORCED_OPEN */
+static void test_latch_push_after_locked_is_not_forced_open(void)
+{
+  boot(T0_MS, true);
+  (void)press_b1(false);
+  run_for(SL_EXIT_DELAY_MS);
+  TEST_ASSERT_EQUAL(SL_STATE_LOCKED, SmartLock_FsmState());
+
+  run_for(100U);
+  door(false);                       /* засувка штовхнула двері */
+  run_for(TBD_DOOR_DEBOUNCE_MS + 60U);
+  door(true);
+  run_for(TBD_DOOR_SERVO_HOLD_MS + TBD_DOOR_DEBOUNCE_MS);
+  TEST_ASSERT_EQUAL(SL_STATE_LOCKED, SmartLock_FsmState());
+  TEST_ASSERT_EQUAL_UINT(0U, count_type(SL_LOG_FORCED_OPEN));
+  TEST_ASSERT_TRUE(SlSecurity_DoorServoHolds() > 0U);
+
+  /* справжнє відчинення після вікна — як раніше */
+  door(false);
+  run_for(300U);
+  TEST_ASSERT_EQUAL_UINT(1U, count_type(SL_LOG_FORCED_OPEN));
   expect_no_losses();
 }
 
@@ -849,7 +875,7 @@ static void test_every_app_event_reaches_w25q64_with_uart_ids_and_survives_resta
   UART_RUN(50U);
   TEST_ASSERT_EQUAL(SL_STATE_UNLOCKED, SmartLock_FsmState());
   door(false);
-  UART_RUN(300U);
+  UART_RUN(TBD_DOOR_SERVO_HOLD_MS + 300U);                /* K03: вікно після руху серво */
   door(true);
   UART_RUN(300U);
 #undef UART_RUN
@@ -991,6 +1017,7 @@ int main(void)
   RUN_TEST(test_wrong_code_keeps_locked);
   RUN_TEST(test_pir_and_mpu_together_give_two_records_and_two_linked_frames);
   RUN_TEST(test_door_open_in_locked_is_forced_open_without_photo);
+  RUN_TEST(test_latch_push_after_locked_is_not_forced_open);
   RUN_TEST(test_sensor_failures_do_not_move_the_latch);
   RUN_TEST(test_bmp180_creates_no_flash_records);
   RUN_TEST(test_sustained_dht11_excess_gives_env_warning);
