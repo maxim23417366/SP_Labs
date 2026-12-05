@@ -48,6 +48,7 @@ typedef struct
     uint32_t        raw_since_ms;    /* від якого моменту рівень не змінюється */
     sl_event_type_t door_pending;    /* DOOR_*, яку не вдалося поставити в чергу */
     uint32_t        door_retries;
+    uint32_t        door_holds;      /* проходів у вікні після руху серво */
 
     /* PIR */
     bool            pir_valid;
@@ -74,9 +75,21 @@ typedef struct
 /* Нульовий стан = стан після старту, тож окрема ініціалізація на платі не потрібна */
 static sec_state_t s;
 
+/* Остання команда серво (SmartLock_ServoMoved). Пише задача fsm, читає security: окремо від s,
+ * бо memset в SmartLock_SecurityInit не має стирати чужий запис; одне слово — атомарно. */
+static volatile uint32_t s_servo_ms;
+static volatile bool     s_servo_moved;
+
 void SmartLock_SecurityInit(void)
 {
     (void)memset(&s, 0, sizeof(s));
+    s_servo_moved = false;
+}
+
+void SmartLock_ServoMoved(uint32_t now_ms)
+{
+    s_servo_ms    = now_ms;
+    s_servo_moved = true;
 }
 
 bool SlSecurity_MpuHealthy(void)
@@ -103,6 +116,11 @@ uint32_t SlSecurity_EventsLost(void)
 uint32_t SlSecurity_DoorRetries(void)
 {
     return s.door_retries;
+}
+
+uint32_t SlSecurity_DoorServoHolds(void)
+{
+    return s.door_holds;
 }
 
 /* Минуло не менше interval мс від last (різниця беззнакова — переповнення безпечне) */
@@ -136,6 +154,15 @@ static bool door_poll(uint32_t now_ms, uint32_t inputs)
         }
         s.door_pending = SL_EV_NONE;
         return true;
+    }
+
+    /* Серво щойно рухалось: рівень лише відстежуємо, а антидребезг відлічуємо заново від кінця
+     * вікна — поштовх засувки не стає DOOR_OPEN, а справжнє відчинення підтвердиться пізніше */
+    if (s_servo_moved && !elapsed(now_ms, s_servo_ms, TBD_DOOR_SERVO_HOLD_MS))
+    {
+        s.raw_since_ms = now_ms;
+        s.door_holds++;
+        return false;
     }
 
     if (!elapsed(now_ms, s.raw_since_ms, TBD_DOOR_DEBOUNCE_MS))

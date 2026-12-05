@@ -15,7 +15,7 @@
   *              (late — натискання коду, прийняті з відкладених серій фронтів, коли цикл
   *               стояв у довгій операції; key_lost — фронти, відкинуті через повне
   *               кільце; issue #51, #54)
-  *            DIAG name=security mpu_ok=0|1 mpu_err=<n> mpu_zero=<n> lost=<n> door_retries=<n>
+  *            DIAG name=security mpu_ok=0|1 mpu_err=<n> mpu_zero=<n> lost=<n> door_retries=<n> door_hold=<n>
   *            DIAG name=env dht_err=<n> bmp_err=<n> warnings=<n> post_failed=<n>
   *            DIAG name=journal pending=<n> max_depth=<n> stored=<n> unsaved=<n> dropped=<n> last_seq=<n>
   *            DIAG name=camlink requested=<n> rejected=<n> ok=<n> failed=<n> timeouts=<n> unknown=<n> no_id=<n> pending=<n>
@@ -56,10 +56,10 @@ void SmartLock_PrintDiag(void)
     printf("DIAG name=buttons dropped=%lu late=%lu key_lost=%lu\r\n",
            (unsigned long)SmartLock_ButtonsDropped(), (unsigned long)SmartLock_ButtonsLate(),
            (unsigned long)Platform_KeyLost());
-    printf("DIAG name=security mpu_ok=%u mpu_err=%lu mpu_zero=%lu lost=%lu door_retries=%lu\r\n",
+    printf("DIAG name=security mpu_ok=%u mpu_err=%lu mpu_zero=%lu lost=%lu door_retries=%lu door_hold=%lu\r\n",
            SlSecurity_MpuHealthy() ? 1U : 0U, (unsigned long)SlSecurity_MpuErrors(),
            (unsigned long)SlSecurity_MpuZeroSamples(), (unsigned long)SlSecurity_EventsLost(),
-           (unsigned long)SlSecurity_DoorRetries());
+           (unsigned long)SlSecurity_DoorRetries(), (unsigned long)SlSecurity_DoorServoHolds());
     printf("DIAG name=env dht_err=%lu bmp_err=%lu warnings=%lu post_failed=%lu\r\n",
            (unsigned long)SmartLock_EnvDhtErrors(), (unsigned long)SmartLock_EnvBmpErrors(),
            (unsigned long)SmartLock_EnvWarningsPosted(), (unsigned long)SmartLock_EnvPostFailed());

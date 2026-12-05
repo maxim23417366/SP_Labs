@@ -38,6 +38,13 @@ static void out_servo(uint32_t pulse_us)
     Platform_ServoSetPulseUs(pulse_us);
 }
 
+/* ЛР4 (K03, FR-13): рух засувки під час роботи — security на час руху не вірить геркону */
+static void out_servo_move(uint32_t pulse_us, uint32_t now_ms)
+{
+    out_servo(pulse_us);
+    SmartLock_ServoMoved(now_ms);
+}
+
 static uint32_t out_log(sl_log_type_t type, uint32_t arg)
 {
     return SmartLock_LogEvent(type, arg);
@@ -85,15 +92,15 @@ static void enter_exit_delay(uint32_t now_ms, uint32_t stamp_ms)
 
 static void enter_locked(uint32_t now_ms)
 {
-    out_servo(TBD_SERVO_LOCK_US);
+    out_servo_move(TBD_SERVO_LOCK_US, now_ms);
     s_fsm.state = SL_STATE_LOCKED;
     s_fsm.delay_done = false;
     (void)out_log(SL_LOG_LOCKED, (uint32_t)(now_ms - s_fsm.t_start_ms));
 }
 
-static void enter_unlocked_by_code(uint32_t code_arg)
+static void enter_unlocked_by_code(uint32_t code_arg, uint32_t now_ms)
 {
-    out_servo(TBD_SERVO_UNLOCK_US);
+    out_servo_move(TBD_SERVO_UNLOCK_US, now_ms);
     s_fsm.state = SL_STATE_UNLOCKED;
     (void)out_log(SL_LOG_ACCESS_GRANTED, code_arg);
     (void)out_log(SL_LOG_UNLOCKED, 0U);
@@ -169,7 +176,7 @@ static void handle_event(const sl_event_t *ev, uint32_t now_ms)
     case SL_EV_CODE_OK:
         if (locked)
         {
-            enter_unlocked_by_code(ev->arg);
+            enter_unlocked_by_code(ev->arg, now_ms);
         }
         else
         {

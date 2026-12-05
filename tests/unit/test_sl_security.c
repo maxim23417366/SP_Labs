@@ -204,6 +204,75 @@ static void fill_queue(void)
   }
 }
 
+/* ---- K03 (FR-13): геркон після руху серво --------------------------------------------- */
+
+/* Двері зачинено і підтверджено; повертає час наступного опитування */
+static uint32_t closed_door_at(uint32_t t)
+{
+  door_closed();
+  (void)poll(t);
+  (void)poll(t + TBD_DOOR_DEBOUNCE_MS);
+  expect_ev(SL_EV_DOOR_CLOSED, 0U);
+  expect_none();
+  return t + TBD_DOOR_DEBOUNCE_MS + STEP_MS;
+}
+
+/* Стенд (K03-check): засувка штовхає двері — геркон розімкнений ≈ 120…220 мс після LOCKED.
+ * Раніше це був DOOR_OPEN (у LOCKED — FORCED_OPEN), тепер поштовх у вікні серво не рахується. */
+static void test_door_push_by_servo_gives_no_event(void)
+{
+  uint32_t t = closed_door_at(1000U);
+  uint32_t t_servo = t;
+
+  SmartLock_ServoMoved(t_servo);
+  run(&t, 120U / STEP_MS);
+  door_open();                                  /* поштовх: розімкнено довше за антидребезг */
+  while ((uint32_t)(t - t_servo) < 120U + TBD_DOOR_DEBOUNCE_MS + 60U)
+  {
+    (void)poll(t);
+    t += STEP_MS;
+  }
+  door_closed();
+  run(&t, (TBD_DOOR_SERVO_HOLD_MS + TBD_DOOR_DEBOUNCE_MS) / STEP_MS + 2U);
+  expect_none();
+  TEST_ASSERT_TRUE(SlSecurity_DoorServoHolds() > 0U);
+}
+
+/* Справжнє відчинення під час руху серво не губиться: DOOR_OPEN через вікно + антидребезг */
+static void test_door_really_opened_after_servo_is_reported_late(void)
+{
+  uint32_t t = closed_door_at(1000U);
+  uint32_t t_servo = t;
+
+  SmartLock_ServoMoved(t_servo);
+  door_open();
+  while ((uint32_t)(t - t_servo) < TBD_DOOR_SERVO_HOLD_MS + TBD_DOOR_DEBOUNCE_MS - STEP_MS)
+  {
+    (void)poll(t);
+    t += STEP_MS;
+  }
+  expect_none();
+  run(&t, 2U);
+  expect_ev(SL_EV_DOOR_OPEN, 0U);
+  expect_none();
+}
+
+/* Після вікна серво антидребезг такий самий, як був (100 мс) */
+static void test_door_debounce_unchanged_after_servo_window(void)
+{
+  uint32_t t = closed_door_at(1000U);
+
+  SmartLock_ServoMoved(t);
+  run(&t, TBD_DOOR_SERVO_HOLD_MS / STEP_MS + 1U);
+  expect_none();
+  door_open();
+  (void)poll(t);
+  (void)poll(t + TBD_DOOR_DEBOUNCE_MS - 1U);
+  expect_none();
+  (void)poll(t + TBD_DOOR_DEBOUNCE_MS);
+  expect_ev(SL_EV_DOOR_OPEN, 0U);
+}
+
 /* ---- init ------------------------------------------------------------------------------ */
 static void test_init_posts_nothing(void)
 {
@@ -1084,6 +1153,9 @@ int main(void)
   RUN_TEST(test_door_queue_full_retries_until_posted);
   RUN_TEST(test_door_pending_keeps_order_of_new_transition);
   RUN_TEST(test_door_pending_then_state_returns);
+  RUN_TEST(test_door_push_by_servo_gives_no_event);
+  RUN_TEST(test_door_really_opened_after_servo_is_reported_late);
+  RUN_TEST(test_door_debounce_unchanged_after_servo_window);
   RUN_TEST(test_pir_rising_edge_gives_motion);
   RUN_TEST(test_pir_held_level_and_falling_edge_give_nothing);
   RUN_TEST(test_pir_high_at_start_is_baseline_only);

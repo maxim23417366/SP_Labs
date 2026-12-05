@@ -50,6 +50,11 @@ bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
  * вибірок TAMPER (FR-06). Слабка: MOTION за фронтом PIR. */
 bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
 
+/* ЛР4 (K03, FR-13): FSM щойно дала команду серво (LOCK / UNLOCK). Security на
+ * TBD_DOOR_SERVO_HOLD_MS не підтверджує зміну геркона: засувка штовхає двері. Викликає задача
+ * fsm, читає задача security — лише запис часу. Слабка — нічого. */
+void SmartLock_ServoMoved(uint32_t now_ms);
+
 /* Раз на TBD_PERIOD_ENV_US */
 bool SmartLock_EnvPoll(uint32_t now_ms);
 
