@@ -1,23 +1,25 @@
-# Сценарії ОС (os-scenarios.md §1) — результати прогону
-> **Оновлено 2026-12-08.** Остаточний перелік зарахованих прогонів — `docs/lab_4/bench-runs.md`.
-> Логи OS-1, OS-2, OS-4, OS-5 на 745fba5 (і `-r2`, `invalid_dht_off/`) видалено: їх замінили прогони на d62755e / b8a294c
-> (`*-d62755e_*`, `*-b8a294c_*`). Таблиця нижче — історичний перший прогін; для OS-3 і OS-6 логи 745fba5 залишаються чинними.
+# Сценарії ОС (os-scenarios.md §1) — результати
 
-Прошивки: `C:\Users\maxn2\Downloads\scenarii\*.bin`, git `745fba5`; стенд I01; 2026-12-04; виконав Непорожній.
-Логи: `<ім'я>_uart_raw.txt` (+ `_conditions.md`; `_bridge_log.txt` — прогони через serial_bridge, `_uart_ts.txt` — через uart_capture.py).
+Стенд I01; виконав Непорожній. Таблиця відповідає зарахованим прогонам у `docs/lab_4/bench-runs.md` (там дати, тривалість, дії).
+Логи: `<прогін>_uart_raw.txt`, `_conditions.md`, `_bridge_log.txt` (serial_bridge) або `_uart_ts.txt` (uart_capture.py, лише OS-6).
+Перші прогони OS-1 / OS-2 / OS-4 / OS-5 на 745fba5 замінено і їх логи видалено (див. bench-runs.md, «Не зараховані прогони»).
 
-| Сценарій | Лог | Результат | Ключові числа |
-|---|---|---|---|
-| OS-1 м'ютекс | OS-1-mutex | PASS | очікування mSpi min/avg/max 819 / 836 / 869 мс (10 утримань ≈ 849 мс) |
-| OS-1 семафор | OS-1-sem | PASS | 855 / 1205 / 1431 мс — +1 або +2 сплески hog (≈ 300 мс) |
-| OS-2 check2 | OS-2-check2, -r2 | НЕ ВИКОНАНО — збірка | `OS2 env_stack_words=160`; `STACK task=env reserved=636 used=468 free=168` — стек більший за HWM, переповнення немає. Потрібно ≈ 102–106 слів |
-| OS-2 check0 | OS-2-check0-r2 | НЕ ВИКОНАНО — збірка | `env used=472 free=164`, збоїв немає |
-| OS-3 голодування | OS-3-starvation | PASS | busy 30.01–40.01 с; PING у вікні → PONG на 40.018 с; UART мовчить 10 с; JITTER env max 10.013 с missed=1; TASKS busy 12.2 %; LOCKED на 22.6 с замість 15 с (перехід припав на вікно) |
-| OS-4 без очікування | OS-4-nowait, -r2 | PASS (зауваження) | OSQ sent=5000 received=1008 dropped=3992, 5.00 с; EVQ dropped=0 — лічильник не рахує генератор |
-| OS-4 з тайм-аутом | OS-4-timeout, -r2 | PASS | sent=5000 received=5000 dropped=0, потік 24.96 с (≈ 200 Гц замість 1000) |
-| OS-5 heap | OS-5-heap, -r2 | PASS | OS5 alloc bytes=2048 → FATAL malloc_failed free=1008 (heap 1024); після хука — повна зупинка, UART не відповідає |
-| OS-6 тік 1000 | OS-6-tick1000 | PASS | див. нижче |
-| OS-6 тік 100 | OS-6-tick100 | PASS | див. нижче |
+| Сценарій | Лог | Прошивка | Результат | Ключові числа |
+|---|---|---|---|---|
+| OS-1 м'ютекс | OS-1-mutex-d62755e, `OS-1-mutex.sr` | d62755e | PASS | очікування mSpi (probe, prio 3) min/avg/max 819 / 830 / 869 мс; утримання 918 / 925 / 961 мс (n=10); TASKS holder 10.9 %, hog 21.6 %, probe 0.0 % |
+| OS-1 семафор | OS-1-sem-d62755e, `OS-1-sem.sr` | d62755e | PASS — інверсія відтворена | очікування 856 / 1197 / 1432 мс; утримання 940 / 1288 / 1524 мс — +1 або +2 сплески hog (≈ 300 мс); TASKS hog 24.2 %, holder 6.6 %, probe 0.0 % |
+| OS-2 check2 | OS-2-check2-b8a294c | b8a294c | PASS | `OS2 env_stack_words=102 check=2` → ≈ 2 с → `FATAL stack_overflow task=env`; далі плата не відповідає |
+| OS-2 check0 | OS-2-check0-b8a294c | b8a294c | PASS (поведінку записано) | `check=0` → ≈ 2 с плата замовкла без повідомлення і без перезапуску |
+| OS-3 голодування | OS-3-starvation | 745fba5 | PASS | busy 30.01–40.01 с; PING у вікні → PONG на 40.018 с; UART мовчить 10 с; JITTER env max 10.013 с missed=1; TASKS busy 12.2 %; LOCKED на 22.6 с замість 15 с (перехід припав на вікно) |
+| OS-4 без очікування | OS-4-nowait-d62755e | d62755e | PASS (зауваження) | OSQ sent=5000 received=1008 dropped=3992, 5.00 с; EVQ dropped=0 — лічильник не рахує генератор |
+| OS-4 з тайм-аутом | OS-4-timeout-d62755e | d62755e | PASS | OSQ sent=5000 received=5000 dropped=0, потік 24.96 с (≈ 200 Гц замість 1000) |
+| OS-5 heap | OS-5-heap-d62755e, OS-5-heap-d62755e-r2 | d62755e | PASS (двічі) | `OSHEAP free=1024 total=1024` → `OS5 alloc bytes=2048` → `FATAL malloc_failed free=1008`; після хука плата не відповідає |
+| OS-6 тік 1000 | OS-6-tick1000, `OS-6-tick1000.sr` | 745fba5 | PASS | див. нижче |
+| OS-6 тік 100 | OS-6-tick100, `OS-6-tick100.sr` | 745fba5 | PASS | див. нижче |
+
+OS-1: різниця між варіантами видна й на аналізаторі (D3 = PB0 hog, D5 = PB12 holder): з м'ютексом holder успадковує
+пріоритет — утримання ≈ 920–930 мс, а сплеск hog розтягується до 860 мс; із семафором hog витісняє holder — утримання
+≈ 1230 мс, усередині рівно один сплеск hog 300 мс.
 
 ## OS-6: 1000 Гц проти 100 Гц (S3, 11 хв, UART 20 Гц, LOCKED)
 
@@ -48,7 +50,7 @@
 нижчим пріоритетом), і хук тіку запізнюється до ≈ 1.7 мс; це ж пояснює JITTER security до ±10–20 мс.
 Запис tick1000 (1.7 с) зйомку не охопив — для порівняння треба повторити його під час `CAM TEST`.
 
-## Після сценаріїв — звичайна прошивка main b153f2c
+## Після сценаріїв 745fba5 (OS-3, OS-6) — звичайна прошивка main b153f2c
 
 Лог: `OS_after_main_b153f2c_bridge_log.txt`.
 * `BUILD,…,git=b153f2c,…,loop=freertos`.
@@ -57,7 +59,7 @@
 * B1: `btn_b1_press → btn_b1_handled` 29 мкс, `LOCK_ACTIVATED` → `LOCKED` 15000 мс.
   Реакцію на B1 саме у збірці OS-4 після потоку не перевірено (B1 під час прогонів OS-4 не натискали).
 
-## OS-2 повторно — збірки b8a294c (H05, стек env 102 слова = 408 Б), 2026-12-05
+## OS-2 — подробиці (збірки b8a294c, H05: стек env 102 слова = 408 Б), 2026-12-05
 
 | Лог | Результат |
 |---|---|
@@ -66,3 +68,8 @@
 | OS-2_after_main_71fc281_bridge_log.txt | після сценарію — main 71fc281: `LOG,SUMMARY valid=1809 damaged=1 order=ok` — `damaged` не зріс (єдиний — старий 0x00BCA0) |
 
 Прошивки: `E:\SP_Labs\os2_b8a294c\OS-2-check2.bin`, `OS-2-check0.bin` (git=b8a294c).
+
+## Після сценаріїв d62755e
+
+`OS-5_after_main_d62755e_bridge_log.txt`, `OS-5_r2_after_main_d62755e_bridge_log.txt` — повернення на main d62755e після OS-5.
+Після OS-1 / OS-4 (2026-12-07) прошито main d62755e: `LOG,MOUNT valid=1822 damaged=1` — нових пошкоджень немає (деталі в bench-runs.md).
