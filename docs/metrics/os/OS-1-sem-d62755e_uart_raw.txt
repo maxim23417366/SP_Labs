@@ -1,0 +1,341 @@
+BUILD,fw=SmartLock,lab=LR3,git=d62755e,cpu_hz=96000000,loop=freertos
+=== Sm
+artLock: peripheral check (LR1, step 6) ===
+[INIT ] I2C1 READY, SPI2 READY, TIM3 READY, USART2 READY -> OK
+[CLOCK] SYSCLK=96000000 HCLK=96000000 PCLK1=48000000 PCLK2=96000000 Hz -> OK
+[I2C1 ] scan 0x08..0x77:
+        0x1D  LSM303D accel/mag (GY-89)
+        0x21  OV7670 camera (SCCB)
+        0x68  MPU-6050
+        0x6B  L3GD20 gyro (GY-89)
+        0x77  BMP180 baro (GY-89)
+        5 device(s) found -> OK
+[SPI2 ] W25Q64 JEDEC ID: EF 40 17 (Winbond, 64 Mbit) -> OK
+[TIM3 ] PWM CH1 (PA6): 50 Hz, pulse 1500 us -> OK
+=== RESULT: ALL OK ===
+# SmartLock selftest v2 (LR2)
+I2C,scan,0x1D,0x21,0x68,0x6B,0x77
+ST,START
+ST,UART,OK,baud=115200
+ST,MPU6050,WARN,who=0x68,a_g=0.924,ax_g=-0.600,ay_g=-0.203,az_g=-0.674,gyro_max_dps=13.3,t_c=29.9
+ST,BMP180,OK,id=0x55,t_c=27.2,p_hpa=1011.00
+ST,L3GD20,OK,addr=0x6B,who=0xD4
+ST,LSM303D,WARN,addr=0x1D,who=0x49,role=FR06_accel,raw=7FF8,7FF8,4207,a_g=3.007,ax_g=1.998,ay_g=1.998,az_g=1.031
+ST,W25Q64,OK,jedec=EF4017,size_mbit=64
+ST,OV7670,OK,pid=0x76,ver=0x73,vsync_hz=1
+ST,DHT11,OK,t_c=28.9,rh=26.1,raw=1A011C0940,crc=OK
+ST,SERVO_PWM,OK,freq_hz=50,pulse_us=1500,note=no_feedback
+ST,GPIO,OK,btn=1111,lock_b1=1,door=0,pir=0,mpu_int=0
+ST,SUMMARY,WARN,ok=8,warn=2,fail=0,skip=0
+# commands: s selftest | i i2c scan | g gpio watch on/off | m accel x10 (LSM303D, FR-06) | b bmp180
+#           h dht11 x5 | j jedec | f flash r/w | 1/2/3 servo 1000/1500/2000us
+#           a accel diag (LSM303D) | c camera id | k camera slow PCLK on/off | x NACK demo | l LR1 loop traffic | ? help
+#           w flash persist write | v flash persist verify | t sensor read timing
+#           d journal dump | e journal +100 test events | z corrupt newest record | LOG ERASE erase journal
+#           p frame write 38400 B (+journal) | o frame verify last
+LOG,MOUNT,result=mounted,valid=1820,damaged=1,next_seq=3100,boot=251,head=1181,us=259561
+LOG,seq=3100,boot=251,t_ms=1736,type=BOOT,arg=224556382,arg2=0,frame=none,crc=ok
+FRM,MOUNT,frames=126,next_id=592,us=19683
+CAM,init,status=ok,pid=0x76,ver=0x73,clkrc=0x0F,failed_reg=0x00
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+OS_SCENARIO n=1 log=OS-1-sem tick_hz=1000
+EVT t_us=133303 name=fsm_door_closed
+EVT,id=3101,t_ms=1975,name=DOOR_CLOSED,arg=0,flash=ok
+LOAD pct=10
+LOAD pct=8
+ENV,dht=ok,t_c=28.7,rh=26,bmp=ok,p_pa=101096
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.7,rh=26,bmp=ok,p_pa=101090
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.6,rh=26,bmp=ok,p_pa=101103
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.7,rh=26,bmp=ok,p_pa=101096
+LOAD pct=12
+OS1 calib reads=822 us_per_read=1033
+LOAD pct=8
+EVT t_us=10025833 name=spi_hold_start_0
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+EVT t_us=10113289 name=spi_wait_start
+EVT t_us=10965359 name=spi_hold_done_0
+EVT t_us=10969324 name=spi_wait_done
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=28.8,rh=26,bmp=ok,p_pa=101106
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101093
+LOAD pct=13
+EVT t_us=15974684 name=spi_hold_start_1
+LOAD pct=9
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101093
+EVT t_us=16068679 name=spi_wait_start
+LOAD pct=14
+EVT t_us=17496671 name=spi_hold_done_1
+EVT t_us=17500641 name=spi_wait_done
+ENV,dht=ok,t_c=28.8,rh=26,bmp=ok,p_pa=101090
+LOAD pct=9
+LOAD pct=12
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+LOAD pct=8
+LOAD pct=12
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+LOAD pct=8
+EVT t_us=22503713 name=spi_hold_start_2
+EVT t_us=22600680 name=spi_wait_start
+LOAD pct=14
+EVT t_us=23730065 name=spi_hold_done_2
+EVT t_us=23735642 name=spi_wait_done
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101090
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101103
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+EVT t_us=28738694 name=spi_hold_start_3
+EVT t_us=28838680 name=spi_wait_start
+LOAD pct=9
+EVT t_us=29965153 name=spi_hold_done_3
+EVT t_us=29969121 name=spi_wait_done
+ENV,dht=ok,t_c=29.2,rh=26,bmp=ok,p_pa=101100
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101087
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101103
+LOAD pct=12
+EVT t_us=34973684 name=spi_hold_start_4
+EVT t_us=35068680 name=spi_wait_start
+LOAD pct=9
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101103
+LOAD pct=12
+EVT t_us=36495655 name=spi_hold_done_4
+EVT t_us=36499630 name=spi_wait_done
+LOAD pct=9
+ENV,dht=ok,t_c=28.7,rh=26,bmp=ok,p_pa=101103
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101096
+LOAD pct=12
+LOAD pct=8
+EVT t_us=41502708 name=spi_hold_start_5
+EVT t_us=41598680 name=spi_wait_start
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101109
+LOAD pct=13
+EVT t_us=42729033 name=spi_hold_done_5
+EVT t_us=42734594 name=spi_wait_done
+LOAD pct=9
+ENV,dht=ok,t_c=28.7,rh=26,bmp=ok,p_pa=101100
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+LOAD pct=8
+EVT t_us=47737712 name=spi_hold_start_6
+EVT t_us=47833680 name=spi_wait_start
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101106
+LOAD pct=13
+EVT t_us=48963907 name=spi_hold_done_6
+EVT t_us=48967876 name=spi_wait_done
+LOAD pct=9
+ENV,dht=ok,t_c=28.8,rh=26,bmp=ok,p_pa=101093
+LOAD pct=12
+LOAD pct=8
+EVT t_us=51417039 name=pir_trig
+EVT t_us=51417073 name=pir_handled
+EVT t_us=51417125 name=fsm_motion
+ENV,dht=ok,t_c=29.2,rh=26,bmp=ok,p_pa=101103
+LOAD pct=13
+LOAD pct=8
+EVT t_us=53970684 name=spi_hold_start_7
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101096
+EVT t_us=54067679 name=spi_wait_start
+LOAD pct=14
+LOAD pct=8
+EVT t_us=55494667 name=spi_hold_done_7
+EVT t_us=55498669 name=spi_wait_done
+ENV,dht=ok,t_c=28.7,rh=26,bmp=ok,p_pa=101100
+LOAD pct=14
+EVT t_us=56487562 name=pir_trig
+EVT t_us=56487591 name=pir_handled
+LOAD pct=9
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101093
+LOAD pct=12
+EVT t_us=60501684 name=spi_hold_start_8
+EVT t_us=60598680 name=spi_wait_start
+EVT t_us=60927125 name=pir_trig
+EVT t_us=60927155 name=pir_handled
+EVT t_us=60927207 name=fsm_motion
+LOAD pct=10
+EVT t_us=61739932 name=spi_hold_done_8
+EVT t_us=61743913 name=spi_wait_done
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101093
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=29.2,rh=26,bmp=ok,p_pa=101096
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101096
+LOAD pct=12
+EVT t_us=66747684 name=spi_hold_start_9
+EVT t_us=66843681 name=spi_wait_start
+LOAD pct=9
+EVT t_us=67976046 name=spi_hold_done_9
+EVT t_us=67980018 name=spi_wait_done
+ENV,dht=ok,t_c=29.2,rh=26,bmp=ok,p_pa=101090
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101090
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101093
+LOAD pct=12
+OS1 done holds=10
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101093
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101096
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101093
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101087
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101095
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101096
+LOAD pct=13
+STATS_BEGIN git=d62755e t_us=90453311 loops=0
+STAT name=loop n=0 min_us=0 avg_us=0 max_us=0
+CPU name=cpu_load windows=90 min_pm=79 avg_pm=105 max_pm=139
+STAT name=fsm n=4 min_us=8 avg_us=20 max_us=29
+POLL name=fsm polls=93 runs=4
+STAT name=buttons n=0 min_us=0 avg_us=0 max_us=0
+POLL name=buttons polls=1 runs=0
+STAT name=security n=4526 min_us=35 avg_us=1579 max_us=1589
+JITTER name=security period_us=20000 min_us=-14631 max_us=2 missed=0
+JHIST name=security n=4523 h_lt100us=4521 h_lt1ms=0 h_lt10ms=1 h_lt100ms=1 h_ge100ms=0
+STAT name=env n=45 min_us=40632 avg_us=44261 max_us=47276
+JITTER name=env period_us=2000000 min_us=-27 max_us=948 missed=0
+JHIST name=env n=44 h_lt100us=43 h_lt1ms=1 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=91 runs=0
+STAT name=storage n=1 min_us=9378 avg_us=9378 max_us=9378
+POLL name=storage polls=906 runs=1
+STAT name=cmd n=5 min_us=3 avg_us=3 max_us=3
+POLL name=cmd polls=9052 runs=5
+STAT name=logger n=135 min_us=1179 avg_us=3060 max_us=9261
+POLL name=logger polls=9130 runs=135
+STAT name=btn_b1_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=3 min_us=13 avg_us=14 max_us=17
+OVR name=pir count=0
+STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=mpu count=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=evq_wait n=3 min_us=30 avg_us=554 max_us=1603
+EVQ len=8 pending=0 max_depth=1 posted=3 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=1
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=UNLOCKED ignored=2 cam_rejected=0
+DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0
+DIAG name=security mpu_ok=1 mpu_err=0 mpu_zero=0 lost=0 door_retries=0 door_hold=0
+DIAG name=env dht_err=0 bmp_err=0 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=1 stored=1 unsaved=0 dropped=0 last_seq=3101
+DIAG name=camlink requested=0 rejected=0 ok=0 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=0 rejected=0 stored=0 capture_err=0 store_err=0 pending=0
+DIAG name=capgate windows=0 deferred_logger=0 deferred_env=0 deferred_storage=0 deferred_cmd=0 unguarded=0 late_lines=0
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=90453294 name=uart_cmd_rx
+EVT t_us=90701291 name=uart_cmd_tx
+LOAD pct=34
+ENV,dht=ok,t_c=28.8,rh=26,bmp=ok,p_pa=101095
+LOAD pct=12
+LOAD pct=8
+EVT t_us=93413303 name=fsm_tamper
+EVT t_us=93421199 name=mpu_int
+EVT t_us=93421230 name=mpu_handled
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101095
+LOAD pct=13
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+STACK task=Tmr_Svc reserved=1024 used=112 free=912
+STACK task=buttons reserved=636 used=192 free=444
+STACK task=security reserved=892 used=388 free=504
+STACK task=fsm reserved=636 used=228 free=408
+STACK task=cmd reserved=2044 used=908 free=1136
+STACK task=probe reserved=1020 used=232 free=788
+STACK task=storage reserved=1404 used=536 free=868
+STACK task=env reserved=1404 used=468 free=936
+STACK task=hog reserved=1020 used=104 free=916
+STACK task=logger reserved=1276 used=652 free=624
+STACK task=camera reserved=1404 used=140 free=1264
+STACK task=holder reserved=1020 used=456 free=564
+STACK task=IDLE reserved=512 used=40 free=472
+STACK task=MSP reserved=4096 used=720 free=3376
+# OSHEAP: no pvPortMalloc yet (all kernel objects static), heap unused
+OSHEAP free=4096 min_ever_free=4096 total=4096
+EVT t_us=94473295 name=uart_cmd_rx
+EVT t_us=94566856 name=uart_cmd_tx
+LOAD pct=18
+ENV,dht=ok,t_c=29.0,rh=26,bmp=ok,p_pa=101087
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+# unknown command 'DIAG', HELP for list
+EVT t_us=98480955 name=uart_cmd_rx
+EVT t_us=98484935 name=uart_cmd_tx
+LOAD pct=9
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101100
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101093
+LOAD pct=12
+
+
+#BRIDGE 2026-12-07T22:41:29 send TASKS
+TASKS_BEGIN total=12235623038
+TASK name=Tmr_Svc prio=7 runtime=177138647 pct=1.4
+TASK name=buttons prio=6 runtime=2909 pct=0.0
+TASK name=security prio=5 runtime=969829741 pct=7.9
+TASK name=fsm prio=4 runtime=373538 pct=0.0
+TASK name=cmd prio=3 runtime=58927026 pct=0.5
+TASK name=probe prio=3 runtime=1064370 pct=0.0
+TASK name=storage prio=3 runtime=3435184 pct=0.0
+TASK name=env prio=2 runtime=63795766 pct=0.5
+TASK name=hog prio=2 runtime=2961843988 pct=24.2
+TASK name=logger prio=2 runtime=69258802 pct=0.6
+TASK name=camera prio=1 runtime=276753 pct=0.0
+TASK name=holder prio=1 runtime=806743398 pct=6.6
+TASK name=IDLE prio=0 runtime=7122859660 pct=58.2
+TASKS_END
+EVT t_us=125620111 name=uart_cmd_rx
+EVT t_us=125693490 name=uart_cmd_tx
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101084
+ENV,dht=ok,t_c=28.9,rh=26,bmp=ok,p_pa=101093
