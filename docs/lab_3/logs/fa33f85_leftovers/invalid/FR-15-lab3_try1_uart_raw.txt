@@ -1,0 +1,351 @@
+t=33
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99083
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99068
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99086
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99080
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99083LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99094
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99091
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99097
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99097
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99094
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99086
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99106
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99091
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99091
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99094
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99091
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99086
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99097
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99088
+LOAD pct=12
+LOAD pct=8
+EVT t_us=1083531760 name=pir_trig
+EVT t_us=1083540063 name=pir_handled
+EVT t_us=1083548780 name=fsm_motion
+EVT t_us=1083771497 name=uart_cmd_rx
+EVT t_us=1083771508 name=mark_1
+EVT t_us=1083771514 name=uart_cmd_tx
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99091
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99085
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99085
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99082
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99082
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99076
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99088
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99096
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99093
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99096
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99093
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99096
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99096
+LOAD pct=12
+LOAD pct=8
+EVT t_us=1109244339 name=pir_trig
+EVT t_us=1109260075 name=pir_handled
+EVT t_us=1109268793 name=fsm_motion
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99084
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99093
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99084
+LOAD pct=12
+LOAD pct=8
+EVT t_us=1115645647 name=pir_trig
+EVT t_us=1115660059 name=pir_handled
+EVT t_us=1115645649 name=mpu_int
+EVT t_us=1115660072 name=mpu_handled
+EVT t_us=1115762382 name=mpu_int
+EVT t_us=1115780075 name=mpu_handled
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99093
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99084
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99099
+LOAD pct=12
+LOAD pct=8
+EVT t_us=1121774651 name=mpu_int
+EVT t_us=1121780077 name=mpu_handled
+EVT t_us=1121832416 name=mpu_int
+EVT t_us=1121840064 name=mpu_handled
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99096
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99093
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99084
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99073
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=98973
+EVT t_us=1132059474 name=btn_b1_press
+EVT t_us=1132060053 name=btn_b1_handled
+LOAD pct=13
+EVT t_us=1132059466 name=pir_trig
+EVT t_us=1132060082 name=pir_handled
+EVT t_us=1132059470 name=mpu_int
+EVT t_us=1132060094 name=mpu_handled
+EVT t_us=1132069486 name=fsm_motion
+EVT t_us=1132279305 name=pir_trig
+EVT t_us=1132280078 name=pir_handled
+EVT t_us=1132279303 name=mpu_int
+EVT t_us=1132280091 name=mpu_handled
+LOAD pct=11
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=120195
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=98997
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=99685
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=ok,p_pa=98985
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=13
+I2C,RECOVER,ok,n=1,fail=1
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+EVT t_us=1180368666 name=btn_b1_press
+EVT t_us=1180370059 name=btn_b1_handled
+EVT t_us=1180368656 name=pir_trig
+EVT t_us=1180380061 name=pir_handled
+EVT t_us=1180368661 name=mpu_int
+EVT t_us=1180380074 name=mpu_handled
+EVT t_us=1180388786 name=fsm_motion
+EVT t_us=1180578736 name=btn_b1_press
+EVT t_us=1180580056 name=btn_b1_handled
+EVT t_us=1180578730 name=pir_trig
+EVT t_us=1180580085 name=pir_handled
+EVT t_us=1180578732 name=mpu_int
+EVT t_us=1180580097 name=mpu_handled
+EVT t_us=1180770921 name=mpu_int
+EVT t_us=1180780065 name=mpu_handled
+LOAD pct=13
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=11
+LOAD pct=8
+EVT t_us=1183710579 name=mpu_int
+EVT t_us=1183720075 name=mpu_handled
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=12
+EVT t_us=1184730513 name=mpu_int
+EVT t_us=1184740073 name=mpu_handled
+LOAD pct=9
+EVT t_us=1185107763 name=mpu_int
+EVT t_us=1185120076 name=mpu_handled
+EVT t_us=1185630474 name=pir_trig
+EVT t_us=1185640065 name=pir_handled
+EVT t_us=1185630475 name=mpu_int
+EVT t_us=1185640078 name=mpu_handled
+ENV,dht=ok,t_c=26.7,rh=27,bmp=err
+LOAD pct=13
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=99091
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=99088
+LOAD pct=12
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=99085
+EVT t_us=1192053982 name=mpu_int
+EVT t_us=1192060064 name=mpu_handled
+LOAD pct=13
+LOAD pct=8
+ENV,dht=err,bmp=ok,p_pa=99091
+LOAD pct=12
+EVT t_us=1194661646 name=fsm_tamper
+LOAD pct=8
+ENV,dht=ok,t_c=31.9,rh=23,bmp=ok,p_pa=99094
+LOAD pct=12
+LOAD pct=8
+EVT t_us=1197683684 name=pir_trig
+EVT t_us=1197700063 name=pir_handled
+EVT t_us=1197708777 name=fsm_motion
+EVT t_us=1197801662 name=fsm_tamper
+ENV,dht=ok,t_c=29.1,rh=30,bmp=ok,p_pa=99094
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=29.1,rh=30,bmp=ok,p_pa=99097
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.1,rh=30,bmp=ok,p_pa=99091
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=29.1,rh=30,bmp=ok,p_pa=99091
+LOAD pct=12
+STATS_BEGIN git=fa33f85 t_us=1204477241 loops=52010646
+STAT name=loop n=52010646 min_us=16 avg_us=19 max_us=253035
+CPU name=cpu_load windows=1204 min_pm=81 avg_pm=101 max_pm=329
+STAT name=fsm n=22 min_us=6 avg_us=10 max_us=12
+POLL name=fsm polls=52010647 runs=22
+STAT name=buttons n=118625 min_us=7 avg_us=12 max_us=24
+JITTER name=buttons period_us=10000 min_us=-8284 max_us=252521 missed=604
+JHIST name=buttons n=118624 h_lt100us=114923 h_lt1ms=628 h_lt10ms=2469 h_lt100ms=603 h_ge100ms=1
+STAT name=security n=59625 min_us=22 avg_us=1570 max_us=10603
+JITTER name=security period_us=20000 min_us=-18284 max_us=252533 missed=580
+JHIST name=security n=59624 h_lt100us=57942 h_lt1ms=447 h_lt10ms=606 h_lt100ms=628 h_ge100ms=1
+STAT name=env n=602 min_us=28422 avg_us=41410 max_us=42010
+JITTER name=env period_us=2000000 min_us=-1721 max_us=1721 missed=0
+JHIST name=env n=601 h_lt100us=403 h_lt1ms=184 h_lt10ms=14 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=52010647 runs=0
+STAT name=storage n=1 min_us=7423 avg_us=7423 max_us=7423
+POLL name=storage polls=52010647 runs=1
+STAT name=mem n=1204 min_us=107 avg_us=108 max_us=110
+JITTER name=mem period_us=1000000 min_us=-43617 max_us=43529 missed=0
+JHIST name=mem n=1203 h_lt100us=67 h_lt1ms=0 h_lt10ms=157 h_lt100ms=979 h_ge100ms=0
+STAT name=uart n=1311 min_us=4 avg_us=1625 max_us=253021
+POLL name=uart polls=52010646 runs=1311
+STAT name=btn_b1_lat n=3 min_us=572 avg_us=1090 max_us=1386
+OVR name=btn_b1 count=2
+STAT name=pir_lat n=25 min_us=608 avg_us=10190 max_us=19964
+OVR name=pir count=4
+STAT name=mpu_lat n=14 min_us=618 avg_us=8249 max_us=17685
+OVR name=mpu count=7
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=evq_wait n=21 min_us=20 avg_us=7437 max_us=9379
+EVQ len=8 pending=0 max_depth=1 posted=21 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=1
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=UNLOCKED ignored=20 cam_rejected=0
+DIAG name=buttons dropped=0 late=0 key_lost=0
+DIAG name=security mpu_ok=1 mpu_err=3 mpu_zero=0 lost=0 door_retries=0
+DIAG name=env dht_err=4 bmp_err=24 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=1 stored=1 unsaved=0 dropped=0 last_seq=3469
+DIAG name=camlink requested=0 rejected=0 ok=0 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=0 rejected=0 stored=0 capture_err=0 store_err=0 pending=0
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=1204477234 name=uart_cmd_rx
+EVT t_us=1204727073 name=uart_cmd_tx
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+EVT t

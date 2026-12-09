@@ -1,0 +1,308 @@
+D pct=34
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99123
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99118
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99123
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99126
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99141
+LOAD pct=12
+STATS,reset
+EVT t_us=6595569596 name=uart_cmd_rx
+EVT t_us=6595569613 name=stats_reset
+EVT t_us=6595570866 name=uart_cmd_tx
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99126
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99123
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99141
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+EVT t_us=6613834307 name=uart_cmd_rx
+EVT t_us=6613834318 name=mark_1
+EVT t_us=6613834324 name=uart_cmd_tx
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+I2C,RECOVER,err=bus,note=lines_low,n=3,fail=74
+MPU,FAULT,err=bus
+LOAD pct=11
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+ENV,dht=ok,t_c=27.3,rh=28,bmp=err
+LOAD pct=3
+LOAD pct=0
+MPU,RECOVER,ok,n=3
+EVT t_us=6679864585 name=uart_cmd_rx
+EVT t_us=6679864595 name=mark_2
+EVT t_us=6679864601 name=uart_cmd_tx
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99137
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99134
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99141
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99141
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99141
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99129
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99126
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99126
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99141
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99132
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99135
+LOAD pct=12
+LOAD pct=8
+STATS_BEGIN git=fa33f85 t_us=6735784983 loops=6312603
+STAT name=loop n=6312603 min_us=16 avg_us=18 max_us=43651
+CPU name=cpu_load windows=140 min_pm=2 avg_pm=61 max_pm=132
+STAT name=fsm n=0 min_us=0 avg_us=0 max_us=0
+POLL name=fsm polls=6312603 runs=0
+STAT name=buttons n=13871 min_us=12 avg_us=12 max_us=14
+JITTER name=buttons period_us=10000 min_us=-8475 max_us=41643 missed=70
+JHIST name=buttons n=13870 h_lt100us=13476 h_lt1ms=63 h_lt10ms=261 h_lt100ms=70 h_ge100ms=0
+STAT name=security n=6968 min_us=8 avg_us=838 max_us=1572
+JITTER name=security period_us=20000 min_us=-8463 max_us=41640 missed=39
+JHIST name=security n=6967 h_lt100us=6785 h_lt1ms=37 h_lt10ms=106 h_lt100ms=39 h_ge100ms=0
+STAT name=env n=70 min_us=28172 avg_us=35654 max_us=41930
+JITTER name=env period_us=2000000 min_us=-1603 max_us=1606 missed=0
+JHIST name=env n=69 h_lt100us=50 h_lt1ms=11 h_lt10ms=8 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=6312603 runs=0
+STAT name=storage n=0 min_us=0 avg_us=0 max_us=0
+POLL name=storage polls=6312603 runs=0
+STAT name=mem n=140 min_us=107 avg_us=108 max_us=110
+JITTER name=mem period_us=1000000 min_us=-43528 max_us=43528 missed=0
+JHIST name=mem n=139 h_lt100us=12 h_lt1ms=0 h_lt10ms=6 h_lt100ms=121 h_ge100ms=0
+STAT name=uart n=166 min_us=4 avg_us=1208 max_us=8693
+POLL name=uart polls=6312603 runs=166
+STAT name=btn_b1_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=btn_b1 count=7
+STAT name=pir_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=pir count=12
+STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=mpu count=61
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=evq_wait n=0 min_us=0 avg_us=0 max_us=0
+EVQ len=8 pending=0 max_depth=0 posted=0 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=9
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=UNLOCKED ignored=154 cam_rejected=0
+DIAG name=buttons dropped=0 late=1 key_lost=0
+DIAG name=security mpu_ok=1 mpu_err=17 mpu_zero=0 lost=0 door_retries=0
+DIAG name=env dht_err=111 bmp_err=100 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=2 stored=32 unsaved=0 dropped=0 last_seq=3500
+DIAG name=camlink requested=11 rejected=0 ok=11 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=11 rejected=0 stored=11 capture_err=0 store_err=0 pending=0
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=6735784976 name=uart_cmd_rx
+EVT t_us=6736027100 name=uart_cmd_tx
+ENV,dht=ok,t_c=27.3,rh=28,bmp=ok,p_pa=99138
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+EVT 

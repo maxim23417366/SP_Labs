@@ -1,0 +1,460 @@
+ENV,dht=ok,t_c=34.0,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=34.2,rh=20,bmp=ok,p_pa=99215
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=34.1,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=34.0,rh=20,bmp=ok,p_pa=99209
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.8,rh=20,bmp=ok,p_pa=99209
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.8,rh=20,bmp=ok,p_pa=99221
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.8,rh=20,bmp=ok,p_pa=99209
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.6,rh=20,bmp=ok,p_pa=99209
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.6,rh=20,bmp=ok,p_pa=99206
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.6,rh=20,bmp=ok,p_pa=99201
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.6,rh=20,bmp=ok,p_pa=99203
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.6,rh=20,bmp=ok,p_pa=99218
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.5,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.3,rh=20,bmp=ok,p_pa=99207
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.3,rh=20,bmp=ok,p_pa=99215
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.3,rh=20,bmp=ok,p_pa=99201
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.2,rh=20,bmp=ok,p_pa=99207
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.1,rh=20,bmp=ok,p_pa=99216
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.1,rh=20,bmp=ok,p_pa=99213
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.0,rh=20,bmp=ok,p_pa=99207
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.0,rh=20,bmp=ok,p_pa=99201
+LOAD pct=12
+EVT t_us=4162553018 name=uart_cmd_rx
+EVT t_us=4162553029 name=mark_1
+EVT t_us=4162553035 name=uart_cmd_tx
+LOAD pct=9
+ENV,dht=ok,t_c=33.0,rh=20,bmp=ok,p_pa=99216
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.0,rh=20,bmp=ok,p_pa=99213
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.0,rh=20,bmp=ok,p_pa=99213
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.0,rh=20,bmp=ok,p_pa=99210
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.1,rh=20,bmp=ok,p_pa=99203
+LOAD pct=12
+LOAD pct=8
+EVT t_us=4173759040 name=pir_trig
+EVT t_us=4173760078 name=pir_handled
+EVT t_us=4173768789 name=fsm_motion
+ENV,dht=ok,t_c=33.2,rh=20,bmp=ok,p_pa=99224
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=33.7,rh=20,bmp=ok,p_pa=99198
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=33.9,rh=20,bmp=ok,p_pa=99203
+LOAD pct=12
+LOAD pct=8
+EVT t_us=4179816074 name=pir_trig
+EVT t_us=4179820043 name=pir_handled
+ENV,dht=ok,t_c=34.2,rh=20,bmp=ok,p_pa=99196
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=34.6,rh=20,bmp=ok,p_pa=99210
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=34.8,rh=20,bmp=ok,p_pa=99209
+EVT t_us=4184293827 name=pir_trig
+EVT t_us=4184300065 name=pir_handled
+EVT t_us=4184308777 name=fsm_motion
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=35.3,rh=21,bmp=ok,p_pa=99208
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=35.8,rh=20,bmp=ok,p_pa=99213
+LOAD pct=12
+EVT t_us=4188924093 name=pir_trig
+EVT t_us=4188940062 name=pir_handled
+LOAD pct=9
+ENV,dht=ok,t_c=36.2,rh=20,bmp=ok,p_pa=99203
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=36.6,rh=20,bmp=ok,p_pa=99214
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=37.0,rh=20,bmp=ok,p_pa=99210
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=37.3,rh=20,bmp=ok,p_pa=99219
+EVT t_us=4196093242 name=pir_trig
+EVT t_us=4196100070 name=pir_handled
+EVT t_us=4196108782 name=fsm_motion
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=37.5,rh=20,bmp=ok,p_pa=99203
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=37.9,rh=20,bmp=ok,p_pa=99215
+LOAD pct=12
+LOAD pct=8
+EVT t_us=4201800499 name=pir_trig
+EVT t_us=4201820061 name=pir_handled
+ENV,dht=ok,t_c=38.2,rh=20,bmp=ok,p_pa=99221
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=38.7,rh=20,bmp=ok,p_pa=99206
+LOAD pct=12
+EVT t_us=4204561648 name=fsm_tamper
+LOAD pct=8
+ENV,dht=ok,t_c=38.9,rh=20,bmp=ok,p_pa=99200
+EVT t_us=4206082175 name=pir_trig
+EVT t_us=4206100069 name=pir_handled
+EVT t_us=4206108781 name=fsm_motion
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=39.1,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.5,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.9,rh=20,bmp=ok,p_pa=99222
+EVT t_us=4212212627 name=pir_trig
+EVT t_us=4212220059 name=pir_handled
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=40.2,rh=20,bmp=ok,p_pa=99213
+LOAD pct=12
+EVT t_us=4215255120 name=pir_trig
+EVT t_us=4215260062 name=pir_handled
+EVT t_us=4215268777 name=fsm_motion
+LOAD pct=9
+ENV,dht=ok,t_c=40.4,rh=20,bmp=ok,p_pa=99216
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.4,rh=20,bmp=ok,p_pa=99219
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.7,rh=20,bmp=ok,p_pa=99222
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.9,rh=20,bmp=ok,p_pa=99222
+LOAD pct=12
+EVT t_us=4222904066 name=pir_trig
+EVT t_us=4222920076 name=pir_handled
+LOAD pct=9
+ENV,dht=ok,t_c=41.2,rh=20,bmp=ok,p_pa=99219
+LOAD pct=12
+LOAD pct=8
+EVT t_us=4225637348 name=pir_trig
+EVT t_us=4225640068 name=pir_handled
+EVT t_us=4225648784 name=fsm_motion
+ENV,dht=ok,t_c=41.2,rh=20,bmp=ok,p_pa=99216
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=41.7,rh=20,bmp=ok,p_pa=99210
+LOAD pct=12
+EVT t_us=4229040995 name=pir_trig
+EVT t_us=4229060078 name=pir_handled
+LOAD pct=9
+ENV,dht=ok,t_c=41.5,rh=20,bmp=ok,p_pa=99225
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.5,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+EVT t_us=4233081749 name=pir_trig
+EVT t_us=4233100067 name=pir_handled
+LOAD pct=9
+ENV,dht=ok,t_c=41.7,rh=20,bmp=ok,p_pa=99223
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.7,rh=20,bmp=ok,p_pa=99223
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99211
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99211
+LOAD pct=12
+EVT t_us=4240912933 name=pir_trig
+EVT t_us=4240920064 name=pir_handled
+EVT t_us=4240928776 name=fsm_motion
+LOAD pct=9
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99230
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99224
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99221
+LOAD pct=12
+EVT t_us=4247278269 name=pir_trig
+EVT t_us=4247280069 name=pir_handled
+LOAD pct=9
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99217
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99217
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99214
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99214
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99230
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99218
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99224
+LOAD pct=12
+LOAD pct=8
+EVT t_us=4265547664 name=uart_cmd_rx
+EVT t_us=4265547675 name=mark_2
+EVT t_us=4265547681 name=uart_cmd_tx
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99221
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99233
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.7,rh=20,bmp=ok,p_pa=99218
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.7,rh=20,bmp=ok,p_pa=99225
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.7,rh=20,bmp=ok,p_pa=99231
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99219
+EVT,id=3578,t_ms=4271875,name=ENV_WARNING,arg=1,flash=ok
+EVT t_us=4276043686 name=fsm_env_warning
+LOAD pct=13
+LOAD pct=8
+EVT t_us=4277482314 name=pir_trig
+EVT t_us=4277500069 name=pir_handled
+EVT t_us=4277508781 name=fsm_motion
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99225
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=42.4,rh=20,bmp=ok,p_pa=99223
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99217
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99223
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99217
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=42.2,rh=20,bmp=ok,p_pa=99229
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99218
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.9,rh=20,bmp=ok,p_pa=99227
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.7,rh=20,bmp=ok,p_pa=99218
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.5,rh=20,bmp=ok,p_pa=99215
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.5,rh=20,bmp=ok,p_pa=99230
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.5,rh=20,bmp=ok,p_pa=99215
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.5,rh=20,bmp=ok,p_pa=99209
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.2,rh=20,bmp=ok,p_pa=99216
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.2,rh=20,bmp=ok,p_pa=99216
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.2,rh=20,bmp=ok,p_pa=99219
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.2,rh=20,bmp=ok,p_pa=99222
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.0,rh=20,bmp=ok,p_pa=99222
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=41.0,rh=20,bmp=ok,p_pa=99207
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.7,rh=20,bmp=ok,p_pa=99219
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.5,rh=20,bmp=ok,p_pa=99213
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.5,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.2,rh=20,bmp=ok,p_pa=99214
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.2,rh=20,bmp=ok,p_pa=99217
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.2,rh=20,bmp=ok,p_pa=99214
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=40.0,rh=20,bmp=ok,p_pa=99217
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.8,rh=20,bmp=ok,p_pa=99223
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.8,rh=20,bmp=ok,p_pa=99214
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.6,rh=20,bmp=ok,p_pa=99223
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.6,rh=20,bmp=ok,p_pa=99211
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.6,rh=20,bmp=ok,p_pa=99220
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.6,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.4,rh=20,bmp=ok,p_pa=99215
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.2,rh=20,bmp=ok,p_pa=99224
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.2,rh=20,bmp=ok,p_pa=99224
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=39.0,rh=20,bmp=ok,p_pa=99230
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=38.8,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=38.8,rh=20,bmp=ok,p_pa=99221
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=38.7,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=38.5,rh=20,bmp=ok,p_pa=99212
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=38.7,rh=20,bmp=ok,p_pa=99218
+LOAD pct=12
+LOAD pct=8
+STATS_BEGIN git=fa33f85 t_us=4361751021 loops=54799375
+STAT name=loop n=54799375 min_us=16 avg_us=19 max_us=256978
+CPU name=cpu_load windows=1271 min_pm=81 avg_pm=101 max_pm=328
+STAT name=fsm n=32 min_us=7 avg_us=11 max_us=16
+POLL name=fsm polls=54799375 runs=32
+STAT name=buttons n=125194 min_us=12 avg_us=12 max_us=24
+JITTER name=buttons period_us=10000 min_us=-8714 max_us=252665 missed=638
+JHIST name=buttons n=125193 h_lt100us=120641 h_lt1ms=399 h_lt10ms=3515 h_lt100ms=636 h_ge100ms=2
+STAT name=security n=62916 min_us=1570 avg_us=1570 max_us=1595
+JITTER name=security period_us=20000 min_us=-18284 max_us=252660 missed=632
+JHIST name=security n=62915 h_lt100us=61191 h_lt1ms=399 h_lt10ms=680 h_lt100ms=643 h_ge100ms=2
+STAT name=env n=635 min_us=36436 avg_us=41844 max_us=41932
+JITTER name=env period_us=2000000 min_us=-4372 max_us=4367 missed=0
+JHIST name=env n=634 h_lt100us=371 h_lt1ms=251 h_lt10ms=12 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=54799375 runs=0
+STAT name=storage n=16 min_us=7087 avg_us=7519 max_us=8378
+POLL name=storage polls=54799375 runs=16
+STAT name=mem n=1271 min_us=107 avg_us=108 max_us=108
+JITTER name=mem period_us=1000000 min_us=-43529 max_us=43529 missed=0
+JHIST name=mem n=1270 h_lt100us=17 h_lt1ms=0 h_lt10ms=245 h_lt100ms=1008 h_ge100ms=0
+STAT name=uart n=1420 min_us=4 avg_us=1856 max_us=256964
+POLL name=uart polls=54799375 runs=1420
+STAT name=btn_b1_lat n=3 min_us=4359 avg_us=5817 max_us=7718
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=25 min_us=1031 avg_us=10331 max_us=19596
+OVR name=pir count=0
+STAT name=mpu_lat n=1 min_us=19606 avg_us=19606 max_us=19606
+OVR name=mpu count=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=evq_wait n=28 min_us=20 avg_us=5664 max_us=8815
+EVQ len=8 pending=0 max_depth=1 posted=28 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=16
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=UNLOCKED ignored=105 cam_rejected=0
+DIAG name=buttons dropped=0 late=3 key_lost=0
+DIAG name=security mpu_ok=1 mpu_err=0 mpu_zero=0 lost=0 door_retries=0
+DIAG name=env dht_err=6 bmp_err=0 warnings=1 post_failed=0
+DIAG name=journal pending=0 max_depth=2 stored=75 unsaved=0 dropped=0 last_seq=3578
+DIAG name=camlink requested=7 rejected=0 ok=7 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=7 rejected=0 stored=7 capture_err=0 store_err=0 pending=0
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=4361751013 name=uart_cmd_rx
+EVT t_us=4362001915 name=uart_cmd_tx
+ENV,dht=ok,t_c=38.4,rh=20,bmp=ok,p_pa=99218
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+EV
