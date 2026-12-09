@@ -3,7 +3,7 @@
 Стенд I01, 2026-12-09, виконав Непорожній. Прошивка: `firmware/build/firmware.bin`, `STATS_BEGIN git=d62755e`, без змін.
 Пороги: `TBD_TAMPER_THRESHOLD_MG=200`, `TBD_TAMPER_MIN_INTERVAL_MS=1000`, `TBD_PIR_MIN_INTERVAL_MS=8000`. Час у `_bridge_log` — UTC.
 Механіка: MPU-6050 закріплено окремо від макетки з кнопками; PIR — Tx на мінімальний час утримання, розвернуто від оператора.
-Фото стенда: `docs/lab_4/img/stand1.jpg` … `stand5.jpg` (додано в I02, коміт 8f4b923).
+Фото стенда після переробки (MPU-6050 знято зі стінки з кнопками): `docs/lab_4/img/stand6.jpg`, `stand7.jpg` (коміт f4356f9); загальний вигляд — `stand1.jpg` … `stand5.jpg` (I02).
 
 | Перевірка | Файли | Результат |
 |---|---|---|
