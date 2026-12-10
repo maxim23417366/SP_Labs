@@ -1,0 +1,6179 @@
+=8
+ENV,dht=ok,t_c=27.8,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.8,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.9,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.8,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.8,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.8,rLOAD pct=8
+EVT t_us=839449171 name=btn_b1_press
+EVT t_us=839450052 name=btn_b1_handled
+EVT,id=3606,t_ms=840225,name=LOCK_ACTIVATED,arg=15000,flash=ok
+EVT t_us=839470075 name=fsm_lock_request
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+EVT,id=3607,t_ms=855225,name=LOCKED,arg=15000,flash=ok
+LOAD pct=9
+EVT t_us=855742323 name=uart_cmd_rx
+EVT t_us=855742334 name=mark_1
+EVT t_us=855742340 name=uart_cmd_tx
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99457
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99457
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+EVT t_us=1442359085 name=uart_cmd_rx
+EVT t_us=1442359096 name=mark_2
+EVT t_us=1442359101 name=uart_cmd_tx
+LOAD pct=9
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+EVT t_us=1444520000 name=pir_trig
+EVT t_us=1444520076 name=pir_handled
+CAM,photo,event=3608,status=ok,cap=ok,capture_us=1236848,store_us=871693,aec=ok
+EVT,id=3608,t_ms=1444375,name=MOTION,arg=0,flash=ok
+EVT t_us=1444528791 name=fsm_motion
+EVT t_us=1444528798 name=alarm_triggered
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+EVT,id=3609,t_ms=1446401,name=PHOTO,arg=749,ref=3608,flash=ok
+LOAD pct=86
+EVT t_us=1444528813 name=capture_start
+EVT t_us=1445768073 name=capture_done
+EVT t_us=1445768081 name=flash_wr_start
+EVT t_us=1446639781 name=flash_wr_done
+LOAD pct=15
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+EVT t_us=1450559685 name=pir_trig
+EVT t_us=1450560071 name=pir_handled
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99457
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99457
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99457
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99452
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+EVT t_us=2032513174 name=uart_cmd_rx
+EVT t_us=2032513185 name=mark_3
+EVT t_us=2032513191 name=uart_cmd_tx
+LOAD pct=13
+CAM,photo,event=3610,status=ok,cap=ok,capture_us=1954716,store_us=859973,aec=ok
+EVT,id=3610,t_ms=2032321,name=TAMPER,arg=240,flash=ok
+EVT t_us=2033441649 name=fsm_tamper
+EVT t_us=2033441665 name=capture_start
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+EVT,id=3611,t_ms=2035054,name=PHOTO,arg=750,ref=3610,flash=ok
+LOAD pct=80
+EVT t_us=2035398793 name=capture_done
+EVT t_us=2035398801 name=flash_wr_start
+CAM,photo,event=3612,status=ok,cap=ok,capture_us=1184313,store_us=873493,aec=ok
+EVT,id=3612,t_ms=2035135,name=TAMPER,arg=230,flash=ok
+EVT t_us=2036258781 name=flash_wr_done
+EVT t_us=2036342941 name=fsm_tamper
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+EVT,id=3613,t_ms=2037112,name=PHOTO,arg=751,ref=3612,flash=ok
+LOAD pct=100
+EVT t_us=2036344548 name=capture_start
+EVT t_us=2037531273 name=capture_done
+EVT t_us=2037531281 name=flash_wr_start
+EVT t_us=2038404781 name=flash_wr_done
+LOAD pct=15
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99460
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99489
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+EVT t_us=2618644302 name=uart_cmd_rx
+EVT t_us=2618644312 name=mark_4
+EVT t_us=2618644318 name=uart_cmd_tx
+LOAD pct=9
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+EVT t_us=2621510047 name=code_key_press
+EVT t_us=2621530061 name=code_key_handled
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+EVT t_us=2622320062 name=code_key_press
+EVT t_us=2622340049 name=code_key_handled
+EVT t_us=2622430045 name=code_key_dup_3
+LOAD pct=14
+EVT t_us=2623080056 name=code_key_press
+EVT t_us=2623100064 name=code_key_handled
+EVT t_us=2623230050 name=code_key_dup_2
+LOAD pct=9
+EVT t_us=2623880052 name=code_key_press
+EVT t_us=2623900068 name=code_key_handled
+EVT,id=3614,t_ms=2621738,name=ACCESS_GRANTED,arg=4,flash=ok
+EVT t_us=2623909858 name=fsm_code_ok
+EVT,id=3615,t_ms=2621738,name=UNLOCKED,arg=0,flash=ok
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+EVT t_us=2624043699 name=code_key_dup_4
+LOAD pct=15
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99463
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+EVT t_us=3213265727 name=uart_cmd_rx
+EVT t_us=3213265737 name=mark_5
+EVT t_us=3213265743 name=uart_cmd_tx
+LOAD pct=9
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+EVT t_us=3215490506 name=btn_b1_press
+EVT t_us=3215500057 name=btn_b1_handled
+EVT,id=3616,t_ms=3212462,name=LOCK_ACTIVATED,arg=15000,flash=ok
+EVT t_us=3215521650 name=fsm_lock_request
+EVT t_us=3215643206 name=btn_b1_press
+EVT t_us=3215650052 name=btn_b1_handled
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=15
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+EVT,id=3617,t_ms=3227460,name=LOCKED,arg=15000,flash=ok
+LOAD pct=9
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+CAM,photo,event=3618,status=ok,cap=ok,capture_us=1913430,store_us=857253,aec=ok
+EVT,id=3618,t_ms=3233109,name=TAMPER,arg=118,flash=ok
+EVT t_us=3236201655 name=fsm_tamper
+EVT t_us=3236201672 name=capture_start
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+EVT,id=3619,t_ms=3235795,name=PHOTO,arg=752,ref=3618,flash=ok
+LOAD pct=82
+EVT t_us=3238117513 name=capture_done
+EVT t_us=3238117521 name=flash_wr_start
+EVT t_us=3238974781 name=flash_wr_done
+LOAD pct=14
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+EVT t_us=3242825573 name=uart_cmd_rx
+EVT t_us=3242825583 name=mark_6
+EVT t_us=3242825589 name=uart_cmd_tx
+LOAD pct=13
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+EVT t_us=3245640050 name=code_key_press
+EVT t_us=3245660059 name=code_key_handled
+EVT t_us=3245740059 name=code_key_dup_4
+LOAD pct=9
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+EVT t_us=3246480048 name=code_key_press
+EVT t_us=3246500053 name=code_key_handled
+LOAD pct=13
+EVT t_us=3247360044 name=code_key_press
+EVT t_us=3247380053 name=code_key_handled
+LOAD pct=9
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+EVT t_us=3248260056 name=code_key_press
+EVT t_us=3248280061 name=code_key_handled
+EVT,id=3620,t_ms=3245092,name=WRONG_CODE,arg=4,flash=ok
+EVT t_us=3248289848 name=fsm_code_wrong
+LOAD pct=14
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99466
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99468
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99455
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99458
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99471
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99474
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99477
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99480
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99489
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99489
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99489
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99483
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99489
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99486
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99492
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99490
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99464
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99492
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99469
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99467
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99487
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99490
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99461
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99484
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99478
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99472
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99481
+LOAD pct=12
+LOAD pct=8
+ENV,dht=ok,t_c=27.7,rh=26,bmp=ok,p_pa=99475
+LOAD pct=12
+STATS_BEGIN git=fa33f85 t_us=4858478694 loops=209310571
+STAT name=loop n=209310571 min_us=16 avg_us=19 max_us=2840076
+CPU name=cpu_load windows=4850 min_pm=81 avg_pm=101 max_pm=999
+STAT name=fsm n=16 min_us=6 avg_us=12 max_us=19
+POLL name=fsm polls=209310572 runs=16
+STAT name=buttons n=477532 min_us=7 avg_us=12 max_us=24
+JITTER name=buttons period_us=10000 min_us=-8403 max_us=2832084 missed=2435
+JHIST name=buttons n=477531 h_lt100us=464584 h_lt1ms=2497 h_lt10ms=8015 h_lt100ms=2430 h_ge100ms=5
+STAT name=security n=239982 min_us=1569 avg_us=1570 max_us=1583
+JITTER name=security period_us=20000 min_us=-15754 max_us=2822085 missed=2433
+JHIST name=security n=239981 h_lt100us=233139 h_lt1ms=1861 h_lt10ms=2546 h_lt100ms=2430 h_ge100ms=5
+STAT name=env n=2428 min_us=40941 avg_us=41880 max_us=41934
+JITTER name=env period_us=2000000 min_us=-998089 max_us=2282091 missed=1
+JHIST name=env n=2427 h_lt100us=1525 h_lt1ms=874 h_lt10ms=21 h_lt100ms=0 h_ge100ms=7
+STAT name=camera n=4 min_us=2068056 avg_us=2448182 max_us=2824945
+POLL name=camera polls=209310572 runs=4
+STAT name=storage n=16 min_us=7105 avg_us=7761 max_us=8389
+POLL name=storage polls=209310572 runs=16
+STAT name=mem n=4853 min_us=107 avg_us=108 max_us=109
+JITTER name=mem period_us=1000000 min_us=-940221 max_us=2272459 missed=4
+JHIST name=mem n=4852 h_lt100us=395 h_lt1ms=0 h_lt10ms=800 h_lt100ms=3650 h_ge100ms=7
+STAT name=uart n=4955 min_us=4 avg_us=1301 max_us=252051
+POLL name=uart polls=209310571 runs=4955
+STAT name=btn_b1_lat n=3 min_us=874 avg_us=5752 max_us=9544
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=2 min_us=69 avg_us=224 max_us=378
+OVR name=pir count=0
+STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=mpu count=0
+STAT name=camera n=4 min_us=1184313 avg_us=1572327 max_us=1954716
+STAT name=flash_frame n=4 min_us=857253 avg_us=865603 max_us=873493
+STAT name=evq_wait n=13 min_us=20 avg_us=6985 max_us=59227
+EVQ len=8 pending=0 max_depth=1 posted=13 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=1
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=LOCKED ignored=4 cam_rejected=0
+DIAG name=buttons dropped=0 late=0 key_lost=0
+DIAG name=security mpu_ok=1 mpu_err=0 mpu_zero=0 lost=0 door_retries=0
+DIAG name=env dht_err=0 bmp_err=0 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=2 stored=16 unsaved=0 dropped=0 last_seq=3620
+DIAG name=camlink requested=4 rejected=0 ok=4 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=4 rejected=0 stored=4 capture_err=0 store_err=0 pending=0
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=4858478686 name=uart_cmd_rx
+EVT t_us=4858735086 name=uart_cmd_tx
+STACK reserved=4096 used=760 free=3336
+HEAP arena=1468 used=1468 free=0
+EVT t_us=4858947542
