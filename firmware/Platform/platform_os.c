@@ -32,6 +32,21 @@ int platform_os_running(void)
   return xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
 }
 
+bool platform_os_preempt_off(void)
+{
+  if (!platform_os_running())
+  {
+    return false;
+  }
+  vTaskSuspendAll();
+  return true;
+}
+
+void platform_os_preempt_on(void)
+{
+  (void)xTaskResumeAll();
+}
+
 /* Мілісекунди → тіки з округленням угору: при 100 Гц (сценарій 6, H05) 1–9 мс
  * дають 1 тік, а не 0 (pdMS_TO_TICKS округлює вниз). */
 static TickType_t ms_to_ticks(uint32_t ms)

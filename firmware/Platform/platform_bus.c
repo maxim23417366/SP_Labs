@@ -296,9 +296,19 @@ static const dev_i2c_bus_t sensor_i2c = { BOARD_SENSOR_I2C, i2c_write, i2c_read_
 
 /* ---- SPI ------------------------------------------------------------------ */
 
+/* ЛР4: кадр W25Q64 (CS↓ … CS↑) не витісняється. Тайм-аут HAL рахує реальний час
+ * (TIM11), а задача, яку витіснили посеред обміну довше за BOARD_SPI_TIMEOUT_MS,
+ * отримувала HAL_TIMEOUT і піднімала CS посеред сторінки. Флешка починала
+ * програмувати обрізані дані, лишалась BUSY після віддачі mSpi, і наступний
+ * запис журналу не встановлював WEL або читав назад не те (I06, S3check-load-rtos:
+ * store_err і LOG,ERR,err=state під потоком UART). Найдовший кадр — сторінка
+ * 256 Б + 4 Б заголовка ≈ 0,7 мс при SCK 3 МГц; переривання при цьому працюють. */
+static bool s_spi_no_preempt;
+
 static void spi_select(void *ctx)
 {
   (void)ctx;
+  s_spi_no_preempt = platform_os_preempt_off();
   HAL_GPIO_WritePin(BOARD_FLASH_CS_PORT, BOARD_FLASH_CS_PIN, GPIO_PIN_RESET);
 }
 
@@ -306,6 +316,11 @@ static void spi_deselect(void *ctx)
 {
   (void)ctx;
   HAL_GPIO_WritePin(BOARD_FLASH_CS_PORT, BOARD_FLASH_CS_PIN, GPIO_PIN_SET);
+  if (s_spi_no_preempt)
+  {
+    s_spi_no_preempt = false;
+    platform_os_preempt_on();
+  }
 }
 
 /* Таймаут HAL рахується на весь обмін, тож для довгих читань флешки

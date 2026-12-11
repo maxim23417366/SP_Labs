@@ -13,6 +13,12 @@
   *          (--wrap). Перший символ рядка бере м'ютекс, символ «\n» — віддає, тож
   *          рядки кількох задач не перемішуються, навіть якщо рядок складають
   *          кілька printf. Формат логів не змінюється.
+  *
+  *          Байти рядка не відправляються циклом очікування: __io_putchar кладе їх
+  *          у кільце uart_tx.c, а відправляє переривання TXE. Коли кільце повне,
+  *          задача спить на семафорі, поки переривання не звільнить половину.
+  *          Там, де спати не можна (до старту ядра, у перериванні, у критичній
+  *          секції, при призупиненому планувальнику, у FATAL), — UartTx_Drain().
   ******************************************************************************
   */
 #include <stdarg.h>
@@ -22,13 +28,17 @@
 #include "platform.h"
 #include "platform_os.h"
 
+#include "uart_tx.h"
+
 #include "FreeRTOS.h"
+#include "semphr.h"
 #include "task.h"
 
 /* ---- прийом ------------------------------------------------------------------- */
 
 void uart_os_rx_kick_from_isr(void);
 void USART2_IRQHandler(void);
+static void tx_wake_from_isr(void);
 
 static TaskHandle_t volatile s_rx_waiter;
 
@@ -70,9 +80,72 @@ void USART2_IRQHandler(void)
     (void)USART2->DR;
     uart_os_rx_kick_from_isr();
   }
+  if (UartTx_Irq())
+  {
+    tx_wake_from_isr();
+  }
 }
 
 /* ---- вивід -------------------------------------------------------------------- */
+
+/* Скільки чекати місця в кільці перед повторною спробою: страховка, якщо
+ * пробудження з переривання розминулося з прапорцем s_tx_waiting */
+#define UART_TX_WAIT_MS  2U
+
+static StaticSemaphore_t  s_tx_sem_buf;
+static SemaphoreHandle_t  s_tx_sem;
+static volatile uint8_t   s_tx_waiting;
+
+static void tx_wake_from_isr(void)
+{
+  BaseType_t woken = pdFALSE;
+
+  if ((s_tx_waiting != 0U) && (s_tx_sem != NULL))
+  {
+    s_tx_waiting = 0U;
+    (void)xSemaphoreGiveFromISR(s_tx_sem, &woken);
+    portYIELD_FROM_ISR(woken);
+  }
+}
+
+/* Задача, планувальник працює, переривання не вимкнені: можна спати */
+static bool tx_can_block(void)
+{
+  return platform_os_running() && (__get_IPSR() == 0U) && (__get_PRIMASK() == 0U) &&
+         (__get_BASEPRI() == 0U);
+}
+
+void uart_os_putc(uint8_t c);
+
+/* Один символ printf (retarget.c) */
+void uart_os_putc(uint8_t c)
+{
+  if (!tx_can_block())
+  {
+    while (!UartTx_Put(c))
+    {
+      UartTx_Drain();
+    }
+    UartTx_Drain();
+    return;
+  }
+  if (s_tx_sem == NULL)
+  {
+    taskENTER_CRITICAL();
+    if (s_tx_sem == NULL)
+    {
+      s_tx_sem = xSemaphoreCreateBinaryStatic(&s_tx_sem_buf);
+    }
+    taskEXIT_CRITICAL();
+  }
+  while (!UartTx_Put(c))
+  {
+    s_tx_waiting = 1U;
+    UartTx_Kick();
+    (void)xSemaphoreTake(s_tx_sem, (TickType_t)platform_os_ticks(UART_TX_WAIT_MS));
+  }
+  UartTx_Kick();
+}
 
 extern volatile char g_uart_tx_last;   /* retarget.c */
 
