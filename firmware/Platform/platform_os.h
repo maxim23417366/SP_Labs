@@ -55,6 +55,12 @@ uint32_t platform_os_ticks(uint32_t ms);
 /* true — м'ютекс тримає поточна задача (рядок ще не закінчено) */
 bool platform_os_held(platform_lock_t which);
 
+/* Короткий обмін, який не можна витісняти (кадр SPI флешки): призупиняє
+ * планувальник, переривання працюють далі. true — призупинено, і тоді
+ * platform_os_preempt_on() обов'язковий; до старту ядра — false, нічого не робить. */
+bool platform_os_preempt_off(void);
+void platform_os_preempt_on(void);
+
 /* Скільки разів Lock() не дочекався м'ютекса */
 uint32_t platform_os_lock_timeouts(platform_lock_t which);
 

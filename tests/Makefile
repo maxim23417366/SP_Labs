@@ -7,6 +7,7 @@
 #                    + ЛР3 (I07): OV7670 і алгоритм захоплення DVP (Platform/camera_dvp.c)
 #                    + ЛР3: прийом USART2 через DMA-кільце (Platform/uart_rx.c, test_uart_rx)
 #                    + ЛР4 (K06): кільце фронтів кнопок коду (Platform/key_edges.c, test_key_edges)
+#                    + ЛР4: вивід USART2 через кільце і TXE (Platform/uart_tx.c, test_uart_tx)
 #   make coverage  — unit-тести + покриття firmware/Devices/*.c (поріг COV_MIN)
 #                    і firmware/App/*.c (поріг COV_MIN_APP), gcov
 #   make run-<name> — зібрати і запустити один тест, напр. make run-sl_fsm
@@ -78,13 +79,17 @@ UART_OBJS := $(BUILD)/plat/uart_rx.o $(BUILD)/doubles/fake_uart_dma.o
 KEYE_BIN  := $(BUILD)/test_key_edges
 KEYE_OBJS := $(BUILD)/plat/key_edges.o
 
-BINS      := $(DRV_BINS) $(APP_BINS) $(HOOKS_WEAK_BIN) $(DVP_BIN) $(UART_BIN) $(KEYE_BIN)
+# ЛР4: вивід USART2 через кільце і переривання TXE на моделі регістрів (fake_uart_tx)
+UTX_BIN   := $(BUILD)/test_uart_tx
+UTX_OBJS  := $(BUILD)/plat/uart_tx.o $(BUILD)/doubles/fake_uart_tx.o
+
+BINS      := $(DRV_BINS) $(APP_BINS) $(HOOKS_WEAK_BIN) $(DVP_BIN) $(UART_BIN) $(KEYE_BIN) $(UTX_BIN)
 
 DEV_HDRS  := $(wildcard $(FW_DEV)/*.h)
 DBL_HDRS  := $(wildcard doubles/*.h)
 
 .PHONY: all run periph unit selftest coverage tools clean
-.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS)
+.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS) $(UTX_OBJS)
 
 all: run
 
@@ -156,6 +161,14 @@ $(BUILD)/plat/key_edges.o: $(FW_PLAT)/key_edges.c $(FW_PLAT)/key_edges.h $(FW_PL
 
 $(KEYE_BIN): unit/test_key_edges.c $(KEYE_OBJS) $(UNITY_OBJ)
 	$(CC) $(CFLAGS_APP) $(COVFLAGS) $< $(KEYE_OBJS) $(UNITY_OBJ) -o $@
+
+# ЛР4: справжній Platform/uart_tx.c, але з fake_uart_tx_port.h замість регістрів USART2
+$(BUILD)/plat/uart_tx.o: $(FW_PLAT)/uart_tx.c $(FW_PLAT)/uart_tx.h doubles/fake_uart_tx_port.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_APP) -DPLATFORM_UART_FAKE $(COVFLAGS) -c $< -o $@
+
+$(UTX_BIN): unit/test_uart_tx.c $(UTX_OBJS) $(UNITY_OBJ)
+	$(CC) $(CFLAGS_APP) $(COVFLAGS) $< $(UTX_OBJS) $(UNITY_OBJ) -o $@
 
 $(UNITY_OBJ): $(UNITY)/unity.c $(UNITY)/unity.h $(UNITY)/unity_internals.h
 	@mkdir -p $(dir $@)
@@ -229,8 +242,8 @@ coverage:
 	    printf "  %-12s lines %6.2f%% of %4d -> %s\n", "TOTAL", pct, tot, ok ? "OK" : "BELOW THRESHOLD"; \
 	    exit !ok }'
 	@echo
-	@echo "======== coverage: firmware/Platform/camera_dvp.c, uart_rx.c, key_edges.c (gcov, line threshold $(COV_MIN_APP)%)"
-	@gcov -n -b -o $(BUILD)/plat $(FW_PLAT)/camera_dvp.c $(FW_PLAT)/uart_rx.c $(FW_PLAT)/key_edges.c | awk -v min=$(COV_MIN_APP) ' \
+	@echo "======== coverage: firmware/Platform/camera_dvp.c, uart_rx.c, key_edges.c, uart_tx.c (gcov, line threshold $(COV_MIN_APP)%)"
+	@gcov -n -b -o $(BUILD)/plat $(FW_PLAT)/camera_dvp.c $(FW_PLAT)/uart_rx.c $(FW_PLAT)/key_edges.c $(FW_PLAT)/uart_tx.c | awk -v min=$(COV_MIN_APP) ' \
 	  /^File / { if (keep && got_l && !got_b) printf "\n"; f = $$2; gsub(/\047/, "", f); sub(/.*\//, "", f); \
 	    keep = ($$2 ~ /Platform\/[^\/]*\.c\047$$/); got_l = 0; got_b = 0; next } \
 	  keep && !got_l && /^Lines executed:/ { p = substr($$2, 10) + 0; n = $$4; got_l = 1; \
