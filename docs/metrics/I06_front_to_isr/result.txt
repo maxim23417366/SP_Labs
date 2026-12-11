@@ -1,0 +1,25 @@
+lab3.npz analyzer events 139 uart pairs 141 matched 139
+ b1: n=61 front->ISR us min -15.0 median -11.0 p95 698.0 max 1627.0
+    during capture n=61 median -11.0 max 1627.0
+    NEG [(np.float64(-11.0), np.float64(13.268)), (np.float64(-15.0), np.float64(21.303)), (np.float64(-11.0), np.float64(32.325)), (np.float64(-8.0), np.float64(46.77)), (np.float64(-11.0), np.float64(55.174))]
+    top [(np.float64(1627.0), np.float64(416.717), True), (np.float64(938.0), np.float64(321.924), True), (np.float64(743.0), np.float64(464.707), True)]
+ pir: n=77 front->ISR us min -8.0 median 0.0 p95 2.0 max 2.0
+    during capture n=1 median -8.0 max -8.0
+    outside capture n=76 median 0.0 max 2.0
+    NEG [(np.float64(-8.0), np.float64(77.851))]
+    top [(np.float64(2.0), np.float64(106.521), False), (np.float64(2.0), np.float64(149.924), False), (np.float64(2.0), np.float64(272.818), False)]
+b1 >100us 5 of 61 ; >1000us 1 ; |x|<=20us 56
+pir >100us 0 of 77 ; >1000us 0 ; |x|<=20us 77
+rtos.npz analyzer events 172 uart pairs 172 matched 172
+ b1: n=56 front->ISR us min -7.0 median -5.0 p95 939.5 max 1675.0
+    during capture n=51 median -5.0 max 1675.0
+    outside capture n=5 median -6.0 max 53.0
+    NEG [(np.float64(-6.0), np.float64(6.231)), (np.float64(-6.0), np.float64(41.375)), (np.float64(-5.0), np.float64(92.047)), (np.float64(-5.0), np.float64(123.748)), (np.float64(-5.0), np.float64(145.277))]
+    top [(np.float64(1675.0), np.float64(444.685), True), (np.float64(1434.0), np.float64(109.746), True), (np.float64(992.0), np.float64(582.297), True)]
+ pir: n=101 front->ISR us min -9.0 median -5.0 p95 -3.0 max -3.0
+    during capture n=1 median -6.0 max -6.0
+    outside capture n=100 median -5.0 max -3.0
+    NEG [(np.float64(-5.0), np.float64(38.186)), (np.float64(-9.0), np.float64(42.928)), (np.float64(-5.0), np.float64(51.194)), (np.float64(-6.0), np.float64(68.683)), (np.float64(-6.0), np.float64(72.853))]
+    top [(np.float64(-3.0), np.float64(721.632), False), (np.float64(-3.0), np.float64(55.254), False), (np.float64(-3.0), np.float64(214.228), False)]
+b1 >100us 8 of 56 ; >1000us 2 ; |x|<=20us 45
+pir >100us 0 of 101 ; >1000us 0 ; |x|<=20us 101
