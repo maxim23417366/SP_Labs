@@ -12,6 +12,9 @@ on:
 # FreeRTOS тепер помилка.
 env:
   RTOS_REQUIRED: 1
+  # ЛР5: те саме для QP/C. 0 — попередження, поки QP/C немає в main; PR, що його
+  # підключає, ставить 1 тут і в Makefile — далі прошивка без QP/C є помилкою.
+  QP_REQUIRED: 0
 
 jobs:
   build-and-test:
@@ -24,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          # K02: ядро FreeRTOS — submodule firmware/Middlewares/FreeRTOS
+          # submodules у firmware/Middlewares: FreeRTOS і (ЛР5) qpc
           submodules: true
 
       # Короткий хеш, як git rev-parse --short у кореневому Makefile; далі передається
@@ -42,11 +45,15 @@ jobs:
       - name: Dependency rule (Devices/ without HAL)
         run: make check-deps
 
+      # ЛР5, методичка §4.4: в App/ немає API синхронізації і затримок FreeRTOS та HAL_Delay
+      - name: Active object rules (no FreeRTOS sync API in App/)
+        run: make ao-check
+
       - name: Firmware build (Docker, arm-none-eabi-gcc)
         run: make build GIT_HASH="$GIT_HASH"
 
-      - name: Single firmware check - FreeRTOS, strong modules, git hash (I10, H06)
-        run: make fw-check REQUIRE_GIT=1 RTOS_REQUIRED="$RTOS_REQUIRED" GIT_HASH="$GIT_HASH"
+      - name: Single firmware check - FreeRTOS, QP/C, strong modules, git hash (I10, H06)
+        run: make fw-check REQUIRE_GIT=1 RTOS_REQUIRED="$RTOS_REQUIRED" QP_REQUIRED="$QP_REQUIRED" GIT_HASH="$GIT_HASH"
 
       - name: Memory report (I06)
         run: make mem-report GIT_HASH="$GIT_HASH"
@@ -107,6 +114,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: firmware-lab3-${{ env.GIT_HASH }}
+          path: |
+            firmware/build/firmware.elf
+            firmware/build/firmware.hex
+            firmware/build/firmware.bin
+            firmware/build/firmware.map
+          if-no-files-found: error
+
+  # ЛР5: прошивка ЛР4 (FreeRTOS) з тегу lab4 — друга точка порівняння. Як і lab3, збирається
+  # й перевіряється скриптами самого тегу; ядро FreeRTOS у тегу — submodule.
+  lab4-tag-build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: lab4
+          submodules: true
+
+      - name: Git hash of the lab4 tag
+        run: echo "GIT_HASH=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: Firmware build of lab4 (Docker, arm-none-eabi-gcc)
+        run: make build GIT_HASH="$GIT_HASH"
+
+      - name: Single firmware check of lab4 - FreeRTOS (rules of the tag)
+        run: make fw-check REQUIRE_GIT=1 RTOS_REQUIRED=1 GIT_HASH="$GIT_HASH"
+
+      - name: Upload lab4 firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-lab4-${{ env.GIT_HASH }}
           path: |
             firmware/build/firmware.elf
             firmware/build/firmware.hex
