@@ -28,6 +28,7 @@
 /* USER CODE BEGIN Includes */
 #include "app.h"
 #include "app_rtos.h"
+#include "bsp.h"
 #include "periph_check.h"
 #include "platform.h"
 /* USER CODE END Includes */
@@ -100,8 +101,9 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   App_Init();
-  /* ЛР4 (K02, K03): задачі й планувальник FreeRTOS; звідси не повертається */
-  AppRtos_Start();
+  /* ЛР5 (K02): QF_init(), задачі ЛР4, що ще не стали AO, старт AO і QF_run() — ядро
+   * FreeRTOS стартує всередині QF_run(); звідси не повертається (Core/Src/bsp.c) */
+  BSP_Run();
   /* USER CODE END 2 */
 
   /* Infinite loop */

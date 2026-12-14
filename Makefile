@@ -155,9 +155,9 @@ ao-check: image
 # REQUIRE_GIT=1 (CI) — збірка без git (nogit) є помилкою.
 # RTOS_REQUIRED=1 — прошивка без FreeRTOS є помилкою (з K02 — за замовчуванням).
 # RTOS_REQUIRED=0 — лише попередження: для збірок без ядра.
-# QP_REQUIRED — те саме для QP/C: 0 до його підключення, потім 1 (тут і в ci.yml).
+# QP_REQUIRED — те саме для QP/C: з K02 (ЛР5) за замовчуванням 1, тут і в ci.yml.
 RTOS_REQUIRED ?= 1
-QP_REQUIRED ?= 0
+QP_REQUIRED ?= 1
 fw-check: build
 	$(DOCKER_RUN) sh -c "tr -d '\r' < scripts/check_firmware.sh | GIT_HASH=$(GIT_HASH) REQUIRE_GIT=$(REQUIRE_GIT) RTOS_REQUIRED=$(RTOS_REQUIRED) QP_REQUIRED=$(QP_REQUIRED) sh"
 

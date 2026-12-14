@@ -30,7 +30,12 @@ CFLAGS_VENDOR := -std=gnu11 -O0 -g -w
 COVFLAGS      := --coverage
 # App/ і fake_platform додатково бачать App/*.h і platform.h (лише його з Platform/:
 # решта Platform/ залежить від HAL і на ПК не збирається)
-CFLAGS_APP     = $(CFLAGS_OWN) -I$(FW_APP) -I$(FW_PLAT)
+# ЛР5 (K02): App/ підключає qpc.h (активні об'єкти). На ПК — QP/C 8.1.6 з тим самим
+# App/qp_config.h, але з хостовим портом qp_host/ (один потік, цикл подій і тік крутить тест)
+# замість ports/freertos прошивки
+QPC     := ../firmware/Middlewares/qpc
+QP_HOST := qp_host
+CFLAGS_APP     = $(CFLAGS_OWN) -I$(FW_APP) -I$(FW_PLAT) -I$(QP_HOST) -I$(QPC)/include
 
 DRIVERS := bmp180 dht11 lsm303d mpu6050 w25q64 crc32 flash_log frame_store ov7670
 DOUBLES := fake_i2c mock_spi fake_delay fake_w25q64
@@ -54,9 +59,14 @@ APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
              sl_camera_frames sl_diag app_wait capture_gate
 APP_TESTS := stand_test app sched rtos_passes fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
-             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam capture_gate
+             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam capture_gate qp_probe
 APP_DBLS  := fake_platform fake_sensors fake_camera
 APP_OBJS  := $(APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
+
+# ЛР5 (K02): ядро QF / QEP на ПК — як у firmware.mk, плюс qf_actq.c (рідні черги AO замість
+# черг FreeRTOS) і хостовий порт qp_host/qf_port.c. Вендорний код — без -Werror і без покриття
+QP_SRCS     := qep_hsm qep_msm qf_act qf_actq qf_defer qf_dyn qf_mem qf_ps qf_qact qf_qeq qf_qmact qf_time
+QP_OBJS     := $(QP_SRCS:%=$(BUILD)/qpc/%.o) $(BUILD)/qpc/qf_port.o
 APP_BINS  := $(APP_TESTS:%=$(BUILD)/test_%)
 APP_HDRS  := $(wildcard $(FW_APP)/*.h) $(FW_PLAT)/platform.h
 COV_MIN_APP ?= 90
@@ -89,7 +99,7 @@ DEV_HDRS  := $(wildcard $(FW_DEV)/*.h)
 DBL_HDRS  := $(wildcard doubles/*.h)
 
 .PHONY: all run periph unit selftest coverage tools clean
-.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS) $(UTX_OBJS)
+.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(QP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS) $(UTX_OBJS)
 
 all: run
 
@@ -129,6 +139,14 @@ $(BUILD)/dev/%.o: $(FW_DEV)/%.c $(DEV_HDRS)
 $(BUILD)/doubles/%.o: doubles/%.c $(DBL_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_OWN) -c $< -o $@
+
+$(BUILD)/qpc/%.o: $(QPC)/src/qf/%.c $(FW_APP)/qp_config.h $(QP_HOST)/qp_port.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_VENDOR) -I$(FW_APP) -I$(QP_HOST) -I$(QPC)/include -c $< -o $@
+
+$(BUILD)/qpc/qf_port.o: $(QP_HOST)/qf_port.c $(QP_HOST)/qp_port.h $(QP_HOST)/qp_host.h $(FW_APP)/qp_config.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_OWN) -I$(FW_APP) -I$(QP_HOST) -I$(QPC)/include -c $< -o $@
 
 $(BUILD)/app/%.o: $(FW_APP)/%.c $(APP_HDRS) $(DEV_HDRS)
 	@mkdir -p $(dir $@)
@@ -183,7 +201,10 @@ APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o $(BUILD)/doubles/fake_app_o
 # прошивка на ПК. Новий модуль, якого немає в APP_SRCS, або два модулі з одним сильним
 # символом зламають лінкування тут, ще до ARM-збірки.
 FW_APP_SRCS := $(sort $(basename $(notdir $(wildcard $(FW_APP)/*.c))))
-APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
+APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o) $(QP_OBJS)
+
+# ЛР5 (K02): тестовий AO на хостовому порті QP/C
+APP_OBJS_qp_probe := $(APP_OBJS) $(BUILD)/app/qp_probe.o $(QP_OBJS)
 
 # ЛР4 (K03): test_os_seam бачить виклики шва App ↔ ОС — сильний fake_app_os.o замість слабких
 # app_os_weak.c (лише тут; test_app_os лінкується без нього) і власний бекенд журналу

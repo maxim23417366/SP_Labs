@@ -12,9 +12,9 @@ on:
 # FreeRTOS тепер помилка.
 env:
   RTOS_REQUIRED: 1
-  # ЛР5: те саме для QP/C. 0 — попередження, поки QP/C немає в main; PR, що його
-  # підключає, ставить 1 тут і в Makefile — далі прошивка без QP/C є помилкою.
-  QP_REQUIRED: 0
+  # ЛР5: те саме для QP/C. K02 підключив QP/C (submodule firmware/Middlewares/qpc) —
+  # прошивка без QP/C тепер помилка.
+  QP_REQUIRED: 1
 
 jobs:
   build-and-test:

@@ -101,8 +101,11 @@
  * пріоритет (як Tmr Svc), а час іншим задачам дає сама камера: між лініями засинає до
  * TBD_CAPTURE_WAKE_MARGIN_US перед наступною лінією (App_CaptureLineGap). Рівний PRIO_CAMERA
  * вимикає підняття. */
+/* ЛР5 (K02): 10 — рівень вікна зйомки AO_TASK_PRIO_CAPTURE (App/ao.h, qp-design.md §6.1), вище за
+ * всі AO (Buttons 9, I2cBus 8): поки камера ще задача ЛР4 (до K05 / K06), AO не перебивають її між
+ * HREF. ЛР4: 7 (#92) */
 #ifndef PRIO_CAMERA_CAPTURE
-#define PRIO_CAMERA_CAPTURE      7U
+#define PRIO_CAMERA_CAPTURE      10U
 #endif
 
 /* camera (K04): за скільки мкс до фронту HREF наступної лінії задача мусить прокинутись зі сну

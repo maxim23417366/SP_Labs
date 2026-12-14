@@ -25,6 +25,7 @@
   ******************************************************************************
   */
 #include "app_rtos.h"
+#include "bsp.h"
 
 #include "main.h"
 #include "app.h"
@@ -767,13 +768,7 @@ void AppRtos_Start(void)
 
   OsScenario_Start();
 
-  vTaskStartScheduler();
-
-  /* Сюди потрапляємо, лише якщо ядру не вистачило heap на IDLE / Tmr Svc */
-  configASSERT(0);
-  for (;;)
-  {
-  }
+  /* ЛР5 (K02): планувальник запускає QF_run() (bsp.c) після старту AO */
 }
 
 /* ---- Лічильник run-time stats: DWT, розширений до 64 біт ---------------------- */
@@ -820,6 +815,7 @@ void vApplicationTickHook(void)
   }
   s_rt_last = now;
 
+  BSP_TickHook();        /* ЛР5 (K02): часові події QP (QTIMEEVT_TICK_FROM_ISR), bsp.c */
   AppRtos_TickExtra();   /* M02 / H05 (слабка, порожня) */
 }
 
@@ -833,7 +829,7 @@ static void fatal_putc(char c)
   USART2->DR = (uint8_t)c;
 }
 
-static void fatal_puts(const char *s)
+void AppRtos_FatalPuts(const char *s)
 {
   while (*s != '\0')
   {
@@ -841,7 +837,7 @@ static void fatal_puts(const char *s)
   }
 }
 
-static void fatal_putu(unsigned v)
+void AppRtos_FatalPutu(unsigned v)
 {
   char buf[10];
   int  n = 0;
@@ -857,11 +853,16 @@ static void fatal_putu(unsigned v)
   }
 }
 
-static void fatal_halt(void)
+void AppRtos_FatalFlush(void)
 {
   while ((USART2->SR & USART_SR_TC) == 0U)
   {
   }
+}
+
+static void fatal_halt(void)
+{
+  AppRtos_FatalFlush();
   for (;;)
   {
   }
@@ -871,28 +872,28 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
   (void)task;
   __disable_irq();
-  fatal_puts("\r\nFATAL stack_overflow task=");
-  fatal_puts((name != NULL) ? name : "?");
-  fatal_puts("\r\n");
+  AppRtos_FatalPuts("\r\nFATAL stack_overflow task=");
+  AppRtos_FatalPuts((name != NULL) ? name : "?");
+  AppRtos_FatalPuts("\r\n");
   fatal_halt();
 }
 
 void vApplicationMallocFailedHook(void)
 {
   __disable_irq();
-  fatal_puts("\r\nFATAL malloc_failed free=");
-  fatal_putu((unsigned)xPortGetFreeHeapSize());
-  fatal_puts("\r\n");
+  AppRtos_FatalPuts("\r\nFATAL malloc_failed free=");
+  AppRtos_FatalPutu((unsigned)xPortGetFreeHeapSize());
+  AppRtos_FatalPuts("\r\n");
   fatal_halt();
 }
 
 void AppRtos_AssertFailed(const char *file, int line)
 {
   __disable_irq();
-  fatal_puts("\r\nFATAL assert file=");
-  fatal_puts((file != NULL) ? file : "?");
-  fatal_puts(" line=");
-  fatal_putu((unsigned)line);
-  fatal_puts("\r\n");
+  AppRtos_FatalPuts("\r\nFATAL assert file=");
+  AppRtos_FatalPuts((file != NULL) ? file : "?");
+  AppRtos_FatalPuts(" line=");
+  AppRtos_FatalPutu((unsigned)line);
+  AppRtos_FatalPuts("\r\n");
   fatal_halt();
 }

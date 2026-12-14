@@ -53,6 +53,7 @@ CORE_SOURCES := \
   Core/Src/syscalls.c \
   Core/Src/stm32f4xx_hal_timebase_tim.c \
   Core/Src/app_rtos.c \
+  Core/Src/bsp.c \
   Core/Src/os_metrics.c \
   Core/Src/os_cost.c \
   Core/Src/os_scenario.c
@@ -71,6 +72,15 @@ RTOS_SOURCES := $(addprefix $(RTOS_DIR)/, \
   tasks.c queue.c list.c timers.c event_groups.c stream_buffer.c \
   portable/GCC/ARM_CM4F/port.c portable/MemMang/heap_4.c)
 
+# ЛР5 (K02): QP/C 8.1.6 поверх того самого FreeRTOS — submodule Middlewares/qpc
+# (git submodule update --init). Методичка ЛР5 §7.5: ядро QF/QEP і порт ports/freertos.
+# Без src/qf/qf_actq.c (черги AO — черги FreeRTOS), src/qk, src/qv, ports/arm-cm (вбудовані ядра).
+# Конфігурація — App/qp_config.h; QS (QP Spy) у GPL-версії відсутній, Q_SPY не визначаємо.
+QPC := Middlewares/qpc
+QP_SRCS := qep_hsm.c qep_msm.c qf_act.c qf_defer.c qf_dyn.c \
+  qf_mem.c qf_ps.c qf_qact.c qf_qeq.c qf_qmact.c qf_time.c
+QP_SOURCES := $(addprefix $(QPC)/src/qf/,$(QP_SRCS)) $(QPC)/ports/freertos/qf_port.c
+
 OWN_SOURCES := $(wildcard Platform/*.c Devices/*.c App/*.c)
 
 ASM_SOURCES := startup_stm32f411xe.s
@@ -88,7 +98,9 @@ C_INCLUDES := \
   -IDrivers/CMSIS/Device/ST/STM32F4xx/Include \
   -IDrivers/CMSIS/Include \
   -I$(RTOS_DIR)/include \
-  -I$(RTOS_DIR)/portable/GCC/ARM_CM4F
+  -I$(RTOS_DIR)/portable/GCC/ARM_CM4F \
+  -I$(QPC)/include \
+  -I$(QPC)/ports/freertos
 
 # ЛР3 (I06): -fstack-usage — файл .su поруч з кожним .o: розмір кадру стека
 # кожної функції (static / dynamic), методичка §5.4
@@ -97,7 +109,7 @@ CFLAGS_BASE := $(MCU) $(C_DEFS) $(C_INCLUDES) $(OPT) -std=gnu11 -g -gdwarf-2 \
 
 # Наш код і код CubeMX: без жодного попередження (вимога 4.5 ЛР2)
 WARN_OWN    := -Wall -Wextra -Werror
-# Вендорський HAL і ядро FreeRTOS: придушено рівно одне попередження і тільки для них —
+# Вендорський HAL, ядро FreeRTOS і QP/C: придушено рівно одне попередження і тільки для них —
 # у HAL є колбеки з параметрами, які вони не використовують
 WARN_VENDOR := -Wall -Wextra -Wno-unused-parameter
 
@@ -116,7 +128,7 @@ LDFLAGS  := $(MCU) -specs=nano.specs -T$(LDSCRIPT) $(WRAP_STDIO) -lc -lm -lnosys
 obj = $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(basename $(1))))
 
 OWN_OBJS    := $(call obj,$(CORE_SOURCES) $(OWN_SOURCES))
-VENDOR_OBJS := $(call obj,$(HAL_SOURCES) $(RTOS_SOURCES))
+VENDOR_OBJS := $(call obj,$(HAL_SOURCES) $(RTOS_SOURCES) $(QP_SOURCES))
 ASM_OBJS    := $(call obj,$(ASM_SOURCES))
 OBJECTS     := $(OWN_OBJS) $(VENDOR_OBJS) $(ASM_OBJS)
 
