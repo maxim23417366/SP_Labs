@@ -78,28 +78,33 @@ int Evt_Format(char *buf, size_t size, uint64_t t_us, const char *name, uint32_t
     return snprintf(buf, size, "EVT t_us=%s name=%s_%lu", num, name, (unsigned long)arg);
 }
 
+bool Evt_NextLine(char *out, size_t size)
+{
+    evt_rec_t r;
+
+    /* Запис забирається з кільця під секцією, форматування — поза нею */
+    App_CriticalEnter();
+    if (s_count == 0U)
+    {
+        App_CriticalExit();
+        return false;
+    }
+    r = s_ring[s_tail];
+    s_tail = (s_tail + 1U) % EVT_RING_LEN;
+    s_count--;
+    App_CriticalExit();
+
+    (void)Evt_Format(out, size, r.t_us, r.name, r.arg);
+    return true;
+}
+
 unsigned Evt_Flush(unsigned max_lines)
 {
     char     line[96];
     unsigned done = 0U;
 
-    while (done < max_lines)
+    while ((done < max_lines) && Evt_NextLine(line, sizeof(line)))
     {
-        evt_rec_t r;
-
-        /* Запис забирається з кільця під секцією, друк — поза нею (UART ≈ 5 мс) */
-        App_CriticalEnter();
-        if (s_count == 0U)
-        {
-            App_CriticalExit();
-            break;
-        }
-        r = s_ring[s_tail];
-        s_tail = (s_tail + 1U) % EVT_RING_LEN;
-        s_count--;
-        App_CriticalExit();
-
-        (void)Evt_Format(line, sizeof(line), r.t_us, r.name, r.arg);
         printf("%s\r\n", line);
         done++;
     }

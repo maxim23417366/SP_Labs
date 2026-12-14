@@ -8,6 +8,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "ao_events.h"
 #include "evt.h"
@@ -62,6 +63,20 @@ bool AoLog(char const *fmt, ...)
     n = vsnprintf(e->text, sizeof(e->text), fmt, ap);
     va_end(ap);
     return log_post(e, n);
+}
+
+bool AoLogText(char const *text, size_t len)
+{
+    LogLineEvt *e = log_new();
+
+    if (e == NULL)
+    {
+        return false;
+    }
+    len = (len < sizeof(e->text)) ? len : (sizeof(e->text) - 1U);
+    memcpy(e->text, text, len);
+    e->text[len] = '\0';
+    return log_post(e, (int)len);
 }
 
 bool AoLogEvt(uint64_t t_us, char const *name, uint32_t arg)

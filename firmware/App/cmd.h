@@ -33,4 +33,9 @@ uint32_t Cmd_LineOverflows(void);
 void     Cmd_RxLost(void);
 uint32_t Cmd_Dropped(void);       /* скільки рядків так відкинуто */
 
+/* ЛР5 (H04): AO Console приймає рядки сама, а лічильники STATS і текст HELP — спільні з cmd.c */
+void        Cmd_CountOverflow(void);
+void        Cmd_CountDropped(void);
+const char *Cmd_HelpLine(uint32_t n);   /* без "\r\n"; NULL — рядків більше немає */
+
 #endif /* CMD_H */

@@ -269,6 +269,26 @@ dev_status_t Platform_I2cProbe(uint8_t addr7);
 #define PLATFORM_UART_LOST   (-2)
 int Platform_UartGetChar(void);
 
+/* ЛР5: вивід для AO Console — кільце uart_tx.c без м'ютекса і без очікування. Write приймає
+ * len ≤ Platform_UartTxFree() байтів і одразу повертається; відправляє переривання TXE. */
+uint32_t Platform_UartTxFree(void);
+void     Platform_UartTxWrite(const char *text, size_t len);
+
+/* ЛР5 (H04): хто володіє USART2 після старту ядра (AO Console, Core/Src/console_bridge.c). Без
+ * власника — до старту ядра — усе працює, як у ЛР4. FATAL і друк з місць, де спати не можна,
+ * завжди йдуть в обхід власника. */
+typedef struct
+{
+  void (*rx_isr)(void);                          /* DMA HT / TC або IDLE: є нові байти */
+  void (*tx_isr)(void);                          /* у кільці TX з'явилось місце */
+  void (*write)(const char *text, size_t len);   /* printf задачі: рядок або його частина; може чекати */
+  int  (*get_char)(void);                        /* замість байтів UART у Platform_UartGetChar() */
+} platform_uart_owner_t;
+void Platform_UartSetOwner(const platform_uart_owner_t *owner);
+
+/* Розбудити задачу, що чекає в Platform_UartRxWait() */
+void Platform_UartRxKick(void);
+
 /* ЛР4 (H03): задача cmd чекає нових байтів, не крутячи цикл. Повертається, щойно
  * DMA записав половину кільця або лінія RX замовкла (IDLE — кінець команди), або
  * через timeout_ms. Байти, що прийшли до виклику, теж будять одразу (лічильник
