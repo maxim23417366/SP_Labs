@@ -1,0 +1,72 @@
+/**
+  ******************************************************************************
+  * @file    ao.h
+  * @brief   ЛР5 (K02): спільні оголошення активних об'єктів QP/C — пріоритети, сигнали,
+  *          часові інтервали, вказівники на AO. Схема — docs/qp-design.md.
+  *
+  *          Файли AO підключають лише цей заголовок і qpc.h: жодного API FreeRTOS
+  *          (методичка ЛР5 §4.1, п. 9; перевіряє make ao-check).
+  *          Новий сигнал додає автор AO у свою секцію переліку Signals; публіковані —
+  *          лише перед MAX_PUB_SIG (розмір таблиці підписників).
+  ******************************************************************************
+  */
+#ifndef AO_H
+#define AO_H
+
+#include "qpc.h"
+
+#include <stdint.h>
+
+/* ---- Пріоритети AO (docs/qp-design.md §2, §2.1): більше число — вищий ------------- */
+/* У порті ports/freertos пріоритет задачі AO = пріоритет QP (FREERTOS_TASK_PRIO).
+ * Пріоритети унікальні (Q_onError qf_qact 110 при повторі). */
+enum AoPrio
+{
+    AO_PRIO_CAMERA   = 1U,
+    AO_PRIO_ENV      = 2U,
+    AO_PRIO_CONSOLE  = 3U,
+    AO_PRIO_STORAGE  = 4U,
+    AO_PRIO_FLASH    = 5U,
+    AO_PRIO_LOCK     = 6U,
+    AO_PRIO_SECURITY = 7U,
+    AO_PRIO_I2CBUS   = 8U,
+    AO_PRIO_BUTTONS  = 9U,
+
+    /* K02: тестовий AO з часовою подією. Займає рівень Camera, доки її немає (K05);
+     * K05 прибирає QpProbe разом із цим рядком. */
+    AO_PRIO_PROBE    = AO_PRIO_CAMERA
+};
+
+/* Рівень FreeRTOS вікна зйомки (qp-design.md §6.1): вище за всі AO, жодному AO не належить */
+#define AO_TASK_PRIO_CAPTURE  10U
+
+/* ---- Сигнали (docs/qp-design.md §5.2) ----------------------------------------- */
+enum Signals
+{
+    /* публіковані (QACTIVE_PUBLISH / QActive_subscribe) */
+    CAPTURE_WIN_OPEN_SIG = Q_USER_SIG,   /* Camera → Env: почалося читання ліній */
+    CAPTURE_WIN_CLOSE_SIG,               /* Camera → Env: вікно закрито */
+    MAX_PUB_SIG,
+
+    /* пряме надсилання */
+    PROBE_TICK_SIG = MAX_PUB_SIG,        /* K02: часова подія QpProbe */
+
+    MAX_SIG
+};
+
+/* ---- Час: мілісекунди → тіки (тік FreeRTOS, методичка §7.4) -------------------- */
+/* configTICK_RATE_HZ видно через qpc.h → qp_port.h → FreeRTOS.h; збірки сценаріїв H05/H06
+ * перевизначають його з make, тож інтервали AO йдуть за тіком збірки. Округлення вгору:
+ * при 200 Гц MS(1) = 1 тік = 5 мс (методичка §9.2). Хостові тести (tests/qp_host, без
+ * FreeRTOS): 1 тік = 1 мс, як типова збірка. */
+#ifdef configTICK_RATE_HZ
+#define AO_TICKS_PER_SEC  ((uint32_t)configTICK_RATE_HZ)
+#else
+#define AO_TICKS_PER_SEC  1000U
+#endif
+#define MS(ms_)           ((uint32_t)((((uint32_t)(ms_)) * AO_TICKS_PER_SEC + 999U) / 1000U))
+
+/* ---- Активні об'єкти ------------------------------------------------------------ */
+extern QActive * const AO_QpProbe;
+
+#endif /* AO_H */

@@ -2,3 +2,7 @@
 	path = firmware/Middlewares/FreeRTOS
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel
 	shallow = true
+[submodule "firmware/Middlewares/qpc"]
+	path = firmware/Middlewares/qpc
+	url = https://github.com/QuantumLeaps/qpc
+	shallow = true

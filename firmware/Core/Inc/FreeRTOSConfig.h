@@ -31,7 +31,9 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #ifndef configTICK_RATE_HZ
 #define configTICK_RATE_HZ                       1000   /* 1 мс, як HAL_GetTick у ЛР3 */
 #endif
-#define configMAX_PRIORITIES                     8      /* 0…7, rtos-design.md §2 */
+/* ЛР5 (K02, методичка §7.5): не менше за QF_MAX_ACTIVE = 10 — у порті пріоритет задачі AO
+ * дорівнює пріоритету QP; рівень 10 — лише вікно зйомки камери (qp-design.md §2, §6.1). ЛР4: 8 */
+#define configMAX_PRIORITIES                     11
 #define configMINIMAL_STACK_SIZE                 128    /* слів; стек IDLE */
 #define configMAX_TASK_NAME_LEN                  12
 #define configTICK_TYPE_WIDTH_IN_BITS            TICK_TYPE_WIDTH_32_BITS
@@ -53,7 +55,7 @@ void     AppRtos_AssertFailed(const char *file, int line);
 
 /* ---- Програмні таймери (§3.3) --------------------------------------------- */
 #define configUSE_TIMERS                         1
-#define configTIMER_TASK_PRIORITY                7   /* Tmr Svc — найвищий */
+#define configTIMER_TASK_PRIORITY                7   /* Tmr Svc — найвищий серед задач ЛР4; ЛР5: AO 8–9 і вікно зйомки 10 — вище */
 #define configTIMER_QUEUE_LENGTH                 10
 #define configTIMER_TASK_STACK_DEPTH             256 /* слів */
 
