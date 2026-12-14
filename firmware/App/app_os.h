@@ -41,6 +41,33 @@ void App_CriticalExit(void);
 void App_LogLock(void);
 void App_LogUnlock(void);
 
+#include <stdint.h>
+
+/* ЛР5 (H03): після старту ядра журналом володіє AO Storage. true — виклик виконав він, false —
+ * власника ще немає (до старту ядра, тести): працюють FIFO sl_journal.c і storage.c, як у ЛР4.
+ * Сильні версії — Core/Src/storage_bridge.c; з критичної секції не викликати. */
+typedef enum
+{
+    APP_JOURNAL_DUMP = 0,    /* d */
+    APP_JOURNAL_BENCH,       /* e */
+    APP_JOURNAL_CORRUPT,     /* z */
+    APP_JOURNAL_ERASE        /* LOG ERASE */
+} app_journal_cmd_t;
+
+typedef struct
+{
+    uint32_t pending;
+    uint32_t max_depth;
+    uint32_t stored;
+    uint32_t unsaved;
+    uint32_t dropped;
+    uint32_t last_id;
+} app_journal_stats_t;
+
+bool App_JournalOwnerLog(uint8_t type, uint32_t arg, uint32_t ref, uint32_t *id);
+bool App_JournalOwnerCmd(app_journal_cmd_t cmd);
+bool App_JournalOwnerStats(app_journal_stats_t *out);
+
 /* Розбудити задачу після того, як їй покладено роботу. Не блокує, безпечно
  * викликати і до створення задач (тоді нічого не робить). */
 void App_OsWake(app_os_task_t t);

@@ -181,11 +181,22 @@ static void check_i2c(void)
          periph_check.i2c_found_count, ok_str(periph_check.i2c_ok));
 }
 
+__attribute__((weak)) bool Platform_FlashOwnerJedec(uint8_t id[3])
+{
+  (void)id;
+  return false;
+}
+
 static uint8_t read_jedec_id(uint8_t id[3])
 {
   uint8_t tx[4] = { W25_CMD_JEDEC_ID, 0xFFU, 0xFFU, 0xFFU };
   uint8_t rx[4] = { 0U };
 
+  /* ЛР5 (H03): після старту ядра SPI2 належить AO Flash */
+  if (Platform_FlashOwnerJedec(id))
+  {
+    return id[0] == W25_MANUFACTURER_ID;
+  }
   HAL_GPIO_WritePin(FLASH_CS_GPIO_Port, FLASH_CS_Pin, GPIO_PIN_RESET);
   HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(&hspi2, tx, rx, sizeof(tx), SPI_TIMEOUT_MS);
   HAL_GPIO_WritePin(FLASH_CS_GPIO_Port, FLASH_CS_Pin, GPIO_PIN_SET);

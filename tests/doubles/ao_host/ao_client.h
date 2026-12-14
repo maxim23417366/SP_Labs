@@ -21,7 +21,7 @@ typedef struct
         QEvt         e;
         BusDoneEvt   bus;
         FlashDoneEvt flash;
-        StoreDoneEvt store;
+        LogIdEvt store;
     } got[AO_CLIENT_LOG];
 } ao_client_t;
 

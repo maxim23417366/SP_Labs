@@ -496,6 +496,11 @@ static void spi_unlock(void *ctx)
 static const dev_spi_bus_t flash_spi = { BOARD_FLASH_SPI, spi_select, spi_deselect, spi_transfer,
                                          spi_lock, spi_unlock };
 
+/* ЛР5 (H03): AO Flash не чекає на м'ютекс. Кадр CS↓…CS↑ і тут без витіснення: тайм-аут HAL рахує
+ * реальний час (qp-design.md §11, рішення 5) */
+static const dev_spi_bus_t flash_spi_owner = { BOARD_FLASH_SPI, spi_select, spi_deselect, spi_transfer,
+                                               NULL, NULL };
+
 /* ---- Публічний інтерфейс --------------------------------------------------- */
 
 const dev_i2c_bus_t *Platform_SensorI2c(void)
@@ -506,4 +511,9 @@ const dev_i2c_bus_t *Platform_SensorI2c(void)
 const dev_spi_bus_t *Platform_FlashSpi(void)
 {
   return &flash_spi;
+}
+
+const dev_spi_bus_t *Platform_FlashSpiOwner(void)
+{
+  return &flash_spi_owner;
 }

@@ -113,3 +113,43 @@ const char *App_LoopName(void)
 {
   return "freertos";
 }
+
+bool App_JournalOwnerLog(uint8_t type, uint32_t arg, uint32_t ref, uint32_t *id)
+{
+  if (!fake_app_os.journal_owner)
+  {
+    return false;
+  }
+  if (fake_app_os.depth != 0)
+  {
+    fake_app_os.journal_in_critical++;
+  }
+  fake_app_os.journal_logs++;
+  fake_app_os.journal_type = type;
+  fake_app_os.journal_arg = arg;
+  fake_app_os.journal_ref = ref;
+  if (fake_app_os.journal_hook != NULL)
+  {
+    fake_app_os.journal_hook();
+  }
+  *id = fake_app_os.journal_full ? 0U : ++fake_app_os.journal_last_id;
+  return true;
+}
+
+bool App_JournalOwnerCmd(app_journal_cmd_t cmd)
+{
+  if (fake_app_os.journal_owner)
+  {
+    fake_app_os.journal_cmds[cmd]++;
+  }
+  return fake_app_os.journal_owner;
+}
+
+bool App_JournalOwnerStats(app_journal_stats_t *out)
+{
+  if (fake_app_os.journal_owner)
+  {
+    *out = (app_journal_stats_t){ 1U, 2U, 3U, 4U, 5U, 6U };
+  }
+  return fake_app_os.journal_owner;
+}

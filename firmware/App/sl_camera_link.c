@@ -19,6 +19,7 @@ typedef struct
 {
     bool     used;
     bool     resolved;     /* result_type / result_arg заповнено, лишилось записати */
+    bool     writing;      /* camera саме пише результат у журнал (SmartLock_OnCameraResult) */
     uint32_t event_id;
     uint32_t t_req_ms;
     uint8_t  result_type;  /* sl_log_type_t: PHOTO або PHOTO_ERR */
@@ -69,6 +70,7 @@ void SmartLock_CameraLinkInit(void)
     {
         s_slot[i].used = false;
         s_slot[i].resolved = false;
+        s_slot[i].writing = false;
     }
     s_stats = (sl_camlink_stats_t){ 0U };
 }
@@ -176,8 +178,12 @@ void SmartLock_OnCameraResult(uint32_t event_id, uint32_t frame_id, sl_cam_statu
         resolve(s, SL_LOG_PHOTO_ERR, ((unsigned)status < (unsigned)SL_CAM_STATUS_COUNT) ? (uint32_t)status
                                                                                          : (uint32_t)SL_CAM_ERR_CAPTURE);
     }
-    (void)flush(s);
+    /* ЛР5 (H03): запис журналу чекає на LOG_ID від AO Storage, тож — після виходу із секції.
+     * Поки writing, fsm (CameraLinkPoll) цей слот не чіпає: другого PHOTO не буде. */
+    s->writing = true;
     App_CriticalExit();
+    (void)flush(s);
+    s->writing = false;
 }
 
 bool SmartLock_CameraLinkAwaiting(uint32_t event_id)
@@ -195,7 +201,7 @@ bool SmartLock_CameraLinkPoll(uint32_t now_ms)
     {
         camlink_slot_t *s = &s_slot[i];
 
-        if (!s->used)
+        if (!s->used || s->writing)
         {
             continue;
         }

@@ -69,16 +69,77 @@ static dev_status_t read_status(w25q64_t *dev, uint8_t *sr1)
   return frame(dev, &cmd, 1U, NULL, sr1, 1U);
 }
 
+/* Обмін через власника. Очікування готовності — тут, у задачі, що викликала драйвер: своє
+ * стирання + стирання, яке встиг почати інший клієнт, + сторінка */
+static dev_status_t remote(w25q64_t *dev, w25q64_op_t op, uint32_t addr, uint8_t *buf, size_t len)
+{
+  for (uint32_t elapsed = 0U; ; elapsed++)
+  {
+    bool busy = false;
+    dev_status_t st = dev->exec(op, addr, buf, len, &busy);
+
+    if ((st != DEV_OK) || !busy)
+    {
+      return st;
+    }
+    if (elapsed >= (2U * W25Q64_ERASE_TIMEOUT_MS) + W25Q64_PROGRAM_TIMEOUT_MS)
+    {
+      return DEV_ERR_TIMEOUT;
+    }
+    dev->delay_ms(1U);
+  }
+}
+
+/* Запустити запис чи стирання і дочекатися кінця — як блокувальні функції нижче */
+static dev_status_t remote_cycle(w25q64_t *dev, w25q64_op_t op, uint32_t addr, uint8_t *buf, size_t len)
+{
+  dev_status_t st = remote(dev, op, addr, buf, len);
+
+  return (st != DEV_OK) ? st : remote(dev, W25Q64_OP_STATUS, 0U, NULL, 0U);
+}
+
+static dev_status_t remote_read(w25q64_t *dev, uint32_t addr, uint8_t *data, size_t len)
+{
+  dev_status_t st = DEV_OK;
+
+  while ((st == DEV_OK) && (len > 0U))
+  {
+    size_t n = (len > W25Q64_PAGE_SIZE) ? W25Q64_PAGE_SIZE : len;
+
+    st = remote(dev, W25Q64_OP_READ, addr, data, n);
+    addr += (uint32_t)n;
+    data += n;
+    len -= n;
+  }
+  return st;
+}
+
 dev_status_t w25q64_read_jedec_id(w25q64_t *dev, uint8_t id[3])
 {
-  dev_status_t st = bus_lock(dev);
+  dev_status_t st;
+
+  if (dev->exec != NULL)
+  {
+    return remote(dev, W25Q64_OP_JEDEC, 0U, id, 3U);
+  }
+  st = bus_lock(dev);
 
   return (st != DEV_OK) ? st : bus_unlock(dev, read_jedec_id(dev, id));
 }
 
 dev_status_t w25q64_read_status(w25q64_t *dev, uint8_t *sr1)
 {
-  dev_status_t st = bus_lock(dev);
+  dev_status_t st;
+
+  if (dev->exec != NULL)
+  {
+    bool busy = false;
+
+    st = dev->exec(W25Q64_OP_STATUS, 0U, NULL, 0U, &busy);
+    *sr1 = busy ? W25Q64_SR1_BUSY : 0U;
+    return st;
+  }
+  st = bus_lock(dev);
 
   return (st != DEV_OK) ? st : bus_unlock(dev, read_status(dev, sr1));
 }
@@ -135,6 +196,7 @@ dev_status_t w25q64_init(w25q64_t *dev, const dev_spi_bus_t *bus, dev_delay_ms_f
   }
   dev->bus      = bus;
   dev->delay_ms = delay_ms;
+  dev->exec     = NULL;
 
   st = w25q64_read_jedec_id(dev, dev->jedec_id);
   if (st != DEV_OK)
@@ -161,12 +223,16 @@ dev_status_t w25q64_read(w25q64_t *dev, uint32_t addr, uint8_t *data, size_t len
   {
     return DEV_ERR_PARAM;
   }
+  if (dev->exec != NULL)
+  {
+    return remote_read(dev, addr, data, len);
+  }
   put_addr(hdr, W25Q64_CMD_READ_DATA, addr);
   st = bus_lock(dev);
   return (st != DEV_OK) ? st : bus_unlock(dev, frame(dev, hdr, sizeof(hdr), NULL, data, len));
 }
 
-static dev_status_t write_page(w25q64_t *dev, uint32_t addr, const uint8_t *data, size_t len)
+static dev_status_t start_page(w25q64_t *dev, uint32_t addr, const uint8_t *data, size_t len)
 {
   uint8_t hdr[4];
   dev_status_t st = write_enable(dev);
@@ -176,29 +242,52 @@ static dev_status_t write_page(w25q64_t *dev, uint32_t addr, const uint8_t *data
     return st;
   }
   put_addr(hdr, W25Q64_CMD_PAGE_PROGRAM, addr);
-  st = frame(dev, hdr, sizeof(hdr), data, NULL, len);
-  if (st != DEV_OK)
+  return frame(dev, hdr, sizeof(hdr), data, NULL, len);
+}
+
+static dev_status_t write_page(w25q64_t *dev, uint32_t addr, const uint8_t *data, size_t len)
+{
+  dev_status_t st = start_page(dev, addr, data, len);
+
+  return (st != DEV_OK) ? st : wait_ready(dev, W25Q64_PROGRAM_TIMEOUT_MS);
+}
+
+/* Перехід через межу сторінки флешка «загортає» на її початок і псує дані */
+static int page_args_ok(uint32_t addr, const uint8_t *data, size_t len)
+{
+  return (data != NULL) && (len != 0U) && (addr < W25Q64_SIZE_BYTES) &&
+         ((addr % W25Q64_PAGE_SIZE) + len <= W25Q64_PAGE_SIZE);
+}
+
+dev_status_t w25q64_start_page(w25q64_t *dev, uint32_t addr, const uint8_t *data, size_t len)
+{
+  dev_status_t st;
+
+  if (!page_args_ok(addr, data, len))
   {
-    return st;
+    return DEV_ERR_PARAM;
   }
-  return wait_ready(dev, W25Q64_PROGRAM_TIMEOUT_MS);
+  st = bus_lock(dev);
+  return (st != DEV_OK) ? st : bus_unlock(dev, start_page(dev, addr, data, len));
 }
 
 dev_status_t w25q64_write_page(w25q64_t *dev, uint32_t addr, const uint8_t *data, size_t len)
 {
   dev_status_t st;
 
-  /* Перехід через межу сторінки флешка «загортає» на її початок і псує дані */
-  if ((data == NULL) || (len == 0U) || (addr >= W25Q64_SIZE_BYTES) ||
-      ((addr % W25Q64_PAGE_SIZE) + len > W25Q64_PAGE_SIZE))
+  if (!page_args_ok(addr, data, len))
   {
     return DEV_ERR_PARAM;
+  }
+  if (dev->exec != NULL)
+  {
+    return remote_cycle(dev, W25Q64_OP_PROGRAM, addr, (uint8_t *)data, len);   /* лише читається */
   }
   st = bus_lock(dev);
   return (st != DEV_OK) ? st : bus_unlock(dev, write_page(dev, addr, data, len));
 }
 
-static dev_status_t erase_sector(w25q64_t *dev, uint32_t addr)
+static dev_status_t start_erase(w25q64_t *dev, uint32_t addr)
 {
   uint8_t hdr[4];
   dev_status_t st = write_enable(dev);
@@ -208,12 +297,26 @@ static dev_status_t erase_sector(w25q64_t *dev, uint32_t addr)
     return st;
   }
   put_addr(hdr, W25Q64_CMD_SECTOR_ERASE, addr);
-  st = frame(dev, hdr, sizeof(hdr), NULL, NULL, 0U);
-  if (st != DEV_OK)
+  return frame(dev, hdr, sizeof(hdr), NULL, NULL, 0U);
+}
+
+static dev_status_t erase_sector(w25q64_t *dev, uint32_t addr)
+{
+  dev_status_t st = start_erase(dev, addr);
+
+  return (st != DEV_OK) ? st : wait_ready(dev, W25Q64_ERASE_TIMEOUT_MS);
+}
+
+dev_status_t w25q64_start_erase(w25q64_t *dev, uint32_t addr)
+{
+  dev_status_t st;
+
+  if ((addr >= W25Q64_SIZE_BYTES) || ((addr % W25Q64_SECTOR_SIZE) != 0U))
   {
-    return st;
+    return DEV_ERR_PARAM;
   }
-  return wait_ready(dev, W25Q64_ERASE_TIMEOUT_MS);
+  st = bus_lock(dev);
+  return (st != DEV_OK) ? st : bus_unlock(dev, start_erase(dev, addr));
 }
 
 dev_status_t w25q64_erase_sector(w25q64_t *dev, uint32_t addr)
@@ -223,6 +326,10 @@ dev_status_t w25q64_erase_sector(w25q64_t *dev, uint32_t addr)
   if ((addr >= W25Q64_SIZE_BYTES) || ((addr % W25Q64_SECTOR_SIZE) != 0U))
   {
     return DEV_ERR_PARAM;
+  }
+  if (dev->exec != NULL)
+  {
+    return remote_cycle(dev, W25Q64_OP_ERASE, addr, NULL, 0U);
   }
   st = bus_lock(dev);
   return (st != DEV_OK) ? st : bus_unlock(dev, erase_sector(dev, addr));

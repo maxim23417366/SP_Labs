@@ -3,7 +3,7 @@
 Пропозиція до спільної схеми `docs/qp-design.md`: що ці AO дають іншим і чого чекають від
 підключення QP/C. Пріоритети й нумерація сигналів тут — чернетка, остаточні — у схемі.
 
-**Стан:** I2cBus працює в прошивці (`Core/Src/bsp.c`), решта — в окремих PR. Тести на ПК — `tests/unit/ao`
+**Стан:** I2cBus, Flash і Storage працюють у прошивці (`Core/Src/bsp.c`), решта — в окремих PR. Тести на ПК — `tests/unit/ao`
 (порт `tests/qp_host`). Список увімкнених AO — `AO_SOURCES` у `firmware.mk`. На платі не перевірялось.
 
 ## 1. Хто чим володіє
@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | I2cBus | I2C1 | `mI2c` | Security (MPU-6050), Env (BMP180), Camera (SCCB) | `BUS_REQ` |
 | Flash | SPI2, W25Q64 | `mSpi` | Storage, Camera | `FLASH_REQ` |
-| Storage | журнал | `mLog`, задача storage | Lock, Camera, Env (через Lock) | `STORE_REQ`, `JOURNAL_CMD` |
+| Storage | журнал | `mLog`, задача storage | Lock, Camera, Env (через Lock) | `LOG`, `LOG_CMD` |
 | Console | USART2 | `mUartTx`, задачі cmd і logger | усі | `LOG_LINE`, `LINE`, `TX_SPACE` |
 | Env | DHT11 (PB6) | задача env | — | `BUS_DONE`, часові |
 
@@ -28,7 +28,9 @@
 - Буфер у `FLASH_REQ` передається вказівником: від запиту до `FLASH_DONE` клієнт його не чіпає.
 - `FLASH_DONE` з `busy = true` означає «мікросхема ще пише або стирає, запит не виконано»:
   клієнт повторює його зі стану опитування. Готова частина — `flash_client.h`.
-- `Storage_post()` повертає `false`, якщо запис не прийнято; `STORE_DONE` тоді не буде.
+- `LOG` у будь-якому стані Storage одразу отримує номер і `LOG_ID` — до запису у Flash. Результат запису — у рядку
+  `EVT …,flash=ok|err`. Немає місця у черзі відкладених — `LOG_ID` з `SL_LOG_ID_NONE`, номер не витрачається.
+- `Storage_post()` повертає `false`, якщо немає місця в пулі або черзі AO; `LOG_ID` тоді не буде.
 
 Для камери готовий автомат `frame_io.h`: збереження кадру і `CAM LOAD` по одній сторінці за крок.
 Приклад AO з двома станами — `tests/unit/ao/test_ao_flash.c`.
@@ -49,7 +51,7 @@
 | черга Storage | ≥ 20 | пачка журналу ЛР4 (FIFO 16) + 4 службові |
 | черга Console | ≥ 32 | рядки `LOG_LINE` + `LINE` + 3 службові |
 | черга Env | 8 | відповідь шини і три часові події |
-| пул малих подій | TBD_ | до 16 відкладених `STORE_REQ` + запити й відповіді |
+| пул малих подій | TBD_ | до 16 відкладених `LOG` + запити й відповіді |
 | пул `LogLineEvt` | TBD_ | кожен блок ≈ 170 Б; тести проходять з 16 |
 | стеки | TBD_ | виміряти на платі; найбільший кадр функції AO — 96 Б (`-fstack-usage`), без `snprintf` |
 
@@ -60,7 +62,7 @@
 | Сигнал | Поведінка | Чому |
 |---|---|---|
 | `BUS_REQ`, `FLASH_REQ`, `*_DONE` | `Q_onError` | можливе лише при помилці проєктування черг |
-| `STORE_REQ` | відмова з лічильником `dropped` | як повна FIFO у ЛР4; замок не перезапускається |
+| `LOG` | відмова з лічильником `dropped` | як повна FIFO у ЛР4; замок не перезапускається |
 | `LINE` (ISR) | втрата з лічильником `lines_lost` | потік з ПК не має перезапускати замок |
 | `LOG_LINE` | `AoLog()` повертає `false` | Storage повторює, решта рахує |
 | `TX_SPACE` (ISR) | втрата | страхує `TX_POLL` |
@@ -77,8 +79,8 @@
    static const env_port_t env = { Platform_Dht11Start, Platform_Dht11Read };
 
    I2cBus_ctor(&bus);
-   Flash_ctor(&app_devices.flash);
-   Storage_AoCtor(Storage_Journal(), Storage_Ready());
+   Flash_ctor(&flash_dev);   /* копія app_devices.flash з шиною Platform_FlashSpiOwner() */
+   Storage_AoCtor(Storage_Journal(), Storage_Ready(), SmartLock_JournalLastSeq() + 1U);
    Console_ctor(&con, commands, n_commands);
    Env_ctor(&env, (app_devices.baro_status == DEV_OK) ? &app_devices.baro : NULL);
    ```
@@ -99,7 +101,12 @@
   `Platform_BusOwnerXfer()` (`Core/Src/bus_bridge.c`): `BUS_REQ` → сон до `BUS_DONE`. Між собою задачі чергуються на
   `mI2c`; сам обмін виконує лише I2cBus. До старту ядра (self-test) працює старий шлях через HAL.
 - Рядки `AoLog()` друкує `LogSink` (`Core/Src/log_sink.c`) на місці Console. H04 прибирає його.
-- Час очікування шини в клієнті (`BUS_REQ` → `BUS_DONE`) і лічильники — рядок `DIAG name=i2cbus` у `STATS`.
+- W25Q64: `app_devices.flash` після старту ядра виконує обміни через `exec` (`Core/Src/storage_bridge.c`): один `FLASH_REQ` —
+  одна відповідь, готовність чекає задача-клієнт. `mSpi` тримається лише на один обмін, а не на все стирання.
+- Журнал: `SmartLock_LogEvent()` шле `LOG` і чекає `LOG_ID`; команди `d`, `e`, `z`, `LOG ERASE` — `LOG_CMD`. Задачі `storage` більше
+  немає, FIFO `sl_journal.c` працює лише до старту ядра. Викликати з критичної секції не можна.
+- Команда `p`: подія тестового кадру друкується рядком `EVT …,name=TEST`, а не `LOG,seq=…`.
+- Час очікування шини в клієнті (`BUS_REQ` → `BUS_DONE`) і лічильники — рядки `DIAG name=i2cbus` і `DIAG name=flash` у `STATS`.
 - Місток зникає в K06, коли Security, Env і Camera самі шлють `BUS_REQ`.
 - Відмінність від ЛР4: після збою шина відновлюється не одразу, а у `fault` — після трьох збоїв поспіль.
 

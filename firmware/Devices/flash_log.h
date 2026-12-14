@@ -121,6 +121,23 @@ dev_status_t flash_log_prepare(flash_log_t *log);
  * частково потрапити у Flash). */
 dev_status_t flash_log_append(flash_log_t *log, flash_log_entry_t *e);
 
+/* ---- ЛР5: ті самі операції по кроках, без звернень до шини ----------------------
+ * Для AO Storage: обмін виконує AO Flash, а тут лише стан журналу. Блокувальні
+ * функції вище складені з цих самих частин, тож правила формату одні.
+ *
+ *   стирання:  needs_erase → стерти сектор head_sector → erase_done
+ *   запис:     append_begin (номер, 32 Б, адреса) → запис і читання назад → append_done
+ *   LOG ERASE: format_begin → стерти сектори журналу і FLASH_SB_ADDR → записати
+ *              superblock → format_done                                              */
+uint32_t     flash_log_head_sector(const flash_log_t *log);
+void         flash_log_erase_done(flash_log_t *log);
+dev_status_t flash_log_append_begin(flash_log_t *log, flash_log_entry_t *e,
+                                    uint8_t rec[FLASH_LOG_RECORD_SIZE], uint32_t *addr);
+void         flash_log_append_done(flash_log_t *log, uint32_t addr, bool ok);
+void         flash_log_format_begin(flash_log_t *log);
+void         flash_log_superblock(uint8_t out[FLASH_SB_SIZE]);
+void         flash_log_format_done(flash_log_t *log);
+
 void flash_log_iter_begin(const flash_log_t *log, flash_log_iter_t *it);
 
 /* Наступний непорожній запис. Повертає DEV_OK; *state = FLASH_LOG_SLOT_EMPTY

@@ -15,7 +15,7 @@ static QState run(ao_client_t *me, QEvt const *e)
     {
         case BUS_DONE_SIG:   size = sizeof(BusDoneEvt); break;
         case FLASH_DONE_SIG: size = sizeof(FlashDoneEvt); break;
-        case STORE_DONE_SIG: size = sizeof(StoreDoneEvt); break;
+        case LOG_ID_SIG: size = sizeof(LogIdEvt); break;
         default:             return Q_SUPER(&QHsm_top);
     }
     if (me->n < AO_CLIENT_LOG)

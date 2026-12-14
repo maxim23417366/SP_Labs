@@ -68,7 +68,9 @@ typedef enum
 {
     FLASH_OP_READ = 0,
     FLASH_OP_PROGRAM,      /* у межах сторінки 256 Б; відповідь — коли запис РОЗПОЧАТО */
-    FLASH_OP_ERASE         /* сектор 4 КБ; відповідь — коли стирання РОЗПОЧАТО */
+    FLASH_OP_ERASE,        /* сектор 4 КБ; відповідь — коли стирання РОЗПОЧАТО */
+    FLASH_OP_STATUS,       /* лише дізнатись busy */
+    FLASH_OP_JEDEC         /* buf[0..2] — JEDEC ID */
 } flash_op_t;
 
 /* buf належить клієнту, але між FLASH_REQ і FLASH_DONE ним користується лише Flash:
@@ -96,22 +98,23 @@ typedef struct
 
 /* ---- Storage -------------------------------------------------------------------- */
 
-/* rec.seq = 0 — номер дає Storage (і повертає в STORE_DONE), інакше номер уже має подія */
+/* rec.seq не заповнюється: номер видає лише Storage */
 typedef struct
 {
     QEvt         super;
     QActive     *replyTo;         /* NULL — відповідь не потрібна */
     uint16_t     tag;
     sl_log_rec_t rec;
-} StoreReqEvt;
+} LogEvt;
 
+/* Приходить одразу після прийняття, ДО запису у Flash (qp-design.md §4.4): тривозі номер
+ * потрібен для запиту кадру. Результат запису — у рядку EVT (flash=ok|err). */
 typedef struct
 {
-    QEvt         super;
-    uint16_t     tag;
-    dev_status_t st;
-    uint32_t     seq;
-} StoreDoneEvt;
+    QEvt     super;
+    uint16_t tag;
+    uint32_t seq;                 /* SL_LOG_ID_NONE — не прийнято: місця немає або тип невірний */
+} LogIdEvt;
 
 typedef enum
 {
@@ -125,7 +128,7 @@ typedef struct
 {
     QEvt    super;
     uint8_t cmd;           /* journal_cmd_t */
-} JournalCmdEvt;
+} LogCmdEvt;
 
 /* ---- Console --------------------------------------------------------------------- */
 
