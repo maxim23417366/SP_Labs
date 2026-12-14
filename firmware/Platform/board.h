@@ -44,7 +44,7 @@
 #define BOARD_UART_TIMEOUT_MS   10U
 
 /* ---- Внутрішнє для Platform/: охорона транзакцій I2C1 (platform_bus.c) ------------
- * Кожне звернення до hi2c1 з Platform/ обгортається так:
+ * Кожне звернення до hi2c1 до старту ядра обгортається так (потім шина належить AO I2cBus):
  *     st = board_i2c_begin();
  *     if (st == DEV_OK) { st = <виклик HAL>; st = board_i2c_end(st); }
  * begin() не пускає в HAL, якщо шина зависла (інакше HAL чекає BUSY 25 мс),

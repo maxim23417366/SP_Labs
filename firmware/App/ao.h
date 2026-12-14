@@ -51,6 +51,30 @@ enum Signals
     /* пряме надсилання */
     PROBE_TICK_SIG = MAX_PUB_SIG,        /* K02: часова подія QpProbe */
 
+    /* AO-власники й Env (H02–H05); типи подій — ao/ao_events.h */
+    BUS_REQ_SIG,                        /* → I2cBus: BusReqEvt */
+    BUS_DONE_SIG,                       /* I2cBus → клієнт: BusDoneEvt */
+    BUS_RECOVER_SIG,                    /* часова: спроба відновити шину (fault) */
+
+    FLASH_REQ_SIG,                      /* → Flash: FlashReqEvt */
+    FLASH_DONE_SIG,                     /* Flash → клієнт: FlashDoneEvt */
+    FLASH_RECOVER_SIG,                  /* часова: перевірка JEDEC ID (fault) */
+    FLASH_POLL_SIG,                     /* часова клієнта Flash: повторити запит, поки BUSY */
+
+    STORE_REQ_SIG,                      /* → Storage: StoreReqEvt, запис журналу */
+    STORE_DONE_SIG,                     /* Storage → replyTo: StoreDoneEvt */
+    JOURNAL_CMD_SIG,                    /* Console → Storage: JournalCmdEvt */
+
+    LOG_LINE_SIG,                       /* → Console: LogLineEvt, готовий рядок логу */
+    LINE_SIG,                           /* ISR USART2 → Console: LineEvt */
+    TX_SPACE_SIG,                       /* ISR USART2 → Console: у кільці TX є місце */
+    TX_POLL_SIG,                        /* часова Console: страховка, якщо TX_SPACE загубився */
+    PRINT_SIG,                          /* Console → собі: наступний рядок виводу команди */
+
+    ENV_TICK_SIG,                       /* часова Env: період вимірювання */
+    ENV_STEP_SIG,                       /* часова Env: кінець старту DHT11 / перетворення BMP180 */
+    ENV_PROBE_SIG,                      /* часова Env: чи з'явився BMP180 (fault) */
+
     MAX_SIG
 };
 
@@ -68,5 +92,10 @@ enum Signals
 
 /* ---- Активні об'єкти ------------------------------------------------------------ */
 extern QActive * const AO_QpProbe;
+extern QActive * const AO_I2cBus;
+extern QActive * const AO_Flash;
+extern QActive * const AO_Storage;
+extern QActive * const AO_Console;
+extern QActive * const AO_Env;
 
 #endif /* AO_H */

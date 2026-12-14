@@ -8,8 +8,9 @@
   *          керується через GPIO. Залежить від HAL, тому перевіряється на платі
   *          разом із записами логічного аналізатора, а не хостовими тестами.
   *
-  *          ЛР3: кожне звернення до I2C1 охороняється board_i2c_begin/end() —
-  *          автоматичне відновлення шини після збою (див. розділ нижче).
+  *          ЛР3: до старту ядра кожне звернення до I2C1 охороняється
+  *          board_i2c_begin/end() — автоматичне відновлення шини після збою.
+  *          ЛР5 (H02): після старту ядра I2C1 належить AO I2cBus (Platform_Bus*).
   ******************************************************************************
   */
 #include <stdbool.h>
@@ -197,23 +198,16 @@ static bool i2c_settle(I2C_HandleTypeDef *hi2c)
   return false;
 }
 
-/* ЛР4 (H02): begin() бере м'ютекс mI2c, end() його віддає — кожна транзакція
- * атомарна для всіх задач (MPU-6050, BMP180, LSM303D, SCCB камери). Між
- * транзакціями шина вільна: BMP180 не тримає її на час перетворення (§3.2).
- * Не дочекались м'ютекса — DEV_ERR_TIMEOUT без відновлення шини: вона справна,
- * просто зайнята. Помилка begin() м'ютекс уже віддала, end() не потрібен. */
+/* ЛР5 (H02): після старту ядра шину чіпає лише AO I2cBus (Platform_Bus*), а ці дві
+ * функції охороняють звернення до старту — ініціалізацію і self-test з main(). М'ютекс
+ * тут не потрібен. Відновлення приховане, як у ЛР3: AO робить його сам, у стані fault. */
 dev_status_t board_i2c_begin(void)
 {
-  if (!platform_os_lock(PLATFORM_LOCK_I2C, TBD_I2C_MUTEX_MS))
-  {
-    return DEV_ERR_TIMEOUT;
-  }
   if (i2c_settle(BOARD_SENSOR_I2C) || (i2c_recover() == DEV_OK))
   {
     return DEV_OK;
   }
   i2c_stats.fast_fail++;   /* без живлення / підтяжок: відповідь за ~0,2 мс замість 26 мс */
-  platform_os_unlock(PLATFORM_LOCK_I2C);
   return DEV_ERR_BUS;
 }
 
@@ -224,7 +218,6 @@ dev_status_t board_i2c_end(dev_status_t st)
   {
     (void)i2c_recover();
   }
-  platform_os_unlock(PLATFORM_LOCK_I2C);
   return st;
 }
 
@@ -250,46 +243,158 @@ void Platform_I2cStats(platform_i2c_stats_t *out)
   }
 }
 
-/* ---- I2C ------------------------------------------------------------------ */
+/* ---- ЛР5: доступ без м'ютекса для AO I2cBus (platform.h) ---------------------- */
 
-static dev_status_t i2c_write(void *ctx, uint8_t addr7, const uint8_t *data, size_t len)
+static bool bus_free(I2C_HandleTypeDef *hi2c)
 {
-  I2C_HandleTypeDef *hi2c = ctx;
-  dev_status_t st;
+  if (i2c_settle(hi2c))
+  {
+    return true;
+  }
+  i2c_stats.fast_fail++;
+  return false;
+}
+
+dev_status_t Platform_BusWrite(uint8_t addr7, const uint8_t *data, size_t len)
+{
+  I2C_HandleTypeDef *hi2c = BOARD_SENSOR_I2C;
 
   if (len > UINT16_MAX)
   {
     return DEV_ERR_PARAM;
+  }
+  if (!bus_free(hi2c))
+  {
+    return DEV_ERR_BUS;
+  }
+  return from_hal_i2c(hi2c, HAL_I2C_Master_Transmit(hi2c, (uint16_t)(addr7 << 1), (uint8_t *)data,
+                                                    (uint16_t)len, BOARD_I2C_TIMEOUT_MS));
+}
+
+dev_status_t Platform_BusReadReg(uint8_t addr7, uint8_t reg, uint8_t *data, size_t len)
+{
+  I2C_HandleTypeDef *hi2c = BOARD_SENSOR_I2C;
+
+  if (len > UINT16_MAX)
+  {
+    return DEV_ERR_PARAM;
+  }
+  if (!bus_free(hi2c))
+  {
+    return DEV_ERR_BUS;
+  }
+  return from_hal_i2c(hi2c, HAL_I2C_Mem_Read(hi2c, (uint16_t)(addr7 << 1), reg, I2C_MEMADD_SIZE_8BIT,
+                                             data, (uint16_t)len, BOARD_I2C_TIMEOUT_MS));
+}
+
+/* SCCB не має повторного START: номер регістра і читання — дві транзакції зі STOP */
+dev_status_t Platform_BusSccbRead(uint8_t addr7, uint8_t reg, uint8_t *val)
+{
+  I2C_HandleTypeDef *hi2c = BOARD_SENSOR_I2C;
+  dev_status_t st = Platform_BusWrite(addr7, &reg, 1U);
+
+  if (st != DEV_OK)
+  {
+    return st;
+  }
+  if (!bus_free(hi2c))
+  {
+    return DEV_ERR_BUS;
+  }
+  return from_hal_i2c(hi2c, HAL_I2C_Master_Receive(hi2c, (uint16_t)(addr7 << 1), val, 1U,
+                                                   BOARD_I2C_TIMEOUT_MS));
+}
+
+dev_status_t Platform_BusProbe(uint8_t addr7)
+{
+  I2C_HandleTypeDef *hi2c = BOARD_SENSOR_I2C;
+  HAL_StatusTypeDef st;
+
+  if (!bus_free(hi2c))
+  {
+    return DEV_ERR_BUS;
+  }
+  st = HAL_I2C_IsDeviceReady(hi2c, (uint16_t)(addr7 << 1), 1U, BOARD_I2C_TIMEOUT_MS);
+  switch (st)
+  {
+    case HAL_OK:      return DEV_OK;
+    case HAL_BUSY:    return DEV_ERR_BUS;
+    case HAL_TIMEOUT: return DEV_ERR_TIMEOUT;
+    default:          return DEV_ERR_NACK;   /* на відсутній адресі — HAL_ERROR */
+  }
+}
+
+dev_status_t Platform_BusRecover(void)
+{
+  return i2c_recover();
+}
+
+/* ---- I2C для драйверів і задач ЛР4 ------------------------------------------------ */
+
+__attribute__((weak)) bool Platform_BusOwnerXfer(platform_bus_op_t op, uint8_t addr7, uint8_t reg,
+                                                 uint8_t *data, size_t len, dev_status_t *st)
+{
+  (void)op;
+  (void)addr7;
+  (void)reg;
+  (void)data;
+  (void)len;
+  (void)st;
+  return false;
+}
+
+/* Працює I2cBus — обмін виконує він; інакше (до старту ядра) — HAL з відновленням шини */
+static dev_status_t bus_xfer(platform_bus_op_t op, uint8_t addr7, uint8_t reg, uint8_t *data, size_t len)
+{
+  dev_status_t st;
+
+  if (Platform_BusOwnerXfer(op, addr7, reg, data, len, &st))
+  {
+    return st;
   }
   st = board_i2c_begin();
   if (st != DEV_OK)
   {
     return st;
   }
-  /* HAL приймає 8-бітну адресу (7-бітна, зсунута вліво) і не-const буфер */
-  st = from_hal_i2c(hi2c, HAL_I2C_Master_Transmit(hi2c, (uint16_t)(addr7 << 1), (uint8_t *)data,
-                                                  (uint16_t)len, BOARD_I2C_TIMEOUT_MS));
+  switch (op)
+  {
+    case PLATFORM_BUS_WRITE:     st = Platform_BusWrite(addr7, data, len); break;
+    case PLATFORM_BUS_READ_REG:  st = Platform_BusReadReg(addr7, reg, data, len); break;
+    case PLATFORM_BUS_SCCB_READ: st = Platform_BusSccbRead(addr7, reg, data); break;
+    default:                     st = Platform_BusProbe(addr7); break;
+  }
   return board_i2c_end(st);
+}
+
+static dev_status_t i2c_write(void *ctx, uint8_t addr7, const uint8_t *data, size_t len)
+{
+  (void)ctx;
+  return bus_xfer(PLATFORM_BUS_WRITE, addr7, 0U, (uint8_t *)data, len);   /* дані лише читаються */
 }
 
 static dev_status_t i2c_read_reg(void *ctx, uint8_t addr7, uint8_t reg, uint8_t *data, size_t len)
 {
-  I2C_HandleTypeDef *hi2c = ctx;
-  dev_status_t st;
+  (void)ctx;
+  return bus_xfer(PLATFORM_BUS_READ_REG, addr7, reg, data, len);
+}
 
-  if (len > UINT16_MAX)
-  {
-    return DEV_ERR_PARAM;
-  }
-  st = board_i2c_begin();
-  if (st != DEV_OK)
-  {
-    return st;
-  }
-  /* START, addr+W, reg, repeated START, addr+R, дані, STOP */
-  st = from_hal_i2c(hi2c, HAL_I2C_Mem_Read(hi2c, (uint16_t)(addr7 << 1), reg, I2C_MEMADD_SIZE_8BIT,
-                                           data, (uint16_t)len, BOARD_I2C_TIMEOUT_MS));
-  return board_i2c_end(st);
+dev_status_t Platform_I2cProbe(uint8_t addr7)
+{
+  return bus_xfer(PLATFORM_BUS_PROBE, addr7, 0U, NULL, 0U);
+}
+
+/* SCCB: будь-яка помилка — DEV_ERR_NACK, як у ЛР2 (камера відповідає не завжди) */
+dev_status_t Platform_SccbRead(uint8_t addr7, uint8_t reg, uint8_t *val)
+{
+  return (bus_xfer(PLATFORM_BUS_SCCB_READ, addr7, reg, val, 1U) == DEV_OK) ? DEV_OK : DEV_ERR_NACK;
+}
+
+dev_status_t Platform_SccbWrite(uint8_t addr7, uint8_t reg, uint8_t val)
+{
+  uint8_t buf[2] = { reg, val };
+
+  return (bus_xfer(PLATFORM_BUS_WRITE, addr7, 0U, buf, sizeof(buf)) == DEV_OK) ? DEV_OK : DEV_ERR_NACK;
 }
 
 static const dev_i2c_bus_t sensor_i2c = { BOARD_SENSOR_I2C, i2c_write, i2c_read_reg };

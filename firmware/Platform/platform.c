@@ -30,15 +30,12 @@ void Platform_Poll(void)
    * аналізатором, але інакше заважав би читати вивід команд стенда. */
   if (loop_traffic)
   {
-    /* periph_check звертається до hi2c1 / hspi2 напряму через HAL — під обома м'ютексами */
-    if (platform_os_lock(PLATFORM_LOCK_I2C, TBD_I2C_MUTEX_MS))
+    /* periph_check звертається до hspi2 напряму через HAL — під м'ютексом; I2C1 — через
+     * Platform_I2cProbe(), тобто через AO I2cBus */
+    if (platform_os_lock(PLATFORM_LOCK_SPI, TBD_SPI_MUTEX_MS))
     {
-      if (platform_os_lock(PLATFORM_LOCK_SPI, TBD_SPI_MUTEX_MS))
-      {
-        PeriphCheck_Loop();
-        platform_os_unlock(PLATFORM_LOCK_SPI);
-      }
-      platform_os_unlock(PLATFORM_LOCK_I2C);
+      PeriphCheck_Loop();
+      platform_os_unlock(PLATFORM_LOCK_SPI);
     }
   }
 }
