@@ -12,7 +12,8 @@
 #   make coverage — unit-тести + покриття шару драйверів (gcov), поріг COV_MIN
 #   make check-deps — правила залежностей між шарами (scripts/check_deps.sh)
 #   make mem-report — ЛР3: звіти пам'яті firmware/build/mem/ (size, nm, .su)
-#   make fw-check — ЛР3 (I10): єдина прошивка — без RTOS, усі модулі, git-хеш у .elf
+#   make fw-check — єдина прошивка: FreeRTOS, QP/C (ЛР5), усі модулі, git-хеш у .elf
+#   make ao-check — ЛР5: в App/ немає API синхронізації і затримок FreeRTOS / HAL
 #   make lab3     — ЛР3 (I10): усе разом, як CI (docs/lab_3/lab3-build.md)
 #   make host-checks — ЛР3 (I11): усі перевірки без плати + лог tests/build/I11_host_checks.log
 #   make image    — (пере)зібрати Docker-образ з docker/Dockerfile
@@ -59,7 +60,7 @@ DOCKER_RUN = docker run --rm $(DOCKER_USER) -v "$(CURDIR):/workspace" -w /worksp
 
 .DEFAULT_GOAL := build
 .PHONY: build clean test coverage check-deps flash monitor image help mem-report tools-test \
-        fw-check lab3 version host-checks os-scenarios
+        fw-check ao-check lab3 version host-checks os-scenarios
 REQUIRE_GIT ?= 0
 
 # Образ збирається з кешу за секунду, тому build завжди спирається на актуальний Dockerfile
@@ -145,21 +146,28 @@ tools-test: image
 check-deps: image
 	$(DOCKER_RUN) sh -c "tr -d '\r' < scripts/check_deps.sh | sh"
 
+# ЛР5: правила активних об'єктів (методичка §4.4) — без xSemaphore / xQueue / vTaskDelay /
+# TaskNotify / EventGroup / xTimer і HAL_Delay в App/. Винятки — scripts/ao_rules_exceptions.txt
+ao-check: image
+	$(DOCKER_RUN) python3 scripts/check_ao_rules.py
+
 # ЛР4 (H06): зібрана прошивка — одна, з FreeRTOS, з усіма модулями і цим git-хешем.
 # REQUIRE_GIT=1 (CI) — збірка без git (nogit) є помилкою.
 # RTOS_REQUIRED=1 — прошивка без FreeRTOS є помилкою (з K02 — за замовчуванням).
 # RTOS_REQUIRED=0 — лише попередження: для збірок без ядра.
+# QP_REQUIRED — те саме для QP/C: 0 до його підключення, потім 1 (тут і в ci.yml).
 RTOS_REQUIRED ?= 1
+QP_REQUIRED ?= 0
 fw-check: build
-	$(DOCKER_RUN) sh -c "tr -d '\r' < scripts/check_firmware.sh | GIT_HASH=$(GIT_HASH) REQUIRE_GIT=$(REQUIRE_GIT) RTOS_REQUIRED=$(RTOS_REQUIRED) sh"
+	$(DOCKER_RUN) sh -c "tr -d '\r' < scripts/check_firmware.sh | GIT_HASH=$(GIT_HASH) REQUIRE_GIT=$(REQUIRE_GIT) RTOS_REQUIRED=$(RTOS_REQUIRED) QP_REQUIRED=$(QP_REQUIRED) sh"
 
 # Який хеш отримає прошивка, якщо зібрати зараз
 version:
 	@echo GIT_HASH=$(GIT_HASH)
 
 # ЛР3 (I10): повна перевірка єдиної прошивки — ті самі кроки, що в CI
-lab3: check-deps fw-check mem-report host-checks
-	@echo "LAB3: PASS git=$(GIT_HASH) — check-deps, build, fw-check, mem-report, host-checks (test, coverage, tools, python)"
+lab3: check-deps ao-check fw-check mem-report host-checks
+	@echo "LAB3: PASS git=$(GIT_HASH) — check-deps, ao-check, build, fw-check, mem-report, host-checks (test, coverage, tools, python)"
 
 # ЛР3 (I11): усі перевірки без плати одним запуском — check-deps, periph_check, усі
 # Unity-набори з покриттям, self_test, tools (кадр → PNG), Python-тести scripts/ і tools/.
@@ -180,9 +188,10 @@ help:
 	@echo make coverage - host unit tests + driver coverage, COV_MIN=90
 	@echo make tools-test - frame export: C -> UART log -> tools/frame_decode.py -> PNG
 	@echo make check-deps - check include rules between firmware layers
+	@echo make ao-check - LR5 no FreeRTOS sync/delay API and HAL_Delay in firmware/App
 	@echo make mem-report - LR3 memory reports in firmware/build/mem
-	@echo make fw-check - LR4 single firmware: FreeRTOS (RTOS_REQUIRED=1 strict), all modules strong, git hash in .elf
-	@echo make lab3    - LR3 full check: check-deps build fw-check mem-report host-checks
+	@echo make fw-check - single firmware: FreeRTOS, QP/C (QP_REQUIRED=1 strict), all modules strong, git hash in .elf
+	@echo make lab3    - LR3 full check: check-deps ao-check build fw-check mem-report host-checks
 	@echo make host-checks - LR3 all checks without board + tests/build/I11_host_checks.log
 	@echo make version - print GIT_HASH that the next build will embed
 	@echo make flash   - build and flash the board via ST-Link

@@ -1,8 +1,8 @@
-"""H06: правила scripts/check_firmware.sh для ЛР4 (FreeRTOS) без тулчейна ARM.
+"""Правила scripts/check_firmware.sh для ЛР4 (FreeRTOS) і ЛР5 (QP/C) без тулчейна ARM.
 
 Справжній arm-none-eabi-nm підміняється скриптом, що друкує заданий список символів,
 firmware.elf — файлом із рядком банера. Так перевіряються всі гілки правила «FreeRTOS
-присутній» і перехідний режим RTOS_REQUIRED=0 (до K02), а також що решта перевірок
+присутній» і «QP/C присутній», перехідні режими RTOS_REQUIRED=0 і QP_REQUIRED=0, а також що решта перевірок
 (сильні модулі, git-хеш) працює як раніше.
 """
 
@@ -23,6 +23,9 @@ MODULES = [
 ]
 SUPERLOOP = ["main", "App_Init", "App_Loop", "Sched_RunOnce", "AppTasks_Init"]
 RTOS_START = ["main", "App_Init", "xTaskCreateStatic", "vTaskStartScheduler"]
+# Порт ports/freertos QP/C 8.1.6; QF_init там static inline, тому символу немає
+QP_START = ["main", "xTaskCreateStatic", "vTaskStartScheduler", "QF_run", "QActive_start",
+            "QActive_post_", "QActive_get_"]
 
 
 class CheckFirmwareTest(unittest.TestCase):
@@ -39,7 +42,7 @@ class CheckFirmwareTest(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def build(self, symbols, kernel_dir=False, lab="LR4", weak=()):
+    def build(self, symbols, kernel_dir=False, lab="LR4", weak=(), qpc_dir=False):
         """«Збірка»: артефакти, мітка хеша, банер у .elf і таблиця символів."""
         b = os.path.join(self.fw, "build")
         for name in ("firmware.hex", "firmware.bin"):
@@ -54,9 +57,13 @@ class CheckFirmwareTest(unittest.TestCase):
                 f.write("%08x %s %s\n" % (0x08000000 + 4 * i, "W" if s in weak else "T", s))
         if kernel_dir:
             os.makedirs(os.path.join(self.fw, "Middlewares", "FreeRTOS"))
+        if qpc_dir:
+            os.makedirs(os.path.join(self.fw, "Middlewares", "qpc"))
 
     def run_check(self, **env_extra):
         env = dict(os.environ, FW=self.fw, NM=self.nm, GIT_HASH=HASH, REQUIRE_GIT="1")
+        env.pop("RTOS_REQUIRED", None)
+        env.pop("QP_REQUIRED", None)
         env.update(env_extra)
         p = subprocess.run(["sh", SCRIPT], env=env, capture_output=True, text=True)
         return p.returncode, p.stdout
@@ -121,6 +128,76 @@ class CheckFirmwareTest(unittest.TestCase):
         rc, out = self.run_check(RTOS_REQUIRED="1")
         self.assertEqual(rc, 1, out)
         self.assertIn("інша RTOS", out)
+
+    # --- ЛР5: QP/C поверх FreeRTOS ---------------------------------------------
+    def test_qp_present_passes(self):
+        self.build(QP_START + MODULES, kernel_dir=True, qpc_dir=True, lab="LR5")
+        rc, out = self.run_check(QP_REQUIRED="1")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("OK   — QP/C поверх FreeRTOS: QF_run QActive_start", out)
+        self.assertIn("вбудованих ядер QP/C (QV, QK, QXK) немає", out)
+        self.assertIn("старт: main -> QF_run -> vTaskStartScheduler", out)
+        self.assertIn("PASS — єдина прошивка STM32F411, QP/C + FreeRTOS, git=" + HASH, out)
+
+    def test_no_qp_fails_when_required(self):
+        self.build(RTOS_START + MODULES, kernel_dir=True)
+        rc, out = self.run_check(QP_REQUIRED="1")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("FAIL — QP/C немає", out)
+
+    def test_no_qp_transition_warns_by_default(self):
+        self.build(RTOS_START + MODULES, kernel_dir=True)
+        rc, out = self.run_check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("WARN — QP/C ще немає", out)
+
+    def test_partial_qp_always_fails(self):
+        cases = ((QP_START, False), (RTOS_START, True), (RTOS_START + ["QF_run"], True))
+        for symbols, qpc_dir in cases:
+            for req in ("0", "1"):
+                with self.subTest(symbols=symbols, qpc_dir=qpc_dir, req=req):
+                    self.tearDown()
+                    self.setUp()
+                    self.build(symbols + MODULES, kernel_dir=True, qpc_dir=qpc_dir)
+                    rc, out = self.run_check(QP_REQUIRED=req)
+                    self.assertEqual(rc, 1, out)
+                    self.assertIn("QP/C підключено частково", out)
+
+    def test_qp_builtin_kernels_fail(self):
+        for sym in ("QV_priv_", "QK_activate_", "QXK_priv_", "QXThread_start_"):
+            with self.subTest(sym=sym):
+                self.tearDown()
+                self.setUp()
+                self.build(QP_START + MODULES + [sym], kernel_dir=True, qpc_dir=True)
+                rc, out = self.run_check(QP_REQUIRED="1")
+                self.assertEqual(rc, 1, out)
+                self.assertIn("вбудоване ядро QP/C", out)
+                self.assertIn(sym, out)
+
+    def test_qp_without_freertos_fails(self):
+        self.build(["main", "QF_run", "QActive_start"] + MODULES, qpc_dir=True)
+        rc, out = self.run_check(RTOS_REQUIRED="0", QP_REQUIRED="1")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("ядра FreeRTOS немає", out)
+
+    def test_module_replaced_by_ao_warns(self):
+        left = [m for m in MODULES if m != "SmartLock_EnvPoll"]
+        self.build(QP_START + left, kernel_dir=True, qpc_dir=True)
+        rc, out = self.run_check(QP_REQUIRED="1")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("має замінити AO): SmartLock_EnvPoll;", out)
+
+    def test_missing_module_without_qp_fails(self):
+        self.build(RTOS_START + MODULES[1:], kernel_dir=True)
+        rc, out = self.run_check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("SmartLock_FsmStep(none)", out)
+
+    def test_weak_module_with_qp_fails(self):
+        self.build(QP_START + MODULES, kernel_dir=True, qpc_dir=True, weak={"SmartLock_EnvPoll"})
+        rc, out = self.run_check(QP_REQUIRED="1")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("SmartLock_EnvPoll(W)", out)
 
     # --- решта перевірок без змін ---------------------------------------------
     def test_weak_module_fails(self):

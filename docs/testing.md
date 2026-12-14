@@ -7,9 +7,13 @@
 make test        # periph_check (ЛР1) + unit-тести драйверів
 make coverage    # unit-тести + покриття firmware/Devices (поріг 90 % рядків)
 make check-deps  # правила залежностей між шарами (scripts/check_deps.sh)
+make ao-check    # ЛР5: в App/ немає API синхронізації FreeRTOS і HAL_Delay (scripts/check_ao_rules.py)
 ```
 
 Ті самі цілі запускаються в CI (`.github/workflows/ci.yml`) на кожен pull request.
+
+`make ao-check` — перевірка з методички ЛР5 §4.4. Знахідку треба виправити або додати рядком
+`файл | функція | причина` у `scripts/ao_rules_exceptions.txt`; кожен виняток описується у звіті.
 
 ## Що тестується і чому саме це
 
