@@ -1,0 +1,24 @@
+@startuml i2cbus
+' code: firmware/App/ao/ao_i2cbus.c I2cBus
+title AO I2cBus — власник I2C1
+hide empty description
+
+state serving
+state fault
+
+serving : entry / fails = 0
+serving : BUS_REQ [обмін вдався або NACK:\nпристрою немає, шина справна] / BUS_DONE(st), fails = 0
+serving : BUS_REQ [збій шини, fails < 3] / BUS_DONE(st), fails + 1
+
+fault : entry / LOG_LINE; запустити BUS_RECOVER:\nперший через 1 тік, далі кожні TBD_BUS_RECOVER_MS = 10 мс
+fault : exit / зупинити BUS_RECOVER; LOG_LINE
+fault : BUS_REQ / одразу BUS_DONE(DEV_ERR_BUS), шину не чіпати
+fault : BUS_RECOVER [лінії досі в нулі] / спроба відновлення
+
+[*] --> serving
+serving --> fault : BUS_REQ [третій збій шини поспіль] / BUS_DONE(st)
+fault --> serving : BUS_RECOVER [шину відновлено]
+
+note right of serving : ігнорує: BUS_RECOVER (запізнілий після fault)
+note right of fault : ігнорує: нічого — кожен BUS_REQ отримує відповідь
+@enduml

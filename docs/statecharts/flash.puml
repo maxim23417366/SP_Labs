@@ -1,0 +1,26 @@
+@startuml flash
+' code: firmware/App/ao/ao_flash.c Flash
+title AO Flash — власник W25Q64 (SPI2)
+hide empty description
+
+state serving
+state fault
+
+serving : entry / fails = 0
+serving : FLASH_REQ [мікросхема BUSY] / FLASH_DONE(busy), обмін не виконано
+serving : FLASH_REQ [обмін вдався] / FLASH_DONE(DEV_OK), fails = 0
+serving : FLASH_REQ [неправильний запит] / FLASH_DONE(DEV_ERR_PARAM)
+serving : FLASH_REQ [збій, fails < 3] / FLASH_DONE(st), fails + 1
+
+fault : entry / LOG_LINE; запустити FLASH_RECOVER кожні TBD_FLASH_RECOVER_MS = 100 мс
+fault : exit / зупинити FLASH_RECOVER; LOG_LINE
+fault : FLASH_REQ / одразу FLASH_DONE(DEV_ERR_BUS)
+fault : FLASH_RECOVER [JEDEC ID не збігся] / читання ID
+
+[*] --> serving
+serving --> fault : FLASH_REQ [третій збій поспіль] / FLASH_DONE(st)
+fault --> serving : FLASH_RECOVER [JEDEC ID = EF 40 17]
+
+note right of serving : ігнорує: FLASH_RECOVER (запізнілий після fault)
+note right of fault : ігнорує: нічого — кожен FLASH_REQ отримує відповідь
+@enduml
