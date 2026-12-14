@@ -40,7 +40,7 @@
 | 7 | `Security` | PIR, геркон з антидребезгом, MPU-6050 → `MOTION` / `TAMPER` / `DOOR_*` (`sl_security.c`) | `TICK` 20 мс; `PIR`, `MPU_INT` з EXTI; `BUS_DONE` | `TBD_` 8 | 224 | K04 |
 | 6 | `Lock` | ієрархічна МС замка, серво (ШІМ PA6), запит кадру, події журналу (`sl_fsm.c`, `sl_camera_link.c`) | події від `Buttons`, `Security`; `EXIT_TIMEOUT` 15 с; `CAM_TIMEOUT` | `TBD_` 8 (як `qFsm`) | 160 | K03 |
 | 5 | `Flash` | **власник SPI2 / W25Q64**: читання, запис сторінки, стирання сектора, статус | `FLASH_REQ` | `TBD_` 8 | 256 | H03 |
-| 4 | `Storage` | **власник журналу** (`seq`, кільце записів у W25Q64, `EVT,id=…`) (`sl_journal.c`, `storage.c`) | `LOG`; `POLL` 1 мс у стані очікування Flash | `TBD_` 16 (як `qJournal`) + defer `TBD_` 8 | 352 | H03 |
+| 4 | `Storage` | **власник журналу** (`seq`, кільце записів у W25Q64, `EVT,id=…`) (`sl_journal.c`, `storage.c`) | `LOG`; `POLL` 1 мс у стані очікування Flash | `TBD_` 16 + defer `TBD_` 16 (як `qJournal`) | 352 | H03 |
 | 3 | `Console` | **власник USART2 TX**; прийом рядків, команди ЛР2–ЛР4 + `QSTAT`, друк `EVT` / `LOAD` / `STACK` (`cmd.c`, `bench.c`, logger ЛР4) | `LINE` з ISR; `LOG_LINE`; `TX_POLL` | `TBD_` 16 | 512 | H04, I02 |
 | 2 | `Env` | DHT11 + BMP180, `ENV,…`, `ENV_WARNING`, нагляд за MPU / I²C (`sl_env.c`) | `TICK` 2 с; `BUS_DONE`; `CONV` (перетворення BMP180) | `TBD_` 4 | 352 | H05 |
 | 1 | `Camera` | **власник DVP і буфера кадру**: OV7670, кадр тривоги по лініях, запис кадру, `CAM TEST / LOAD / REG / SKIP / EXPORT` (`camera.c`, `cam_test.c`, `frames.c`, `frame_export.c`) | `CAPTURE_REQ`, `CAM_CMD`; `CHUNK` собі; `LINE_DUE`, `OP_TIMEOUT` | `TBD_` 8 | 352 | K05 |
@@ -82,7 +82,7 @@
 | м'ютекс `mUartTx` на рядок | AO-власник `Console`: `LOG_LINE` (готовий рядок у події) | §4.3 |
 | м'ютекс `mLog` (`App_LogLock`, журнал у Flash) | AO-власник `Storage`: `LOG`, `LOG_CMD` (`d`, `e`, `z`, `LOG ERASE` від `Console`) | §4.4 |
 | черга `qFsm` (кільце `event_queue.c` + `App_OsWake`) | пряме надсилання в чергу `Lock` (статичні події `LOCK_REQ`, `MOTION`, …) | §5 |
-| черга `qJournal` (кільце `sl_journal.c`) | `LogEvt` (динамічна) у чергу `Storage`; при зайнятій Flash — `QActive_defer` | §5 |
+| черга `qJournal` (кільце `sl_journal.c`) | `LogEvt` (динамічна) у чергу `Storage`; `seq` і `LOG_ID` — одразу, сам запис у Flash чекає в `deferQ` (`QActive_defer` / `QActive_recall`) | §4.4 |
 | кільце фронтів кнопок `key_edges.c` (ISR → `buttons`) | `KeyEdgeEvt` з `Q_NEW_X_FROM_ISR` + `QACTIVE_POST_X_FROM_ISR`; без місця — статична `KEYn_BURST` (пачка, як K06 ЛР4) | §5.2 |
 | сповіщення `security` `EV_PIR` / `EV_MPU` (`eSetBits`) | статичні `PIR`, `MPU_INT` з `QACTIVE_POST_FROM_ISR` | §5.2 |
 | сповіщення `cmd` від DMA / IDLE UART | `LineEvt` (рядок команди) з ISR, `QACTIVE_POST_X_FROM_ISR` з запасом | H04 |
@@ -143,8 +143,10 @@
 |---|---|
 | Клієнти | `Lock` (усі `SL_LOG_*` переходів і тривог), `Security` (`DOOR_*` за рішенням ЛР3), `Env` (`ENV_WARNING`), `Camera` (`PHOTO` / `PHOTO_ERR`), `Console` (`LOG_CMD`) |
 | Запит | `LogEvt {QEvt; QActive *replyTo (або NULL); uint8_t type (sl_log_type_t); uint32_t arg; uint32_t ref; uint32_t t_ms; uint32_t t_us}` |
-| ID запису | `seq` видає лише `Storage` при прийнятті `LOG` (у ЛР4 — у критичній секції відправника). Кому ID потрібен одразу (тривога → кадр), шле `LOG` з `replyTo` і отримує `LOG_ID{seq}` — до запису у Flash, тож затримка = час до кроку `Storage`, не час запису |
-| Стани | `idle` → `writing` (`FLASH_REQ{PROG}`) → `waiting_flash` (`POLL` 1 мс → `STATUS`, WIP = 0) → `idle` + `QActive_recall`; нові `LOG` у `writing` / `waiting_flash` → `QActive_defer` (`deferQ` 8, `TBD_`); defer повний → `JournalDropped` як у ЛР4 |
+| ID запису | `seq` видає лише `Storage` (у ЛР4 — у критичній секції відправника). **`LOG` приймається одразу в будь-якому стані**: обробник у суперстані `serving` (над `idle` / `writing` / `waiting_flash`) за один крок видає `seq` і, якщо є `replyTo`, відповідає `LOG_ID{seq}`. **Відкладається лише запис у Flash**: подія йде в `deferQ` (`QActive_defer`). Тож `LOG_ID` тривоги чекає лише кроку `Storage` (мікросекунди), а не кінця запису (до ≈ 64 мс стирання сектора, лог 14 ЛР3) — довге очікування Flash лишається в стані опитування `Storage`, як Logger у методичці §5.8 |
+| Порядок записів | кожен прийнятий `LOG` проходить через `deferQ` (і в `idle` теж), `idle` в entry повертає одну подію (`QActive_recall`) → `writing`; FIFO черги відкладених = порядок видачі `seq`, тож записаний `seq` = попередній записаний + 1 (окремий лічильник записаних, у подію `seq` не пишеться — вона `const` після надсилання) |
+| Немає місця | перед видачею `seq` перевіряється вільне місце в `deferQ`: немає → `seq` не видається, `LOG_ID{SL_LOG_ID_NONE}` (як `SL_LOG_ID_NONE` у ЛР3–ЛР4), `JournalDropped++` |
+| Стани | `serving` { `idle` → `writing` (`FLASH_REQ{PROG}`) → `waiting_flash` (`POLL` 1 мс → `FLASH_REQ{STATUS}`, WIP = 0) → `idle` }; `LOG_CMD` (стирання, дамп) — теж через `deferQ`, у черзі записів (`TBD_` 16 — як `qJournal` ЛР4). Деталі — H03 |
 | Вимога | FR-08: журнал після вимкнення живлення; FR-12: без втрат при 100 подіях |
 
 ### 4.5. `Camera` (DVP, буфер кадру 38 400 Б, OV7670) — K05
@@ -172,7 +174,8 @@ locked                       entry: серво LOCK, LOG LOCKED
   DOOR_OPEN                / LOG FORCED_OPEN (без переходу в unlocked, FR-13)
   armed
     MOTION | TAMPER        / LOG (replyTo) → alarm
-  alarm                      LOG_ID → CAPTURE_REQ{id}, armX(CAM_TIMEOUT 10 с)
+  alarm                      LOG_ID{id} → CAPTURE_REQ{id}, armX(CAM_TIMEOUT 10 с)
+    LOG_ID{NONE}           → armed (журнал повний: кадр не знімається — нема з чим зв'язати; лічильник у DIAG fsm)
     CAPTURE_DONE           / LOG PHOTO | PHOTO_ERR → armed
     CAM_TIMEOUT            / LOG PHOTO_ERR timeout → armed
     MOTION | TAMPER        / LOG (кадр уже йде, нового запиту не шле)
@@ -291,51 +294,83 @@ flowchart LR
     EXB1["EXTI15_10 B1"]
     EXK["EXTI1/4/9_5 кнопки 1–4"]
     EXPIR["EXTI0 PIR"]
+    EXMPU["EXTI9_5 MPU_INT"]
     UART["DMA1_S5 + USART2 IDLE"]
-    TICK["SysTick → tick hook"]
   end
+  TICK(["SysTick → vApplicationTickHook<br/>QTIMEEVT_TICK_FROM_ISR"])
 
   BTN["Buttons (9)"]
   BUS["I2cBus (8)<br/>власник I²C1"]
-  SEC["Security (7)<br/>TICK 20 мс"]
-  LCK["Lock (6)<br/>ієрархічна МС<br/>EXIT 15 с"]
-  FLS["Flash (5)<br/>власник SPI2"]
+  SEC["Security (7)"]
+  LCK["Lock (6)<br/>ієрархічна МС"]
+  FLS["Flash (5)<br/>власник SPI2 / W25Q64"]
   STO["Storage (4)<br/>власник журналу"]
   CON["Console (3)<br/>власник UART TX"]
-  ENV["Env (2)<br/>TICK 2 с"]
-  CAM["Camera (1)<br/>CHUNK по лініях"]
+  ENV["Env (2)"]
+  CAM["Camera (1)<br/>власник DVP і буфера кадру"]
 
   EXB1 -- B1 --> BTN
   EXK -- "KEY_EDGE / KEYn_BURST" --> BTN
   EXPIR -- PIR --> SEC
+  EXMPU -- MPU_INT --> SEC
   UART -- LINE --> CON
-  TICK -. "QTimeEvt" .-> SEC
 
-  BTN -- "LOCK_REQ, CODE_OK/WRONG" --> LCK
-  SEC -- "MOTION, TAMPER, DOOR_*" --> LCK
+  TICK -. "TIMEOUT (антидребезг 20 мс / код 5 с)" .-> BTN
+  TICK -. "RECOVER 10 мс" .-> BUS
+  TICK -. "TICK 20 мс" .-> SEC
+  TICK -. "EXIT_TIMEOUT 15 с, CAM_TIMEOUT 10 с" .-> LCK
+  TICK -. "POLL 1 мс" .-> STO
+  TICK -. "TX_POLL" .-> CON
+  TICK -. "TICK 2 с, CONV" .-> ENV
+  TICK -. "LINE_DUE, OP_TIMEOUT, POLL" .-> CAM
+
+  BTN -- "LOCK_REQ, CODE_OK, CODE_WRONG" --> LCK
+  SEC -- "MOTION, TAMPER, DOOR_OPEN, DOOR_CLOSED" --> LCK
+
   SEC -- BUS_REQ --> BUS
   ENV -- BUS_REQ --> BUS
   CAM -- "BUS_REQ (SCCB)" --> BUS
+  CON -- "BUS_REQ (CAM REG)" --> BUS
   BUS -- BUS_DONE --> SEC
+  BUS -- BUS_DONE --> ENV
+  BUS -- BUS_DONE --> CAM
+  BUS -- BUS_DONE --> CON
+
   LCK -- "LOG (replyTo)" --> STO
+  SEC -- "LOG (DOOR_*)" --> STO
+  ENV -- "LOG (ENV_WARNING)" --> STO
+  CAM -- "LOG (PHOTO / PHOTO_ERR)" --> STO
+  CON -- LOG_CMD --> STO
   STO -- LOG_ID --> LCK
-  LCK -- "CAPTURE_REQ, CANCEL" --> CAM
-  CAM -- CAPTURE_DONE --> LCK
-  ENV -- "LOG ENV_WARNING" --> STO
+
   STO -- FLASH_REQ --> FLS
   CAM -- "FLASH_REQ (кадр)" --> FLS
   FLS -- FLASH_DONE --> STO
-  CON -- "CAM_CMD" --> CAM
-  CON -- LOG_CMD --> STO
-  CAM -. "publish CAPTURE_WIN_*" .-> ENV
+  FLS -- FLASH_DONE --> CAM
+
+  LCK -- "CAPTURE_REQ, CANCEL" --> CAM
+  CAM -- CAPTURE_DONE --> LCK
+  CON -- CAM_CMD --> CAM
+  CAM -- CHUNK --> CAM
+  CAM -. "publish CAPTURE_WIN_OPEN / CLOSE" .-> ENV
+
+  BTN -- LOG_LINE --> CON
+  BUS -- LOG_LINE --> CON
+  SEC -- LOG_LINE --> CON
   LCK -- LOG_LINE --> CON
+  FLS -- LOG_LINE --> CON
   STO -- LOG_LINE --> CON
   ENV -- LOG_LINE --> CON
   CAM -- LOG_LINE --> CON
+
+  classDef owner fill:#fde2e1,stroke:#c0392b,stroke-width:2px,color:#000
+  class BUS,FLS,STO,CON,CAM owner
 ```
 
-Суцільні стрілки — пряме надсилання, пунктир — публікація / часова подія. Відповіді `BUS_DONE` / `FLASH_DONE` іншим
-клієнтам (`Env`, `Camera`, `Console`) не намальовані, щоб не загубити основне; у PlantUML-версії (K07 / H07) — усі.
+Суцільні стрілки — пряме надсилання (`QACTIVE_POST`), пунктир — публікація через QF і часові події (`QTimeEvt`, хук
+тіку). Червоним — AO-власники ресурсів (§4; власник ШІМ серво — `Lock`, ресурс без клієнтів, тому не виділено).
+`Flash` власних часових подій не має: очікування готовності — у клієнтів (§4.2). `LOG_LINE` — від усіх AO, `Console`
+друкує їх і власні відповіді.
 
 ## 10. Пам'ять (оцінка до виміру, методичка §8.4)
 
@@ -343,7 +378,7 @@ flowchart LR
 |---|---:|
 | Стеки AO (§2) | 10 368 Б |
 | Черги AO: (16 + 8 + 8 + 8 + 8 + 16 + 16 + 4 + 8) × 4 Б | 368 Б |
-| Черга відкладених `Storage` (+ `Console`, якщо H04 обере defer): 8 × 4 Б | 32–64 Б |
+| Черга відкладених `Storage` 16 (+ `Console` 8, якщо H04 обере defer) × 4 Б | 64–96 Б |
 | Пули (§5.3) | 3 040 Б |
 | Таблиця підписників, структури AO (`StaticTask_t` + `StaticQueue_t` + поля) | з map-файла (K02 / K06) |
 | Знято з ЛР4: `Tmr Svc` (256 слів + черга таймерів), стек `IDLE` без змін | −1 024 Б і більше |
@@ -354,7 +389,7 @@ flowchart LR
 |---|---|---|---|
 | 1 | `Console` нижче за клієнтів UART | так (§2.1): клієнти не чекають | Сюкало, Колодницький (H04) |
 | 2 | Вікно зйомки: підняття пріоритету в `bsp.c` (виняток) чи `Camera` постійно 10 | підняття на вікно (§6.1), як перевірено на стенді в ЛР4 | Сюкало; стенд — Собкович (M02) |
-| 3 | `seq` журналу лише в `Storage`, `LOG_ID` для тривог | так (§4.4) | Колодницький (H03) |
+| 3 | `seq` журналу лише в `Storage`; `seq` і `LOG_ID` — одразу в будь-якому стані, у `deferQ` лише запис у Flash; `LOG_ID{NONE}` — кадр не знімається | так (§4.4, §5.1) | Колодницький (H03) |
 | 4 | Сторінка Flash — вказівник з передачею володіння, а не копія в події | так (§4.2) | Колодницький (H03) |
 | 5 | `vTaskSuspendAll` навколо кадру SPI | рішення H03 за виміром (I06: тайм-аут HAL на витісненому кадрі) | Колодницький |
 | 6 | Розміри черг, пулів, стеків (`TBD_`) | стартові з цього документа, остаточні — `QSTAT` / `STACK` після S3 | Непорожній (I02), Собкович |
