@@ -37,6 +37,7 @@ bool AppTasks_FsmPass(void);
 bool AppTasks_ButtonsPass(void);
 bool AppTasks_SecurityPass(void);
 bool AppTasks_EnvPass(void);
+void AppTasks_SensorServicePass(void);   /* ЛР5 (H05): лише нагляд за MPU-6050 і I2C, без DHT11 / BMP180 */
 bool AppTasks_CameraPass(void);
 bool AppTasks_StoragePass(void);
 bool AppTasks_CmdPass(void);

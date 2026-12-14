@@ -168,35 +168,11 @@ static uint32_t wait_level(uint32_t level, uint32_t timeout_us)
  *     відкладені ISR (тік, EXTI, DMA UART — кілька мкс) виконуються на початку
  *     LOW-фази біта (≈ 50 мкс), тож тривалість HIGH вони не спотворюють.
  * Вікно < 1 мс — SysTick (один відкладений запит) не губиться. */
-dev_status_t Platform_Dht11Capture(uint16_t high_us[40])
+/* Відпустити лінію і прийняти 40 бітів. Планувальник уже призупинено (якщо ядро працює) */
+static dev_status_t dht_exchange(uint16_t high_us[40])
 {
   dev_status_t st = DEV_OK;
-  int os = platform_os_running();
 
-  /* Старт: МК тримає LOW >= 18 мс, потім відпускає лінію. У задачі — vTaskDelay. */
-  HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_RESET);
-  Platform_DelayMs(20U);
-
-  if (os)
-  {
-    /* K04 (short_frame): обмін ≈ 5 мс під призупиненим планувальником не можна починати, поки
-     * камера читає лінії кадру — задача camera не встигла б до наступної лінії. Перевірка — вже
-     * під призупиненим планувальником, щоб вікно не відкрилось між нею і обміном. Лінія лишається
-     * в LOW довше за 20 мс (вікно ≈ 1–1,2 с) — для DHT11 це той самий старт. */
-    uint32_t waited_ms = 0U;
-
-    for (;;)
-    {
-      vTaskSuspendAll();
-      if ((Platform_CameraWindowActive() == 0) || (waited_ms >= DHT_CAMERA_WAIT_MAX_MS))
-      {
-        break;
-      }
-      (void)xTaskResumeAll();
-      Platform_DelayMs(1U);
-      waited_ms++;
-    }
-  }
   __disable_irq();
   HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_SET);
   delay_us(30U);
@@ -231,6 +207,65 @@ dev_status_t Platform_Dht11Capture(uint16_t high_us[40])
     __enable_irq();
   }
 
+  return st;
+}
+
+dev_status_t Platform_Dht11Capture(uint16_t high_us[40])
+{
+  dev_status_t st;
+  int os = platform_os_running();
+
+  /* Старт: МК тримає LOW >= 18 мс, потім відпускає лінію. У задачі — vTaskDelay. */
+  HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_RESET);
+  Platform_DelayMs(20U);
+
+  if (os)
+  {
+    /* K04 (short_frame): обмін ≈ 5 мс під призупиненим планувальником не можна починати, поки
+     * камера читає лінії кадру — задача camera не встигла б до наступної лінії. Перевірка — вже
+     * під призупиненим планувальником, щоб вікно не відкрилось між нею і обміном. Лінія лишається
+     * в LOW довше за 20 мс (вікно ≈ 1–1,2 с) — для DHT11 це той самий старт. */
+    uint32_t waited_ms = 0U;
+
+    for (;;)
+    {
+      vTaskSuspendAll();
+      if ((Platform_CameraWindowActive() == 0) || (waited_ms >= DHT_CAMERA_WAIT_MAX_MS))
+      {
+        break;
+      }
+      (void)xTaskResumeAll();
+      Platform_DelayMs(1U);
+      waited_ms++;
+    }
+  }
+  st = dht_exchange(high_us);
+  if (os)
+  {
+    (void)xTaskResumeAll();
+  }
+  return st;
+}
+
+void Platform_Dht11Start(void)
+{
+  HAL_GPIO_WritePin(DHT_PORT, DHT_PIN, GPIO_PIN_RESET);
+}
+
+dev_status_t Platform_Dht11Read(uint16_t high_us[40])
+{
+  dev_status_t st = DEV_ERR_STATE;
+  int os = platform_os_running();
+
+  if (os)
+  {
+    vTaskSuspendAll();
+  }
+  /* Перевірка — вже без витіснення, щоб вікно зйомки не відкрилось перед обміном */
+  if (Platform_CameraWindowActive() == 0)
+  {
+    st = dht_exchange(high_us);
+  }
   if (os)
   {
     (void)xTaskResumeAll();

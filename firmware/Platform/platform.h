@@ -246,6 +246,12 @@ uint32_t Platform_ReadInputs(void);
  * DEV_ERR_TIMEOUT — датчик не відповів або обірвав передачу. */
 dev_status_t Platform_Dht11Capture(uint16_t high_us[40]);
 
+/* ЛР5: те саме двома кроками для AO Env, без очікування всередині. Start опускає лінію;
+ * через 18–20 мс (часова подія) Read виконує обмін ≈ 5 мс. DEV_ERR_STATE — камера саме
+ * читає кадр, обмін не почато, лінія лишилась у LOW: повторити пізніше. */
+void         Platform_Dht11Start(void);
+dev_status_t Platform_Dht11Read(uint16_t high_us[40]);
+
 /* Ширина імпульсу ШІМ серво (TIM3 CH1, PA6), мкс. Період 20 мс задає CubeMX. */
 void     Platform_ServoSetPulseUs(uint32_t us);
 uint32_t Platform_ServoPulseUs(void);

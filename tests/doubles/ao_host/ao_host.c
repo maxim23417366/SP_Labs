@@ -36,6 +36,7 @@ static uint16_t      s_small_n;
 static uint16_t      s_large_n;
 
 static QEvtPtr  s_queue[QF_MAX_ACTIVE + 1U][AO_HOST_QUEUE_MAX];
+static QSubscrList s_subscr[MAX_PUB_SIG];
 static uint16_t s_queue_len[QF_MAX_ACTIVE + 1U];
 
 Q_NORETURN Q_onError(char const * const module, int_t const id)
@@ -59,6 +60,7 @@ void ao_host_reset(uint16_t small, uint16_t large)
     ao_host_error_id = 0;
 
     QpHost_Reset();
+    QActive_psInit(s_subscr, Q_DIM(s_subscr));
     s_small_n = small;
     s_large_n = large;
     QF_poolInit(s_small, (uint_fast32_t)small * sizeof(s_small[0]), sizeof(s_small[0]));

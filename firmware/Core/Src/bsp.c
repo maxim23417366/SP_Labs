@@ -26,6 +26,7 @@
 #include "ao.h"
 #include "qp_probe.h"
 #include "ao_console.h"
+#include "ao_env.h"
 #include "ao_flash.h"
 #include "ao_i2cbus.h"
 #include "ao_log.h"
@@ -108,6 +109,14 @@ _Static_assert(CONSOLE_DEFER_LINES >= TBD_POOL_LINE_BLOCKS, "відкладен�
 static QEvtPtr     l_consoleQSto[TBD_CONSOLE_QUEUE_LEN];
 static StackType_t l_consoleStk[TBD_CONSOLE_STACK_WORDS];
 
+/* Env (H05) */
+#define TBD_ENV_QUEUE_LEN    8U
+#define TBD_ENV_STACK_WORDS  TBD_STACK_ENV_WORDS   /* той самий параметр, що в задачі env: сценарій ОС 2 */
+
+static QEvtPtr     l_envQSto[TBD_ENV_QUEUE_LEN];
+static StackType_t l_envStk[TBD_ENV_STACK_WORDS];
+static const env_port_t l_envPort = { Platform_Dht11Start, Platform_Dht11Read };
+
 void BSP_Run(void)
 {
     /* Записи, зроблені в App_Init(), — ще старим шляхом: журнал монтовано, ядро не працює */
@@ -152,6 +161,11 @@ void BSP_Run(void)
                   l_storageStk, sizeof(l_storageStk), (void *)0);
     StorageBridge_Init();
 
+    Env_ctor(&l_envPort, (app_devices.baro_status == DEV_OK) ? &app_devices.baro : (bmp180_t const *)0);
+    QActive_setAttr(AO_Env, TASK_NAME_ATTR, "Env");
+    QActive_start(AO_Env, (QPrioSpec)AO_PRIO_ENV, l_envQSto, Q_DIM(l_envQSto),
+                  l_envStk, sizeof(l_envStk), (void *)0);
+
     QpProbe_ctor();
     QActive_setAttr(AO_QpProbe, TASK_NAME_ATTR, "QpProbe");
     QActive_start(AO_QpProbe, (QPrioSpec)AO_PRIO_PROBE,
@@ -190,6 +204,16 @@ Q_NORETURN Q_onError(char const * const module, int_t const id)
     for (;;)
     {
     }
+}
+
+/* ---- Вікно зйомки --------------------------------------------------------------- */
+
+void BSP_CaptureWindow(bool open)
+{
+    static QEvt const open_evt = QEVT_INITIALIZER(CAPTURE_WIN_OPEN_SIG);
+    static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
+
+    QACTIVE_PUBLISH(open ? &open_evt : &close_evt, (void *)0);
 }
 
 /* ---- Хук тіку: часові події -------------------------------------------------- */
