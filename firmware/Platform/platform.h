@@ -10,6 +10,7 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -39,6 +40,30 @@ typedef struct
 /* Примусове відновлення (стендова команда, тести). DEV_OK — шина вільна. */
 dev_status_t Platform_I2cRecover(void);
 void         Platform_I2cStats(platform_i2c_stats_t *out);
+
+/* ---- ЛР5: I2C1 для AO I2cBus ---------------------------------------------------
+ * Те саме, що Platform_SensorI2c() / Platform_Sccb*(), але без м'ютекса mI2c і без
+ * прихованого відновлення: шину чіпає лише I2cBus, і він сам вирішує, коли
+ * відновлювати (стан fault). Несправна шина — DEV_ERR_BUS за ≈ 0,1 мс. */
+dev_status_t Platform_BusWrite(uint8_t addr7, const uint8_t *data, size_t len);
+dev_status_t Platform_BusReadReg(uint8_t addr7, uint8_t reg, uint8_t *data, size_t len);
+dev_status_t Platform_BusSccbRead(uint8_t addr7, uint8_t reg, uint8_t *val);
+dev_status_t Platform_BusProbe(uint8_t addr7);
+dev_status_t Platform_BusRecover(void);
+
+/* Задачі ЛР4, доки вони не стали AO: Platform_SensorI2c(), Platform_Sccb*() і Platform_I2cProbe()
+ * після старту ядра йдуть сюди. true — обмін виконав AO I2cBus, результат у *st;
+ * false — власника ще немає (до старту ядра), Platform звертається до HAL сам.
+ * Слабка версія повертає false, сильна — Core/Src/bus_bridge.c. */
+typedef enum
+{
+  PLATFORM_BUS_WRITE = 0,
+  PLATFORM_BUS_READ_REG,
+  PLATFORM_BUS_SCCB_READ,
+  PLATFORM_BUS_PROBE
+} platform_bus_op_t;
+bool Platform_BusOwnerXfer(platform_bus_op_t op, uint8_t addr7, uint8_t reg, uint8_t *data,
+                           size_t len, dev_status_t *st);
 
 /* SPI2 з програмним CS#: W25Q64 */
 const dev_spi_bus_t *Platform_FlashSpi(void);

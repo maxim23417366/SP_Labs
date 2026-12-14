@@ -14,6 +14,7 @@
 
 #include <stdio.h>
 
+#include "platform.h"
 #include "board.h"   /* board_i2c_begin(): відновлення I2C1 */
 #include "main.h"
 #include "i2c.h"
@@ -271,17 +272,15 @@ void PeriphCheck_Loop(void)
      *   I2C1: START, 0x68+W, ACK/NACK, STOP (PB8 = SCL, PB9 = SDA)
      *   SPI2: CS вниз, 9F + 3 байти, CS вгору (PB10 = CS, PB13 = SCK)
      * Заодно видно, якщо пристрій від'єднали або підключили на ходу. */
-    HAL_StatusTypeDef st = (board_i2c_begin() != DEV_OK) ? HAL_BUSY :
-                           HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(I2C_ADDR_MPU6050 << 1),
-                                                 1U, I2C_PROBE_TIMEOUT_MS);
-    uint8_t mpu   = (st == HAL_OK);
+    dev_status_t st = Platform_I2cProbe(I2C_ADDR_MPU6050);
+    uint8_t mpu   = (st == DEV_OK);
     uint8_t flash = read_jedec_id(periph_check.jedec_id);
 
     if ((mpu != periph_check.mpu6050_present) || (flash != periph_check.flash_ok))
     {
       periph_check.mpu6050_present = mpu;
       periph_check.flash_ok        = flash;
-      periph_check.i2c_bus_busy    = (st == HAL_BUSY);
+      periph_check.i2c_bus_busy    = (st == DEV_ERR_BUS);
       periph_check.i2c_ok = !periph_check.i2c_bus_busy &&
                             periph_check.mpu6050_present && periph_check.ov7670_present;
       update_summary();

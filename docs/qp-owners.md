@@ -1,0 +1,125 @@
+# AO-власники ресурсів ЛР5: I2cBus, Flash, Storage, Console, Env
+
+Пропозиція до спільної схеми `docs/qp-design.md`: що ці AO дають іншим і чого чекають від
+підключення QP/C. Пріоритети й нумерація сигналів тут — чернетка, остаточні — у схемі.
+
+**Стан:** I2cBus працює в прошивці (`Core/Src/bsp.c`), решта — в окремих PR. Тести на ПК — `tests/unit/ao`
+(порт `tests/qp_host`). Список увімкнених AO — `AO_SOURCES` у `firmware.mk`. На платі не перевірялось.
+
+## 1. Хто чим володіє
+
+| AO | Ресурс | Замість ЛР4 | Клієнти | Вхідні події |
+|---|---|---|---|---|
+| I2cBus | I2C1 | `mI2c` | Security (MPU-6050), Env (BMP180), Camera (SCCB) | `BUS_REQ` |
+| Flash | SPI2, W25Q64 | `mSpi` | Storage, Camera | `FLASH_REQ` |
+| Storage | журнал | `mLog`, задача storage | Lock, Camera, Env (через Lock) | `STORE_REQ`, `JOURNAL_CMD` |
+| Console | USART2 | `mUartTx`, задачі cmd і logger | усі | `LOG_LINE`, `LINE`, `TX_SPACE` |
+| Env | DHT11 (PB6) | задача env | — | `BUS_DONE`, часові |
+
+Діаграми станів — `docs/statecharts/` (окремий PR). Збіг діаграм з кодом перевіряє
+`python3 scripts/check_statecharts.py` (стани, переходи = `Q_TRAN(`, сигнали).
+
+## 2. Протокол запит / відповідь
+
+- Запит несе `replyTo` і `tag`. Власник відповідає рівно однією подією з тим самим `tag`,
+  у стані `fault` теж — одразу й з помилкою.
+- Клієнт тримає не більше одного запиту до одного власника. Тоді черга власника завдовжки
+  «клієнти + часова подія» не переповнюється.
+- Буфер у `FLASH_REQ` передається вказівником: від запиту до `FLASH_DONE` клієнт його не чіпає.
+- `FLASH_DONE` з `busy = true` означає «мікросхема ще пише або стирає, запит не виконано»:
+  клієнт повторює його зі стану опитування. Готова частина — `flash_client.h`.
+- `Storage_post()` повертає `false`, якщо запис не прийнято; `STORE_DONE` тоді не буде.
+
+Для камери готовий автомат `frame_io.h`: збереження кадру і `CAM LOAD` по одній сторінці за крок.
+Приклад AO з двома станами — `tests/unit/ao/test_ao_flash.c`.
+
+## 3. Пріоритети (вимоги, не числа)
+
+1. I2cBus і Flash — вище за всіх своїх клієнтів (методичка §5.8).
+2. Storage — вище за Camera: після кожного стирання обидва повторюють запит на тому самому
+   тіку, і журнал має пройти першим.
+3. Console — нижче за решту AO: вивід нікого не затримує.
+
+## 4. Черги й пули
+
+| Що | Розмір | Чому |
+|---|---|---|
+| черга I2cBus | клієнти + 2 | запити по одному від клієнта, `BUS_RECOVER` |
+| черга Flash | клієнти + 2 | те саме, `FLASH_RECOVER` |
+| черга Storage | ≥ 20 | пачка журналу ЛР4 (FIFO 16) + 4 службові |
+| черга Console | ≥ 32 | рядки `LOG_LINE` + `LINE` + 3 службові |
+| черга Env | 8 | відповідь шини і три часові події |
+| пул малих подій | TBD_ | до 16 відкладених `STORE_REQ` + запити й відповіді |
+| пул `LogLineEvt` | TBD_ | кожен блок ≈ 170 Б; тести проходять з 16 |
+| стеки | TBD_ | виміряти на платі; найбільший кадр функції AO — 96 Б (`-fstack-usage`), без `snprintf` |
+
+«Службові» місця потрібні, бо `QActive_recall()` і часові події при повній черзі викликають `Q_onError`.
+
+### Переповнення (методичка §9.3, сценарій 4)
+
+| Сигнал | Поведінка | Чому |
+|---|---|---|
+| `BUS_REQ`, `FLASH_REQ`, `*_DONE` | `Q_onError` | можливе лише при помилці проєктування черг |
+| `STORE_REQ` | відмова з лічильником `dropped` | як повна FIFO у ЛР4; замок не перезапускається |
+| `LINE` (ISR) | втрата з лічильником `lines_lost` | потік з ПК не має перезапускати замок |
+| `LOG_LINE` | `AoLog()` повертає `false` | Storage повторює, решта рахує |
+| `TX_SPACE` (ISR) | втрата | страхує `TX_POLL` |
+
+## 5. Що підключити після появи QP/C у прошивці
+
+1. `firmware.mk`: додати `App/ao/*.c` до `OWN_SOURCES` і `-IApp/ao` до `C_INCLUDES`.
+2. До `QF_run()`, після `App_Init()` (він монтує журнал блокувально, ядро ще не працює):
+
+   ```c
+   static const i2cbus_port_t bus = { Platform_BusWrite, Platform_BusReadReg,
+                                      Platform_BusSccbRead, Platform_BusRecover };
+   static const console_port_t con = { Platform_UartTxFree, Platform_UartTxWrite, Perf_TimeUs64 };
+   static const env_port_t env = { Platform_Dht11Start, Platform_Dht11Read };
+
+   I2cBus_ctor(&bus);
+   Flash_ctor(&app_devices.flash);
+   Storage_AoCtor(Storage_Journal(), Storage_Ready());
+   Console_ctor(&con, commands, n_commands);
+   Env_ctor(&env, (app_devices.baro_status == DEV_OK) ? &app_devices.baro : NULL);
+   ```
+3. Переривання: DMA1 Stream5 (HT, TC) і USART2 IDLE → `Console_rxFromISR(Platform_UartGetChar, &woken)`;
+   USART2 TXE, коли `UartTx_Irq()` повернула `true`, → `Console_txSpaceFromISR(&woken)`.
+   Їхній пріоритет — не вище за `configMAX_SYSCALL_INTERRUPT_PRIORITY`.
+4. `SmartLock_PostEvent()` (подія `ENV_WARNING`) зробити подією до Lock.
+5. Команди інших модулів (`STATS`, `MEM`, `VER`, `HELP`, `TASKS`, `CAM …`, `QSTAT`) — функціями
+   «один рядок за виклик» (`console_step_t`) у таблиці `commands`. Вбудовані: `PING`, `d`, `e`, `z`, `LOG ERASE`.
+6. Прибрати задачі env, storage, cmd, logger, м'ютекси `mI2c`, `mSpi`, `mLog`, `mUartTx` і підміну `printf`.
+7. Тік 200 Гц: інтервали `MS()` самі йдуть за `configTICK_RATE_HZ`.
+
+### Перехідний період: задачі ЛР4 і I2cBus
+
+Власник шини один, тому задачі ЛР4 теж ходять через нього:
+
+- `Platform_SensorI2c()`, `Platform_Sccb*()`, `Platform_I2cProbe()` після старту ядра викликають
+  `Platform_BusOwnerXfer()` (`Core/Src/bus_bridge.c`): `BUS_REQ` → сон до `BUS_DONE`. Між собою задачі чергуються на
+  `mI2c`; сам обмін виконує лише I2cBus. До старту ядра (self-test) працює старий шлях через HAL.
+- Рядки `AoLog()` друкує `LogSink` (`Core/Src/log_sink.c`) на місці Console. H04 прибирає його.
+- Час очікування шини в клієнті (`BUS_REQ` → `BUS_DONE`) і лічильники — рядок `DIAG name=i2cbus` у `STATS`.
+- Місток зникає в K06, коли Security, Env і Camera самі шлють `BUS_REQ`.
+- Відмінність від ЛР4: після збою шина відновлюється не одразу, а у `fault` — після трьох збоїв поспіль.
+
+## 6. Перемикачі для сценаріїв §9.3
+
+| Сценарій | Прапорець збірки |
+|---|---|
+| 2: блокувальне очікування у Storage | `-DQP_SCN_STORAGE_BLOCK=1` |
+| 2: I2cBus чекає 5 мс в обробнику | `-DQP_SCN_BUS_WAIT_MS=5U` |
+| 4: `LINE` через `QACTIVE_POST_FROM_ISR` | `-DQP_SCN_LINE_ASSERT=1` |
+
+Решта сценаріїв і команда `make qp-scenarios` потребують зібраної прошивки.
+
+## 7. Відхилення від рекомендованого кроку ≤ 1 мс
+
+| Де | Скільки | Чому |
+|---|---|---|
+| I2cBus, читання MPU-6050 | ≈ 1,6 мс (виміряно в ЛР4) | 14 байтів на 100 кГц, опитування HAL |
+| I2cBus, обірваний обмін | до 10 мс (`BOARD_I2C_TIMEOUT_MS`) | тайм-аут HAL; після трьох поспіль — `fault` |
+| Env, обмін з DHT11 | ≈ 5 мс (виміряно в ЛР4) | протокол не можна перервати; старт 20 мс винесено в часову подію |
+
+Відновлення датчика до 100 мс виконується для BMP180. DHT11 можна читати не частіше 1 разу на
+секунду (datasheet), тож він повертається з наступним періодом 2 с.

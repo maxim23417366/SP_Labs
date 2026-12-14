@@ -44,6 +44,18 @@ enum QpHostAttr
 #include "qmpool.h"
 #include "qp.h"
 
+typedef long BaseType_t;   /* у прошивці — з FreeRTOS.h */
+#define pdFALSE  0L
+
+/* Варіанти для ISR — з тими самими аргументами, що в ports/freertos; потік тут один */
+#define QACTIVE_POST_FROM_ISR(me_, e_, woken_, sender_) \
+    ((void)(woken_), QACTIVE_POST((me_), (e_), (sender_)))
+#define QACTIVE_POST_X_FROM_ISR(me_, e_, margin_, woken_, sender_) \
+    ((void)(woken_), QACTIVE_POST_X((me_), (e_), (margin_), (sender_)))
+#define Q_NEW_FROM_ISR(evtT_, sig_)  Q_NEW(evtT_, (sig_))
+#define Q_NEW_X_FROM_ISR(e_, evtT_, margin_, sig_) \
+    ((e_) = Q_NEW_X(evtT_, (margin_), (sig_)))
+
 #ifdef QP_IMPL
 
 #define QF_SCHED_STAT_

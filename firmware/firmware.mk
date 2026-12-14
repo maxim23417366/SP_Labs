@@ -54,6 +54,8 @@ CORE_SOURCES := \
   Core/Src/stm32f4xx_hal_timebase_tim.c \
   Core/Src/app_rtos.c \
   Core/Src/bsp.c \
+  Core/Src/bus_bridge.c \
+  Core/Src/log_sink.c \
   Core/Src/os_metrics.c \
   Core/Src/os_cost.c \
   Core/Src/os_scenario.c
@@ -81,7 +83,11 @@ QP_SRCS := qep_hsm.c qep_msm.c qf_act.c qf_defer.c qf_dyn.c \
   qf_mem.c qf_ps.c qf_qact.c qf_qeq.c qf_qmact.c qf_time.c
 QP_SOURCES := $(addprefix $(QPC)/src/qf/,$(QP_SRCS)) $(QPC)/ports/freertos/qf_port.c
 
-OWN_SOURCES := $(wildcard Platform/*.c Devices/*.c App/*.c)
+# ЛР5: активні об'єкти, що вже працюють у прошивці. Поіменно, а не *.c: картка додає свій AO сюди
+# разом зі стартом у bsp.c і зникненням задачі ЛР4, яку він замінює.
+AO_SOURCES  := $(addprefix App/ao/, ao_i2cbus.c ao_log.c)
+
+OWN_SOURCES := $(wildcard Platform/*.c Devices/*.c App/*.c) $(AO_SOURCES)
 
 ASM_SOURCES := startup_stm32f411xe.s
 
@@ -92,7 +98,7 @@ C_DEFS := -DUSE_HAL_DRIVER -DSTM32F411xE -DGIT_HASH=\"$(GIT_HASH)\"
 # збірки сценаріїв ОС (H05) теж передають свої -D сюди
 C_DEFS += $(EXTRA_DEFS)
 C_INCLUDES := \
-  -ICore/Inc -IPlatform -IDevices -IApp \
+  -ICore/Inc -IPlatform -IDevices -IApp -IApp/ao \
   -IDrivers/STM32F4xx_HAL_Driver/Inc \
   -IDrivers/STM32F4xx_HAL_Driver/Inc/Legacy \
   -IDrivers/CMSIS/Device/ST/STM32F4xx/Include \

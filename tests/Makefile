@@ -35,7 +35,7 @@ COVFLAGS      := --coverage
 # замість ports/freertos прошивки
 QPC     := ../firmware/Middlewares/qpc
 QP_HOST := qp_host
-CFLAGS_APP     = $(CFLAGS_OWN) -I$(FW_APP) -I$(FW_PLAT) -I$(QP_HOST) -I$(QPC)/include
+CFLAGS_APP     = $(CFLAGS_OWN) -I$(FW_APP) -I$(FW_APP)/ao -I$(FW_PLAT) -I$(QP_HOST) -I$(QPC)/include
 
 DRIVERS := bmp180 dht11 lsm303d mpu6050 w25q64 crc32 flash_log frame_store ov7670
 DOUBLES := fake_i2c mock_spi fake_delay fake_w25q64
@@ -93,13 +93,26 @@ KEYE_OBJS := $(BUILD)/plat/key_edges.o
 UTX_BIN   := $(BUILD)/test_uart_tx
 UTX_OBJS  := $(BUILD)/plat/uart_tx.o $(BUILD)/doubles/fake_uart_tx.o
 
-BINS      := $(DRV_BINS) $(APP_BINS) $(HOOKS_WEAK_BIN) $(DVP_BIN) $(UART_BIN) $(KEYE_BIN) $(UTX_BIN)
+# ЛР5: AO-власники й Env (firmware/App/ao) на тому самому порту qp_host; doubles/ao_host — пули,
+# черги, клієнт і Console для тестів. Новий тест — файл unit/ao/test_ao_<ім'я>.c.
+FW_AO      := $(FW_APP)/ao
+AO_SRCS    := $(notdir $(basename $(wildcard $(FW_AO)/*.c)))
+AO_TESTS   := $(notdir $(basename $(wildcard unit/ao/test_ao_*.c)))
+AO_BINS    := $(AO_TESTS:%=$(BUILD)/%)
+AO_OBJS    := $(AO_SRCS:%=$(BUILD)/ao/%.o)
+AOH_OBJS   := $(patsubst doubles/%.c,$(BUILD)/%.o,$(filter-out %/fake_console.c,$(wildcard doubles/ao_host/*.c)))
+AO_HDRS    := $(wildcard $(FW_AO)/*.h) $(wildcard doubles/ao_host/*.h)
+CFLAGS_AO   = $(CFLAGS_APP) -Idoubles/ao_host
+# Решта коду — бібліотекою: лінкер бере лише потрібне, тож у тесті може бути свій AO_Console
+AO_LIB     := $(BUILD)/libao.a
+
+BINS      := $(DRV_BINS) $(APP_BINS) $(HOOKS_WEAK_BIN) $(DVP_BIN) $(UART_BIN) $(KEYE_BIN) $(UTX_BIN) $(AO_BINS)
 
 DEV_HDRS  := $(wildcard $(FW_DEV)/*.h)
 DBL_HDRS  := $(wildcard doubles/*.h)
 
 .PHONY: all run periph unit selftest coverage tools clean
-.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(QP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS) $(UTX_OBJS)
+.SECONDARY: $(DRV_OBJS) $(DBL_OBJS) $(APP_OBJS) $(QP_OBJS) $(UNITY_OBJ) $(DVP_OBJS) $(UART_OBJS) $(KEYE_OBJS) $(UTX_OBJS) $(AO_OBJS) $(AOH_OBJS)
 
 all: run
 
@@ -188,6 +201,23 @@ $(BUILD)/plat/uart_tx.o: $(FW_PLAT)/uart_tx.c $(FW_PLAT)/uart_tx.h doubles/fake_
 $(UTX_BIN): unit/test_uart_tx.c $(UTX_OBJS) $(UNITY_OBJ)
 	$(CC) $(CFLAGS_APP) $(COVFLAGS) $< $(UTX_OBJS) $(UNITY_OBJ) -o $@
 
+$(BUILD)/ao_host/%.o: doubles/ao_host/%.c $(AO_HDRS) $(APP_HDRS) $(DEV_HDRS) $(DBL_HDRS) $(QP_HOST)/qp_port.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_AO) -c $< -o $@
+
+$(BUILD)/ao/%.o: $(FW_AO)/%.c $(AO_HDRS) $(APP_HDRS) $(DEV_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_AO) $(COVFLAGS) -c $< -o $@
+
+$(AO_LIB): $(AO_OBJS) $(QP_OBJS) $(APP_OBJS) $(DRV_OBJS) $(DBL_OBJS)
+	@rm -f $@
+	ar rcs $@ $^
+
+# fake_console — AO_Console для всіх, крім тестів самої Console
+$(AO_BINS): $(BUILD)/%: unit/ao/%.c $(AO_LIB) $(AOH_OBJS) $(BUILD)/ao_host/fake_console.o $(UNITY_OBJ)
+	$(CC) $(CFLAGS_AO) $(COVFLAGS) $< $(AOH_OBJS) $(if $(filter test_ao_console%,$*),,$(BUILD)/ao_host/fake_console.o) \
+	  $(UNITY_OBJ) -Wl,--start-group $(AO_LIB) -Wl,--end-group -o $@
+
 $(UNITY_OBJ): $(UNITY)/unity.c $(UNITY)/unity.h $(UNITY)/unity_internals.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_VENDOR) -c $< -o $@
@@ -234,7 +264,7 @@ $(DRV_BINS): $(BUILD)/test_%: unit/test_%.c $(BUILD)/dev/%.o $$(addprefix $(BUIL
 # Файл без гілок не має рядка "Taken at least once" — тоді рядок звіту
 # завершується при переході до наступного файлу.
 coverage:
-	rm -f $(BUILD)/dev/*.gcda $(BUILD)/app/*.gcda $(BUILD)/plat/*.gcda
+	rm -f $(BUILD)/dev/*.gcda $(BUILD)/app/*.gcda $(BUILD)/plat/*.gcda $(BUILD)/ao/*.gcda
 	$(MAKE) unit
 	@echo
 	@echo "======== coverage: firmware/Devices (gcov, line threshold $(COV_MIN)%)"
@@ -267,6 +297,19 @@ coverage:
 	@gcov -n -b -o $(BUILD)/plat $(FW_PLAT)/camera_dvp.c $(FW_PLAT)/uart_rx.c $(FW_PLAT)/key_edges.c $(FW_PLAT)/uart_tx.c | awk -v min=$(COV_MIN_APP) ' \
 	  /^File / { if (keep && got_l && !got_b) printf "\n"; f = $$2; gsub(/\047/, "", f); sub(/.*\//, "", f); \
 	    keep = ($$2 ~ /Platform\/[^\/]*\.c\047$$/); got_l = 0; got_b = 0; next } \
+	  keep && !got_l && /^Lines executed:/ { p = substr($$2, 10) + 0; n = $$4; got_l = 1; \
+	    printf "  %-12s lines %6.2f%% of %4d", f, p, n; hit += p * n / 100; tot += n; next } \
+	  keep && !got_b && /^Taken at least once:/ { got_b = 1; \
+	    printf "   branches %6.2f%% of %4d\n", substr($$4, 6) + 0, $$6; next } \
+	  END { if (keep && got_l && !got_b) printf "\n"; pct = tot ? 100 * hit / tot : 0; \
+	    ok = (pct >= min); \
+	    printf "  %-12s lines %6.2f%% of %4d -> %s\n", "TOTAL", pct, tot, ok ? "OK" : "BELOW THRESHOLD"; \
+	    exit !ok }'
+	@echo
+	@echo "======== coverage: firmware/App/ao (gcov, line threshold $(COV_MIN_APP)%)"
+	@gcov -n -b -o $(BUILD)/ao $(AO_SRCS:%=$(FW_AO)/%.c) | awk -v min=$(COV_MIN_APP) ' \
+	  /^File / { if (keep && got_l && !got_b) printf "\n"; f = $$2; gsub(/\047/, "", f); sub(/.*\//, "", f); \
+	    keep = ($$2 ~ /App\/ao\/[^\/]*\.c\047$$/); got_l = 0; got_b = 0; next } \
 	  keep && !got_l && /^Lines executed:/ { p = substr($$2, 10) + 0; n = $$4; got_l = 1; \
 	    printf "  %-12s lines %6.2f%% of %4d", f, p, n; hit += p * n / 100; tot += n; next } \
 	  keep && !got_b && /^Taken at least once:/ { got_b = 1; \

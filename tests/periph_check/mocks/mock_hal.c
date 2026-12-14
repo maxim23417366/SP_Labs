@@ -132,6 +132,19 @@ HAL_StatusTypeDef HAL_I2C_IsDeviceReady(I2C_HandleTypeDef *hi2c, uint16_t dev_ad
   return mock.i2c_ack[addr & 0x7FU] ? HAL_OK : HAL_ERROR;
 }
 
+/* ЛР5 (H02): PeriphCheck_Loop() питає шину через platform_bus.c (у прошивці — AO I2cBus) */
+#include "platform.h"
+
+dev_status_t Platform_I2cProbe(uint8_t addr7)
+{
+  switch (HAL_I2C_IsDeviceReady(NULL, (uint16_t)(addr7 << 1), 1U, 10U))
+  {
+    case HAL_OK:   return DEV_OK;
+    case HAL_BUSY: return DEV_ERR_BUS;
+    default:       return DEV_ERR_NACK;
+  }
+}
+
 /* ---- SPI: поводиться як W25Q64 на команду Read JEDEC ID ------------------ */
 HAL_StatusTypeDef HAL_SPI_TransmitReceive(SPI_HandleTypeDef *hspi, uint8_t *tx, uint8_t *rx,
                                           uint16_t size, uint32_t timeout)

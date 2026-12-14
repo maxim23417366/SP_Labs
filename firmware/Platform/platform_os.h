@@ -35,7 +35,7 @@
 
 typedef enum
 {
-  PLATFORM_LOCK_I2C = 0,   /* mI2c: I2C1 — MPU-6050, BMP180, LSM303D, SCCB OV7670 */
+  PLATFORM_LOCK_I2C = 0,   /* mI2c: ЛР5 (H02) — черга задач ЛР4 до AO I2cBus (bus_bridge.c) */
   PLATFORM_LOCK_SPI,       /* mSpi: SPI2 — W25Q64 (журнал і кадри) */
   PLATFORM_LOCK_UART_TX,   /* mUartTx: USART2 TX — один рядок логу (H03) */
   PLATFORM_LOCK_COUNT

@@ -141,7 +141,8 @@ void QActive_setAttr(QActive * const me, uint32_t attr1, void const * attr2)
     Q_UNUSED_PAR(attr2);
 }
 
-Q_NORETURN Q_onError(char const * const module, int_t const id)
+/* Слабка: ao_host.c (тести AO-власників) підміняє її, щоб перевіряти очікувані помилки */
+__attribute__((weak)) Q_NORETURN Q_onError(char const * const module, int_t const id)
 {
     fprintf(stderr, "Q_onError module=%s id=%d\n", (module != NULL) ? module : "?", (int)id);
     abort();
