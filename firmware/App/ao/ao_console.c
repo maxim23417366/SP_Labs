@@ -454,6 +454,9 @@ static void log_poll(Console *me)
     {
         print_background(me);
     }
+    /* Одноразова, заводиться знову після кожного кроку: періодична за голодування Console
+     * (сценарій 23 A) накидала б у чергу по LOG_POLL кожні 10 мс */
+    QTimeEvt_armX(&me->log_poll, MS(TBD_CONSOLE_LOG_POLL_MS), 0U);
 }
 
 static void post_print(Console *me)
@@ -495,7 +498,7 @@ static bool print_some(Console *me)
 static QState Console_initial(Console *me, void const *par)
 {
     Q_UNUSED_PAR(par);
-    QTimeEvt_armX(&me->log_poll, MS(TBD_CONSOLE_LOG_POLL_MS), MS(TBD_CONSOLE_LOG_POLL_MS));
+    QTimeEvt_armX(&me->log_poll, MS(TBD_CONSOLE_LOG_POLL_MS), 0U);
     return Q_TRAN(&Console_ready);
 }
 
