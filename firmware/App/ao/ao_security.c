@@ -25,10 +25,13 @@ typedef struct
     QTimeEvt tick;   /* SEC_TICK: період 20 мс */
     uint16_t tag;    /* tag запиту в польоті */
     uint8_t  busy_ticks;   /* TICK у reading: відповіді шини немає надто довго — зразок втрачено */
+    bool     timed_out;    /* помилку MPU вже зараховано; чекаємо BUS_DONE лише щоб звільнити шину */
 } Security;
 
-/* Скільки TICK чекати BUS_DONE: I2cBus відповідає завжди (і в fault), тож це страховка від помилки
- * протоколу; обмін MPU ≈ 1,6 мс, обірваний — до 10 мс (BOARD_I2C_TIMEOUT_MS) < 3 × 20 мс */
+/* Скільки TICK чекати BUS_DONE, перш ніж зарахувати помилку MPU: обмін ≈ 1,6 мс, обірваний — до 10 мс
+ * (BOARD_I2C_TIMEOUT_MS) < 3 × 20 мс. Після цього Security лишається в reading і нового запиту не шле,
+ * доки не прийде BUS_DONE на старий: у черзі I2cBus від Security не більше одного запиту
+ * (docs/qp-owners.md, «клієнт тримає не більше одного запиту»), навіть коли I2cBus довго зайнята */
 #define TBD_SECURITY_BUS_TICKS  3U
 
 static Security l_security;
@@ -128,6 +131,7 @@ static QState Security_reading(Security * const me, QEvt const * const e)
         case Q_ENTRY_SIG:
         {
             me->busy_ticks = 0U;
+            me->timed_out = false;
             return Q_HANDLED();
         }
         case SEC_TICK_SIG:
@@ -136,14 +140,13 @@ static QState Security_reading(Security * const me, QEvt const * const e)
 
             s_stats.tick_busy++;
             (void)AppTasks_SecurityAoPass(false, &due);
-            if (++me->busy_ticks >= TBD_SECURITY_BUS_TICKS)
+            if (!me->timed_out && (++me->busy_ticks >= TBD_SECURITY_BUS_TICKS))
             {
                 mpu6050_raw_t raw = { 0 };
 
                 s_stats.bus_errors++;
-                me->tag++;   /* запізнілий BUS_DONE з цим tag відкинеться */
+                me->timed_out = true;   /* зразок втрачено; запит ще в черзі I2cBus — другого не шлемо */
                 SlSecurity_MpuSample(Platform_Millis(), DEV_ERR_TIMEOUT, &raw);
-                return Q_TRAN(&Security_idle);
             }
             return Q_HANDLED();
         }
@@ -154,9 +157,13 @@ static QState Security_reading(Security * const me, QEvt const * const e)
 
             if (d->tag != me->tag)
             {
-                return Q_HANDLED();   /* запізнілий після тайм-ауту або чужий — не наш зразок */
+                return Q_HANDLED();   /* не на наш запит */
             }
             AoMeter_stop(&s_stats.bus_wait);
+            if (me->timed_out)
+            {
+                return Q_TRAN(&Security_idle);   /* запізнілий зразок не беремо: помилку вже зараховано */
+            }
             if ((d->st == DEV_OK) && (d->len == MPU6050_SAMPLE_LEN))
             {
                 mpu6050_parse(d->data, &raw);

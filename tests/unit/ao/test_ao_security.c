@@ -147,6 +147,87 @@ static void test_bus_error_counts_as_mpu_error(void)
     TEST_ASSERT_EQUAL_UINT32(1U, stats().bus_errors);
 }
 
+/* ---- I2cBus, що не відповідає (зайнята довгою операцією): об'єкт AO_I2cBus — з іншою машиною ---- */
+
+static struct
+{
+    unsigned reqs;
+    uint16_t tag;
+} held;
+
+static QState sink_serving(QActive * const me, QEvt const * const e)
+{
+    if (e->sig == BUS_REQ_SIG)
+    {
+        held.reqs++;
+        held.tag = Q_EVT_CAST(BusReqEvt)->tag;
+        return Q_HANDLED();
+    }
+    return Q_SUPER(&QHsm_top);
+    (void)me;
+}
+
+static QState sink_initial(QActive * const me, void const * const par)
+{
+    (void)par;
+    return Q_TRAN(&sink_serving);
+    (void)me;
+}
+
+static void start_with_silent_bus(void)
+{
+    memset(&held, 0, sizeof(held));
+    ao_host_reset(16U, 4U);
+    QActive_ctor(AO_I2cBus, Q_STATE_CAST(&sink_initial));
+    ao_host_start(AO_I2cBus, AO_PRIO_I2CBUS, 8U);
+    Security_ctor();
+    ao_host_start(AO_Security, AO_PRIO_SECURITY, 8U);
+    (void)ao_host_run();
+}
+
+static void reply_held(void)
+{
+    BusDoneEvt * const d = Q_NEW(BusDoneEvt, BUS_DONE_SIG);
+
+    d->tag = held.tag;
+    d->st = DEV_OK;
+    d->len = MPU6050_SAMPLE_LEN;
+    memset(d->data, 0, sizeof(d->data));
+    QACTIVE_POST(AO_Security, &d->super, NULL);
+    (void)ao_host_run();
+}
+
+static void test_no_second_request_while_bus_silent(void)
+{
+    start_with_silent_bus();
+    ao_host_ms(TBD_SECURITY_PERIOD_MS);
+    TEST_ASSERT_EQUAL_UINT(1U, held.reqs);
+    ao_host_ms(3U * TBD_SECURITY_PERIOD_MS);   /* 3 TICK без відповіді — помилка MPU */
+    TEST_ASSERT_EQUAL_UINT32(1U, stats().bus_errors);
+    TEST_ASSERT_EQUAL_UINT32(1U, SlSecurity_MpuErrors());
+    ao_host_ms(20U * TBD_SECURITY_PERIOD_MS);   /* ≈ вікно зйомки: шина досі мовчить */
+    TEST_ASSERT_EQUAL_UINT(1U, held.reqs);      /* у черзі I2cBus — лише перший запит */
+    TEST_ASSERT_EQUAL_UINT32(1U, stats().bus_errors);   /* помилку зараховано один раз */
+    TEST_ASSERT_EQUAL_UINT32(1U, stats().bus_requests);
+
+    reply_held();                               /* запізнілий BUS_DONE звільняє шину */
+    TEST_ASSERT_EQUAL_UINT32(1U, SlSecurity_MpuErrors());   /* запізнілий зразок не взято */
+    ao_host_ms(TBD_SECURITY_PERIOD_MS);
+    TEST_ASSERT_EQUAL_UINT(2U, held.reqs);      /* і читання MPU відновилось */
+}
+
+static void test_door_read_while_bus_silent(void)
+{
+    start_with_silent_bus();
+    ao_host_ms(TBD_DOOR_DEBOUNCE_MS + 4U * TBD_SECURITY_PERIOD_MS);   /* шина мовчить, Security у reading */
+    TEST_ASSERT_EQUAL_UINT(1U, take(SL_EV_DOOR_CLOSED));
+    fake_platform_set_inputs(PLATFORM_IN_DOOR, 1);   /* відчинили, поки шина мовчить */
+    ao_host_ms(TBD_DOOR_DEBOUNCE_MS + 2U * TBD_SECURITY_PERIOD_MS);
+    TEST_ASSERT_EQUAL_UINT(1U, take(SL_EV_DOOR_OPEN));
+    TEST_ASSERT_EQUAL_UINT(1U, held.reqs);
+    reply_held();
+}
+
 static void test_mpu_not_ready_no_bus_request(void)
 {
     app_devices.mpu_status = DEV_ERR_STATE;
@@ -197,5 +278,7 @@ int main(void)
     RUN_TEST(test_door_debounced_on_ticks);
     RUN_TEST(test_servo_moved_publication_holds_door);
     RUN_TEST(test_pir_edge_between_ticks_gives_motion);
+    RUN_TEST(test_no_second_request_while_bus_silent);
+    RUN_TEST(test_door_read_while_bus_silent);
     return UNITY_END();
 }
