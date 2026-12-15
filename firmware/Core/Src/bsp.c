@@ -256,6 +256,7 @@ void BSP_Run(void)
     QActive_setAttr(AO_Security, TASK_NAME_ATTR, "Security");
     QActive_start(AO_Security, (QPrioSpec)AO_PRIO_SECURITY, l_securityQSto, Q_DIM(l_securityQSto),
                   l_securityStk, sizeof(l_securityStk), (void *)0);
+    BSP_traceAo(AO_Security);   /* I02: черга AO у QSTAT */
 
     /* Клієнт Storage: після неї. Початковий перехід забирає події, які задачі ЛР4 поклали в
      * кільце до старту (event_queue.c), і далі вони йдуть до Lock подіями */
@@ -276,6 +277,7 @@ void BSP_Run(void)
     QActive_setAttr(AO_Buttons, TASK_NAME_ATTR, "Buttons");
     QActive_start(AO_Buttons, (QPrioSpec)AO_PRIO_BUTTONS, l_buttonsQSto, Q_DIM(l_buttonsQSto),
                   l_buttonsStk, sizeof(l_buttonsStk), (void *)0);
+    BSP_traceAo(AO_Buttons);
     l_irqAoReady = true;
 
     QpProbe_ctor();
