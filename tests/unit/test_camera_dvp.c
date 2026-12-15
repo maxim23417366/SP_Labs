@@ -573,6 +573,39 @@ static void test_window_flag_is_set_only_while_reading_lines(void)
   TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
 }
 
+/* short_frame (K04, стенд): переривання на самому фронті HREF затримувало його виявлення, перші байти
+ * лінії губились, а лінія не позначалась late. Тепер фронт лінії з передбаченням ловиться під маскою:
+ * ISR на фронті лишається можливою лише для перших двох ліній кадру (кроку ще немає) */
+static void isr_count_from_frame_start(void)
+{
+  fake_dvp.isr_hits = 0U;   /* до VSYNC модель пройшла попередній кадр — його фронти не рахуємо */
+}
+
+static void test_isr_at_href_rise_does_not_cut_predicted_lines(void)
+{
+  platform_cam_result_t r;
+  platform_cam_status_t st;
+
+  fake_dvp.blank_steps = 20000U;   /* гасіння ≈ 2 мс при 96 МГц: є час до маски без неї */
+  fake_dvp.isr_steps = 9U;         /* «ISR» ≈ 2 байти лінії */
+  cfg.href_timeout_us = 5000U;
+  cfg.vsync_timeout_us = 200000U;
+  cfg.on_frame_start = isr_count_from_frame_start;
+  st = Platform_CameraCapture(&cfg, buf, sizeof(buf), &r);
+  TEST_ASSERT_EQUAL_UINT32(2U, fake_dvp.isr_hits);      /* лише лінії 0 і 1 */
+  TEST_ASSERT_EQUAL_UINT16(2U, r.short_lines);
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_SHORT_FRAME, st);
+  for (uint32_t y = 2U; y < H; y++)
+  {
+    for (uint32_t x = 0U; x < LINE; x++)
+    {
+      TEST_ASSERT_EQUAL_HEX8(fake_dvp_byte(y, x), buf[y * LINE + x]);
+    }
+  }
+  TEST_ASSERT_EQUAL_UINT32(fake_dvp.irq_saves, fake_dvp.irq_restores);
+  TEST_ASSERT_EQUAL_UINT32(1U, fake_dvp.irq_depth_max);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -598,5 +631,6 @@ int main(void)
   RUN_TEST(test_sleeping_until_next_line_keeps_frame_whole);
   RUN_TEST(test_return_in_the_middle_of_line_is_counted_late);
   RUN_TEST(test_window_flag_is_set_only_while_reading_lines);
+  RUN_TEST(test_isr_at_href_rise_does_not_cut_predicted_lines);
   return UNITY_END();
 }

@@ -79,6 +79,84 @@ int Platform_CameraWindowActive(void)
 #define LINE_PERIOD_MIN_US   500U
 #define LINE_PERIOD_MAX_US   50000U
 
+/* Фронт HREF лінії, яку читаємо, — під маскою переривань (виправлення short_frame, ЛР5 K04).
+ *
+ * Раніше фронт чекали з увімкненими перериваннями і маскували вже після нього. Переривання, що
+ * припадає саме на фронт HREF (SysTick із тіком QP, EXTI кнопок / PIR з подією до AO, USART),
+ * затримувало виявлення фронту на свою тривалість: перші байти лінії минали непрочитаними, а лінія
+ * не позначалась late (на вході HREF ще був 0) — лише short. Ймовірність ∝ тривалість ISR × їх
+ * частота × 120 ліній, тож вона зросла разом із роботою в перериваннях в ЛР5.
+ *
+ * Тепер: до передбаченого фронту (фронт попередньої лінії + виміряний крок) — без маски; за
+ * LINE_GUARD_US до нього маска вмикається, і фронт ловиться вже без переривань. Якщо на момент
+ * маски HREF уже 1 — лінія late (видно в DIAG capgate), а не тиха short. Передбачення немає
+ * (перші дві лінії кадру, після пізньої) — як раніше. Фронт не прийшов за LINE_MASK_WAIT_US під
+ * маскою (крок змінився) — маска знімається, далі як раніше. */
+#define LINE_GUARD_US      100U
+#define LINE_MASK_WAIT_US  1000U
+
+static int wait_line_start_locked(uint32_t timeout_cyc, int *late, int have_pred, uint32_t predicted,
+                                  uint32_t *primask)
+{
+  uint32_t const t0 = Platform_Cycles();
+  int ok;
+
+  if (have_pred != 0)
+  {
+    uint32_t const guard = us_to_cycles(LINE_GUARD_US);
+    uint32_t const lim = us_to_cycles(LINE_MASK_WAIT_US);
+    uint32_t tm;
+
+    /* Без маски — до передбаченого фронту − guard. HREF уже 1 — початок лінії пропущено (late) */
+    *late = 0;
+    for (;;)
+    {
+      if (DVP_HREF(dvp_read()) != 0U)
+      {
+        *late = 1;
+        break;
+      }
+      if ((int32_t)((predicted - guard) - Platform_Cycles()) <= 0)
+      {
+        break;
+      }
+      if ((uint32_t)(Platform_Cycles() - t0) >= timeout_cyc)
+      {
+        return 0;
+      }
+    }
+    *primask = dvp_irq_save();
+    if (*late != 0)
+    {
+      return 1;
+    }
+    /* Під маскою: фронт ловиться без затримки від переривань */
+    tm = Platform_Cycles();
+    while (DVP_HREF(dvp_read()) == 0U)
+    {
+      if ((uint32_t)(Platform_Cycles() - tm) >= lim)
+      {
+        uint32_t const used = Platform_Cycles() - t0;
+
+        dvp_irq_restore(*primask);
+        ok = wait_line_start((used < timeout_cyc) ? (timeout_cyc - used) : 1U, late);
+        if (ok != 0)
+        {
+          *primask = dvp_irq_save();
+        }
+        return ok;
+      }
+    }
+    return 1;
+  }
+  ok = wait_line_start(timeout_cyc, late);
+  if (ok != 0)
+  {
+    *primask = dvp_irq_save();
+  }
+  return ok;
+}
+
 /* K04: дочекатись спаду HREF (кінця лінії, яку пропускаємо). 0 — не спав за timeout_cyc. */
 static int wait_href_low(uint32_t timeout_cyc)
 {
@@ -258,8 +336,18 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
       continue;
     }
 
-    /* Гасіння між лініями — з увімкненими перериваннями: SysTick не губиться */
-    if (!wait_line_start(href_cyc, &late))
+    /* Гасіння між лініями — з увімкненими перериваннями: SysTick не губиться. Сам фронт HREF —
+     * під маскою (wait_line_start_locked) */
+    if (cfg->irq_lock_per_line != 0U)
+    {
+      if (!wait_line_start_locked(href_cyc, &late, (have_prev != 0) && (period_cyc != 0U),
+                                  rise_prev + period_cyc, &primask))
+      {
+        st = PLATFORM_CAM_ERR_HREF_TIMEOUT;
+        break;
+      }
+    }
+    else if (!wait_line_start(href_cyc, &late))
     {
       st = PLATFORM_CAM_ERR_HREF_TIMEOUT;
       break;
@@ -280,10 +368,6 @@ platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint
     {
       r.late_lines++;
       have_prev = 0;
-    }
-    if (cfg->irq_lock_per_line != 0U)
-    {
-      primask = dvp_irq_save();
     }
 
     if (step == 1U)
