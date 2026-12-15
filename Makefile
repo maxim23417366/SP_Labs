@@ -118,7 +118,7 @@ endif
 # make build QP_SCENARIO=N [QP_VARIANT=A|B] — одна збірка в firmware/build/qp/<лог>/;
 # make flash QP_SCENARIO=N …               — прошити її;
 # make qp-scenarios                         — усі зі списку QP_LIST, копії .bin у firmware/build/qp/<лог>.bin.
-# Без QP_SCENARIO — звичайна прошивка ЛР5. Сценарії 31, 33, 35 B, 36 додаються після K06.
+# Без QP_SCENARIO — звичайна прошивка ЛР5. Сценарії 31, 33, 35 B додаються після K04–K06.
 QP_SCENARIO ?=
 QP_VARIANT  ?= A
 # №22: стек AO Env на 64 Б менший за виміряний пік. TBD_: поки немає STACK task=Env з S3 на ЛР5 —
@@ -127,7 +127,7 @@ QP_ENV_STACK_WORDS ?= $(OS_ENV_STACK_WORDS)
 
 # Сценарії без варіантів (ключ — лише номер)
 QP_NO_VARIANT := 21 22 36
-QP_LIST := 21 22 23A 23B 26A 26B 32A 32B 34A 35A
+QP_LIST := 21 22 23A 23B 26A 26B 32A 32B 34A 35A 36
 QP_NAME_21  := QP-21-inversion
 QP_NAME_22  := QP-22-stack
 QP_NAME_23A := QP-23-busy-short
@@ -138,6 +138,7 @@ QP_NAME_32A := QP-32-storage-block
 QP_NAME_32B := QP-32-bus-wait
 QP_NAME_34A := QP-34-line-assert
 QP_NAME_35A := QP-35-pool-task
+QP_NAME_36  := QP-36-late-done
 QP_DEFS_21  := -DQF_MAX_ACTIVE=11U
 QP_DEFS_23A := -DQP23_WINDOW_MS=100U
 QP_DEFS_23B := -DQP23_WINDOW_MS=1000U
@@ -149,6 +150,8 @@ QP_DEFS_32B := -DQP_SCN_BUS_WAIT_MS=5U
 # 34 A: черга Console (8) менша за пул LINE (16) — першою переповнюється черга (qf_port), а не пул
 QP_DEFS_34A := -DQP_SCN_LINE_ASSERT=1 -DTBD_CONSOLE_QUEUE_LEN=8U -DTBD_POOL_LINE_BLOCKS=16U
 QP_DEFS_35A := -DQP_SCN_POOL_TINY=1 -DTBD_POOL_SMALL_BLOCKS=1U
+# 36: тайм-аут кадру в Lock коротший за зйомку (≈ 1,9 с з записом)
+QP_DEFS_36  := -DTBD_CAM_RESULT_TIMEOUT_MS=200U
 # 35 A: рядок FATAL з сигналом події, на якій вичерпався пул (qp_scenario.c, обгортка QF_newX_)
 QP_LD_35A   := -Wl,--wrap=QF_newX_
 

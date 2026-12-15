@@ -87,7 +87,7 @@
 
 Перший рядок кожної — `QP_SCENARIO n=<N> var=<A|B|-> log=<ім'я логу> tick_hz=<тік>`. Мітки `EVT` з номером
 друкуються як `EVT t_us=<мкс> name=<мітка>_<номер>` (формат `docs/metrics/metrics-spec.md` §3.3). Поки немає
-K03–K06, зроблено 10 збірок (`make qp-scenarios`): 21, 22, 23 A/B, 26 A/B, 32 A/B, 34 A, 35 A.
+K04–K06, зроблено 11 збірок (`make qp-scenarios`): 21, 22, 23 A/B, 26 A/B, 32 A/B, 34 A, 35 A, 36.
 
 | Збірка | Рядки збірки | Що означає |
 |---|---|---|
@@ -105,6 +105,7 @@ K03–K06, зроблено 10 збірок (`make qp-scenarios`): 21, 22, 23 A/
 | `QP-32-bus-wait` | лише `QP_SCENARIO` | `I2cBus` чекає 5 мс на запит; дивитись `DIAG name=i2cbus`, `JITTER` |
 | `QP-34-line-assert` | `FATAL q_error module=qf_port id=630` | під потоком команд черга Console (8) переповнилась з ISR |
 | `QP-35-pool-task` | `FATAL q_error module=qf_dyn id=630 sig=<номер> name=<сигнал>` | пул з 1 блоку вичерпано; `name` — подія, на якій це сталося (`BUS_REQ`, `FLASH_REQ`, `LOG`…; `?` — інша) |
+| `QP-36-late-done` | `QP36 cam_timeout_ms=200 photo_err_timeout_arg=4` | тайм-аут кадру в `Lock` 200 мс; на кожну тривогу — `PHOTO_ERR` з `arg=4` (тайм-аут), запізнілий результат камери відкидається: росте `unknown=` у `DIAG name=camlink`, кадр у Flash не пишеться |
 
 Обмеження до K04: у збірці 23 B немає AO з частою періодичною подією. Найчастіші зараз — `QpProbe`
 (1 с, черга 4) і `Env` (2 с, черга 8), і вікна 1 с їм не досить для переповнення. Тому `FATAL q_error

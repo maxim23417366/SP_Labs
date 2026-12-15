@@ -23,7 +23,8 @@
   *            21    інверсія: AO holder (найнижчий) читає Flash серіями ≈ 850 мс, задача hog займає
   *                  CPU, AO probe (рівень FreeRTOS Storage) міряє очікування FLASH_REQ → FLASH_DONE
   *            23    голодування: AO Busy вище за всі AO не блокується вікнами 100 мс (A) / 1 с (B)
-  *          Сценарії 31, 33, 35 B і 36 — після K06.
+  *            36    CAM_TIMEOUT Lock 200 мс — коротший за зйомку (TBD_CAM_RESULT_TIMEOUT_MS), рядок QP36
+  *          Сценарії 31, 33 і 35 B — після K04–K06.
   ******************************************************************************
   */
 #include "bsp.h"
@@ -533,6 +534,23 @@ static void scenario_start(void)
 {
 }
 
+#elif (QP_SCENARIO == 36)
+
+/* ======================================================================================
+ * 36. Неочікувана подія (§9.3 п. 6): тайм-аут кадру в Lock (CAM_TIMEOUT) — 200 мс, коротший за
+ * зйомку (≈ 1,9 с разом із записом). Lock записує PHOTO_ERR arg=<SL_CAM_ERR_TIMEOUT> і повертається
+ * в armed; запізнілий CAPTURE_DONE приходить уже в armed і відкидається (DIAG name=camlink unknown=).
+ * Коду сценарію немає — лише значення з Makefile; тут рядок з параметрами.
+ * ====================================================================================== */
+
+#include "sl_camera_link.h"
+
+static void scenario_start(void)
+{
+    printf("QP36 cam_timeout_ms=%u photo_err_timeout_arg=%u\r\n", (unsigned)TBD_CAM_RESULT_TIMEOUT_MS,
+           (unsigned)SL_CAM_ERR_TIMEOUT);
+}
+
 #elif (QP_SCENARIO == 32) || (QP_SCENARIO == 34)
 
 static void scenario_start(void)
@@ -540,7 +558,7 @@ static void scenario_start(void)
 }
 
 #else
-#error "QP_SCENARIO: 21, 22, 23, 26, 32, 34, 35 (docs/lab_5/qp-scenarios.md §1)"
+#error "QP_SCENARIO: 21, 22, 23, 26, 32, 34, 35, 36 (docs/lab_5/qp-scenarios.md §1)"
 #endif
 
 void QpScenario_Start(void)
