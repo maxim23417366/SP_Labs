@@ -59,11 +59,17 @@ static QEvt const *mailbox_wait(mailbox_t *m, enum_t sig)
 
 static bool can_wait(void)
 {
+    uint32_t basepri;
+
     if (!l_ready || !platform_os_running())
     {
         return false;
     }
-    Q_ASSERT_ID(30, __get_BASEPRI() == 0U);   /* не з критичної секції */
+    /* BASEPRI читається ДО перевірки: Q_ASSERT_ID сам заходить у критичну секцію (qsafe.h,
+     * QF_CRIT_ENTRY), і всередині неї BASEPRI піднятий завжди — перевірка падала на першому ж
+     * записі журналу */
+    basepri = __get_BASEPRI();
+    Q_ASSERT_ID(30, basepri == 0U);   /* не з критичної секції */
     return true;
 }
 
