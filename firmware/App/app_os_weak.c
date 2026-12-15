@@ -64,6 +64,12 @@ __attribute__((weak)) bool App_OsTasksCommand(const char *line)
     return false;
 }
 
+__attribute__((weak)) bool App_OsQstatCommand(const char *line)
+{
+    (void)line;
+    return false;
+}
+
 __attribute__((weak)) bool App_OsCostCommand(const char *line)
 {
     (void)line;

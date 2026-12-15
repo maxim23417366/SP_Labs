@@ -1,4 +1,4 @@
-# Специфікація метрик, форматів логів та шаблонів результатів (SmartLock — ЛР3, ЛР4)
+# Специфікація метрик, форматів логів та шаблонів результатів (SmartLock — ЛР3, ЛР4, ЛР5)
 
 ## 1. Апаратна та системна база вимірювань
 
@@ -208,6 +208,69 @@ TRACE t_us=<64-бітний час DWT> task=<ім'я>
 **Імена `STAT` у ЛР3 і ЛР4.** `STAT name=<задача>` друкується з іменами задач FreeRTOS. Для
 порівняння парсер зіставляє імена ЛР3 так: `uart` → `cmd` + `logger`, `mem` → `logger`,
 `loop` → немає відповідника (у ЛР4 немає головного циклу). Решта імен збігаються.
+
+
+### 3.8. Нові рядки ЛР5 (QP/C): `QSTAT`, `TASKS` і `STACK` задач AO
+
+Рядки §3.1–3.7 не змінюються. Кожен AO — задача FreeRTOS з ім'ям із `QActive_setAttr(…, TASK_NAME_ATTR, …)`,
+тому `TASKS` і `STACK task=` (§3.7) без змін показують кожен AO під його ім'ям (методичка ЛР5 §8.2, §8.3).
+
+**Черги, пули, втрати** — за командою `QSTAT` (I02, методичка ЛР5 §8.4; `firmware/Core/Src/qp_metrics.c`).
+`QSTAT RESET` (відповідь `QSTAT,reset`) скидає черги AO і черги відкладених подій; мінімум пулів QF
+скинути не дає — він рахується від старту МК, тож для прогону пули дивляться після `RESET` плати.
+```text
+QUEUE <AO> max_used=<n>/<довжина черги>
+DEFER <AO> min_free=<n>/<місткість>
+POOL <номер> min_free=<n>/<блоків>
+LOST lines=<n> logs=<n>
+```
+*Приклад* (плата, збірка `2f868a8` — гілка I02 до H04 / H05, тож задачі ЛР4 `logger`, `env` ще є, а `QSTAT`
+обробляє `cmd`; простій 1 хв після `RESET`, команди `TASKS`, `MEM`, `QSTAT`; в `MEM` показано лише рядки AO):
+```text
+TASK name=I2cBus prio=8 runtime=372687520 pct=14.2
+TASK name=Flash prio=5 runtime=37899 pct=0.0
+TASK name=Storage prio=4 runtime=21030 pct=0.0
+TASK name=LogSink prio=3 runtime=19345 pct=0.0
+TASK name=QpProbe prio=1 runtime=53396 pct=0.0
+TASK name=IDLE prio=0 runtime=2230878240 pct=84.8
+STACK task=I2cBus reserved=1020 used=324 free=696
+STACK task=Flash reserved=1020 used=440 free=580
+STACK task=Storage reserved=1404 used=628 free=776
+STACK task=LogSink reserved=1276 used=548 free=728
+STACK task=QpProbe reserved=636 used=156 free=480
+QUEUE I2cBus max_used=1/8
+QUEUE Flash max_used=1/8
+QUEUE Storage max_used=1/16
+QUEUE LogSink max_used=1/12
+QUEUE QpProbe max_used=1/4
+DEFER Storage min_free=16/17
+DEFER Storage_cmd min_free=5/5
+POOL 1 min_free=28/32
+POOL 2 min_free=7/8
+LOST lines=0 logs=0
+```
+У простої кожна черга AO мала щонайбільше одну подію, у пулах лишалось 28 / 32 і 7 / 8 блоків. Повний вивід
+`TASKS` / `MEM` містить і задачі ЛР4 (`buttons`, `security`, `fsm`, `cmd`, `env`, `logger`, `camera`, `Tmr_Svc`).
+`I2cBus` з 14,2 % CPU у простої — це обміни з MPU-6050 кожні 20 мс, які в ЛР4 виконувала сама задача `security`
+(7,7 % у `S1-rtos-r2`); тепер `security` лише чекає `BUS_DONE` (0,4 %). Чому разом виходить більше, ніж у ЛР4, — розбір у S1 ЛР5. Після H04 `QSTAT` переходить у таблицю
+команд `Console` (`console_bridge.c`) без зміни формату.
+* `QUEUE` — найбільша кількість подій у черзі AO. Порт `ports/freertos` не підтримує `QActive_getQueueMin()`,
+  тому її ловить `traceQUEUE_RECEIVE` (`FreeRTOSConfig.h`, `SL_QP_QUEUE_TRACE = 1`): кількість росте, поки задача
+  AO не працює, і зменшується, лише коли вона забирає подію, тож максимум у момент забирання й є найбільшою
+  заповненістю (разом із подією, яку забирають). Рядки — від вищого пріоритету AO до нижчого; черга з'являється
+  після `BSP_traceAo()` у `bsp.c`.
+* `DEFER` — мінімальний запас черги відкладених подій (`deferQ.nMin`); місткість = довжина + 1 (`frontEvt`).
+  Чергу реєструє її AO через `BSP_traceDefer()` (`ao.h`): `Storage` — `DEFER Storage` (записи журналу, `recs`)
+  і `DEFER Storage_cmd` (команди журналу, `cmds`).
+* `POOL` — `QF_getPoolMin()`, номер пулу — порядок `QF_poolInit()` (за зростанням блоку, `qp-design.md` §5.3).
+* `LOST lines=` — рядки логу, які AO не змогли передати (`AoLog_Rejected()`: немає блоку в пулі або місця в черзі
+  `Console`); `logs=` — записи журналу, відкинуті через повну чергу (`SmartLock_JournalDropped()`).
+* `max_used` = довжина або `min_free = 0` означає: наступна подія дала б `Q_onError` або втрату.
+
+*Регулярні вирази:* `^QUEUE (\S+) max_used=(\d+)/(\d+)$`, `^DEFER (\S+) min_free=(\d+)/(\d+)$`,
+`^POOL (\d+) min_free=(\d+)/(\d+)$`, `^LOST lines=(\d+) logs=(\d+)$`.
+
+Наприкінці прогонів ЛР5: `--end "STATS,MEM,TASKS,QSTAT"` (`docs/lab_5/qp-scenarios.md`).
 
 ---
 

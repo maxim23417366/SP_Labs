@@ -58,6 +58,7 @@ CORE_SOURCES := \
   Core/Src/storage_bridge.c \
   Core/Src/console_bridge.c \
   Core/Src/os_metrics.c \
+  Core/Src/qp_metrics.c \
   Core/Src/os_cost.c \
   Core/Src/os_scenario.c
 

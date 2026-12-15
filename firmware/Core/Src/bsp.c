@@ -13,6 +13,8 @@
   *          - BSP_TickHook(): часові події QP з хука тіку FreeRTOS (§5.6).
   *          Пули подій реєструє той, хто додає перший динамічний тип події (K03–K05, H02–H05):
   *          QF_poolInit() у порядку зростання блоку, docs/qp-design.md §5.3.
+  *          I02 (QSTAT): після кожного QActive_start() — BSP_traceAo(), після кожного
+  *          QF_poolInit() — BSP_tracePool() (Core/Src/qp_metrics.c).
   ******************************************************************************
   */
 #include "bsp.h"
@@ -36,6 +38,7 @@
 #include "bus_bridge.h"
 #include "console_bridge.h"
 #include "platform.h"
+#include "qp_metrics.h"
 #include "smartlock_hooks.h"
 #include "storage.h"
 #include "storage_bridge.h"
@@ -140,20 +143,26 @@ void BSP_Run(void)
 
     QActive_psInit(l_subscrSto, Q_DIM(l_subscrSto));
 
+    /* I02: після кожного QF_poolInit() — BSP_tracePool() з кількістю блоків, у тому самому порядку */
     QF_poolInit(l_smallPool, sizeof(l_smallPool), sizeof(l_smallPool[0]));
+    BSP_tracePool(Q_DIM(l_smallPool));
     QF_poolInit(l_linePool, sizeof(l_linePool), sizeof(l_linePool[0]));
+    BSP_tracePool(Q_DIM(l_linePool));
     QF_poolInit(l_logPool, sizeof(l_logPool), sizeof(l_logPool[0]));
+    BSP_tracePool(Q_DIM(l_logPool));
 
     /* Власники — раніше за клієнтів */
     ConsoleBridge_Ctor();
     QActive_setAttr(AO_Console, TASK_NAME_ATTR, "Console");
     QActive_start(AO_Console, (QPrioSpec)AO_PRIO_CONSOLE, l_consoleQSto, Q_DIM(l_consoleQSto),
                   l_consoleStk, sizeof(l_consoleStk), (void *)0);
+    BSP_traceAo(AO_Console);   /* I02: черга AO у QSTAT — після кожного QActive_start() */
 
     I2cBus_ctor(&l_busPort);
     QActive_setAttr(AO_I2cBus, TASK_NAME_ATTR, "I2cBus");
     QActive_start(AO_I2cBus, (QPrioSpec)AO_PRIO_I2CBUS, l_busQSto, Q_DIM(l_busQSto),
                   l_busStk, sizeof(l_busStk), (void *)0);
+    BSP_traceAo(AO_I2cBus);
     BusBridge_Init();
 
     l_flashDev = app_devices.flash;
@@ -163,11 +172,13 @@ void BSP_Run(void)
     QActive_setAttr(AO_Flash, TASK_NAME_ATTR, "Flash");
     QActive_start(AO_Flash, (QPrioSpec)AO_PRIO_FLASH, l_flashQSto, Q_DIM(l_flashQSto),
                   l_flashStk, sizeof(l_flashStk), (void *)0);
+    BSP_traceAo(AO_Flash);
 
     Storage_AoCtor(Storage_Journal(), Storage_Ready(), SmartLock_JournalLastSeq() + 1U);
     QActive_setAttr(AO_Storage, TASK_NAME_ATTR, "Storage");
     QActive_start(AO_Storage, (QPrioSpec)AO_PRIO_STORAGE, l_storageQSto, Q_DIM(l_storageQSto),
                   l_storageStk, sizeof(l_storageStk), (void *)0);
+    BSP_traceAo(AO_Storage);
     StorageBridge_Init();
 
     /* Клієнт Storage: після неї. Початковий перехід забирає події, які задачі ЛР4 поклали в
@@ -176,17 +187,20 @@ void BSP_Run(void)
     QActive_setAttr(AO_Lock, TASK_NAME_ATTR, "Lock");
     QActive_start(AO_Lock, (QPrioSpec)AO_PRIO_LOCK, l_lockQSto, Q_DIM(l_lockQSto),
                   l_lockStk, sizeof(l_lockStk), (void *)0);
+    BSP_traceAo(AO_Lock);
 
     Env_ctor(&l_envPort, (app_devices.baro_status == DEV_OK) ? &app_devices.baro : (bmp180_t const *)0);
     QActive_setAttr(AO_Env, TASK_NAME_ATTR, "Env");
     QActive_start(AO_Env, (QPrioSpec)AO_PRIO_ENV, l_envQSto, Q_DIM(l_envQSto),
                   l_envStk, sizeof(l_envStk), (void *)0);
+    BSP_traceAo(AO_Env);
 
     QpProbe_ctor();
     QActive_setAttr(AO_QpProbe, TASK_NAME_ATTR, "QpProbe");
     QActive_start(AO_QpProbe, (QPrioSpec)AO_PRIO_PROBE,
                   l_probeQSto, Q_DIM(l_probeQSto),
                   l_probeStk, sizeof(l_probeStk), (void *)0);
+    BSP_traceAo(AO_QpProbe);
 
     ConsoleBridge_Init();   /* останнім: відтоді printf задач і UART — через Console */
 
