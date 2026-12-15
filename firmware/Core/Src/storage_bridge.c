@@ -128,8 +128,9 @@ bool Platform_FlashOwnerJedec(uint8_t id[3])
 
 void Flash_PrintDiag(void)
 {
-    ao_meter_t    w;
-    flash_stats_t f;
+    ao_meter_t      w;
+    flash_stats_t   f;
+    storage_stats_t s;
 
     if (!platform_os_lock(PLATFORM_LOCK_SPI, TBD_SPI_MUTEX_MS))
     {
@@ -138,12 +139,13 @@ void Flash_PrintDiag(void)
     w = l_flashWait;
     platform_os_unlock(PLATFORM_LOCK_SPI);
     Flash_stats(&f);
+    Storage_stats(&s);
     printf("DIAG name=flash req=%lu busy=%lu err=%lu rejected=%lu faults=%lu wait_avg_us=%lu "
-           "wait_max_us=%lu lock_timeouts=%lu\r\n",
+           "wait_max_us=%lu lock_timeouts=%lu capture_held=%lu\r\n",
            (unsigned long)f.requests, (unsigned long)f.busy, (unsigned long)f.errors,
            (unsigned long)f.rejected, (unsigned long)f.faults,
            (unsigned long)((w.count != 0U) ? (w.sum_us / w.count) : 0U), (unsigned long)w.max_us,
-           (unsigned long)platform_os_lock_timeouts(PLATFORM_LOCK_SPI));
+           (unsigned long)platform_os_lock_timeouts(PLATFORM_LOCK_SPI), (unsigned long)s.capture_held);
 }
 
 /* ---- журнал (app_os.h) -------------------------------------------------------- */
