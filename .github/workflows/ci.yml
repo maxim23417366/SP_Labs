@@ -75,6 +75,17 @@ jobs:
           name: os-scenarios-${{ env.GIT_HASH }}
           path: firmware/build/os/*.bin
 
+      # ЛР5 (H06): збірки сценаріїв QP/C (docs/lab_5/qp-scenarios.md §1); .bin для стенда —
+      # в окремому артефакті того самого коміту, що й прошивка дня прогонів
+      - name: QP scenario builds (H06)
+        run: make qp-scenarios GIT_HASH="$GIT_HASH"
+
+      - name: Upload QP scenario builds (H06)
+        uses: actions/upload-artifact@v4
+        with:
+          name: qp-scenarios-${{ env.GIT_HASH }}
+          path: firmware/build/qp/*.bin
+
       # Прошивка, карта лінкування, звіти пам'яті і лог host-checks одного коміту.
       # if: always() — лог host-checks і те, що встигло зібратися, і тоді, коли крок упав
       - name: Upload firmware and host checks log (I10, I11)

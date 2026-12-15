@@ -65,8 +65,12 @@ static QEvtPtr     l_probeQSto[TBD_QP_PROBE_QUEUE_LEN];
 static StackType_t l_probeStk[TBD_QP_PROBE_STACK_WORDS];
 
 /* Пули подій (docs/qp-design.md §5.3), за зростанням блоку. Кількість — стартова, за вимірами */
+#ifndef TBD_POOL_SMALL_BLOCKS
 #define TBD_POOL_SMALL_BLOCKS  32U   /* 16 відкладених LOG + запити й відповіді */
+#endif
+#ifndef TBD_POOL_LINE_BLOCKS
 #define TBD_POOL_LINE_BLOCKS   8U    /* LINE: решта команд чекає в DMA-кільці */
+#endif
 #define TBD_POOL_LOG_BLOCKS    12U
 
 typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; } small_evt_t;
@@ -91,7 +95,12 @@ static const i2cbus_port_t l_busPort = { Platform_BusWrite, Platform_BusReadReg,
 #define TBD_STORAGE_QUEUE_LEN    16U
 #define TBD_STORAGE_STACK_WORDS  352U   /* як задача storage ЛР4 */
 _Static_assert(TBD_STORAGE_QUEUE_LEN > STORAGE_QUEUE_RESERVE, "черга Storage — лише службові місця");
-_Static_assert(TBD_POOL_SMALL_BLOCKS >= (STORAGE_DEFER_LEN + STORAGE_POOL_MARGIN), "пул не вміщає чергу відкладених LOG");
+/* H06, сценарій 35 A: пул запитів до шин навмисно з 1 блоку (docs/lab_5/qp-scenarios.md) */
+#ifndef QP_SCN_POOL_TINY
+#define QP_SCN_POOL_TINY  0
+#endif
+_Static_assert((TBD_POOL_SMALL_BLOCKS >= (STORAGE_DEFER_LEN + STORAGE_POOL_MARGIN)) || (QP_SCN_POOL_TINY != 0),
+               "пул не вміщає чергу відкладених LOG");
 
 static QEvtPtr     l_flashQSto[TBD_FLASH_QUEUE_LEN];
 static StackType_t l_flashStk[TBD_FLASH_STACK_WORDS];
@@ -100,7 +109,9 @@ static StackType_t l_storageStk[TBD_STORAGE_STACK_WORDS];
 static w25q64_t    l_flashDev;   /* пристрій власника: шина без м'ютекса, без exec */
 
 /* Console (H04). Стек: vsnprintf і буфер фонового рядка 160 Б */
+#ifndef TBD_CONSOLE_QUEUE_LEN
 #define TBD_CONSOLE_QUEUE_LEN    32U
+#endif
 #define TBD_CONSOLE_STACK_WORDS  512U   /* qp-design.md §2 */
 _Static_assert(TBD_CONSOLE_QUEUE_LEN > AO_LOG_QUEUE_MARGIN, "черга Console — лише службові місця");
 _Static_assert(CONSOLE_DEFER_LEN >= TBD_POOL_LOG_BLOCKS, "відкладені LOG_LINE можуть губитись");
@@ -116,6 +127,10 @@ static StackType_t l_consoleStk[TBD_CONSOLE_STACK_WORDS];
 static QEvtPtr     l_envQSto[TBD_ENV_QUEUE_LEN];
 static StackType_t l_envStk[TBD_ENV_STACK_WORDS];
 static const env_port_t l_envPort = { Platform_Dht11Start, Platform_Dht11Read };
+
+__attribute__((weak)) void QpScenario_Start(void)
+{
+}
 
 void BSP_Run(void)
 {
@@ -173,6 +188,9 @@ void BSP_Run(void)
                   l_probeStk, sizeof(l_probeStk), (void *)0);
 
     ConsoleBridge_Init();   /* останнім: відтоді printf задач і UART — через Console */
+
+    /* H06: збірки сценаріїв QP (qp_scenario.c); у звичайній прошивці — порожня */
+    QpScenario_Start();
 
     (void)QF_run();   /* QF_onStartup() і vTaskStartScheduler(); не повертається */
 

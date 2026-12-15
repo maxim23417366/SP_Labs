@@ -59,7 +59,8 @@ CORE_SOURCES := \
   Core/Src/console_bridge.c \
   Core/Src/os_metrics.c \
   Core/Src/os_cost.c \
-  Core/Src/os_scenario.c
+  Core/Src/os_scenario.c \
+  Core/Src/qp_scenario.c
 
 # Лише модулі, увімкнені в Core/Inc/stm32f4xx_hal_conf.h (STM32Cube FW_F4 V1.28.3).
 # Навіщо кожен — docs/architecture.md, розділ «Модулі HAL».

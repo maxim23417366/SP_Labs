@@ -60,7 +60,7 @@ DOCKER_RUN = docker run --rm $(DOCKER_USER) -v "$(CURDIR):/workspace" -w /worksp
 
 .DEFAULT_GOAL := build
 .PHONY: build clean test coverage check-deps flash monitor image help mem-report tools-test \
-        fw-check ao-check lab3 version host-checks os-scenarios
+        fw-check ao-check lab3 version host-checks os-scenarios qp-scenarios
 REQUIRE_GIT ?= 0
 
 # Образ збирається з кешу за секунду, тому build завжди спирається на актуальний Dockerfile
@@ -114,6 +114,50 @@ ifneq ($(OS_SCENARIO),)
   BUILD_DIR     := $(FW_DIR)/build/os/$(OS_NAME)
 endif
 
+# ---- ЛР5 (H06): збірки сценаріїв QP/C (docs/lab_5/qp-scenarios.md §1) ---------------
+# make build QP_SCENARIO=N [QP_VARIANT=A|B] — одна збірка в firmware/build/qp/<лог>/;
+# make flash QP_SCENARIO=N …               — прошити її;
+# make qp-scenarios                         — усі зі списку QP_LIST, копії .bin у firmware/build/qp/<лог>.bin.
+# Без QP_SCENARIO — звичайна прошивка ЛР5. Сценарії 31, 33, 35 B, 36 додаються після K06.
+QP_SCENARIO ?=
+QP_VARIANT  ?= A
+# №22: стек AO Env на 64 Б менший за виміряний пік. TBD_: поки немає STACK task=Env з S3 на ЛР5 —
+# значення ЛР4 (задача env, 472 Б − 64 Б = 102 слова); перемірити й замінити
+QP_ENV_STACK_WORDS ?= $(OS_ENV_STACK_WORDS)
+
+# Сценарії без варіантів (ключ — лише номер)
+QP_NO_VARIANT := 21 22 36
+QP_LIST := 22 26A 26B 32A 32B 34A 35A
+QP_NAME_22  := QP-22-stack
+QP_NAME_26A := QP-26-tick1000
+QP_NAME_26B := QP-26-tick200
+QP_NAME_32A := QP-32-storage-block
+QP_NAME_32B := QP-32-bus-wait
+QP_NAME_34A := QP-34-line-assert
+QP_NAME_35A := QP-35-pool-task
+QP_DEFS_22  := -DTBD_STACK_ENV_WORDS=$(QP_ENV_STACK_WORDS)U -DconfigCHECK_FOR_STACK_OVERFLOW=2
+QP_DEFS_26A := -DconfigTICK_RATE_HZ=1000
+QP_DEFS_26B := -DconfigTICK_RATE_HZ=200
+QP_DEFS_32A := -DQP_SCN_STORAGE_BLOCK=1
+QP_DEFS_32B := -DQP_SCN_BUS_WAIT_MS=5U
+# 34 A: черга Console (8) менша за пул LINE (16) — першою переповнюється черга (qf_port), а не пул
+QP_DEFS_34A := -DQP_SCN_LINE_ASSERT=1 -DTBD_CONSOLE_QUEUE_LEN=8U -DTBD_POOL_LINE_BLOCKS=16U
+QP_DEFS_35A := -DQP_SCN_POOL_TINY=1 -DTBD_POOL_SMALL_BLOCKS=1U
+
+ifneq ($(QP_SCENARIO),)
+  ifneq ($(OS_SCENARIO),)
+    $(error QP_SCENARIO і OS_SCENARIO разом не задаються)
+  endif
+  QP_VAR  := $(if $(filter $(QP_NO_VARIANT),$(QP_SCENARIO)),,$(QP_VARIANT))
+  QP_KEY  := $(QP_SCENARIO)$(QP_VAR)
+  QP_NAME := $(QP_NAME_$(QP_KEY))
+  ifeq ($(QP_NAME),)
+    $(error QP_SCENARIO=$(QP_SCENARIO) QP_VARIANT=$(QP_VARIANT): такої збірки немає, є: $(QP_LIST))
+  endif
+  FW_BUILD_ARGS := BUILD_DIR=build/qp/$(QP_NAME) 'EXTRA_DEFS=-DQP_SCENARIO=$(QP_SCENARIO) $(QP_DEFS_$(QP_KEY)) $(EXTRA_DEFS) -DQP_SCENARIO_NAME=\"$(QP_NAME)\" -DQP_VARIANT_NAME=\"$(if $(QP_VAR),$(QP_VAR),-)\"'
+  BUILD_DIR     := $(FW_DIR)/build/qp/$(QP_NAME)
+endif
+
 build: image
 	$(DOCKER_RUN) $(FW_MAKE) -j$(JOBS) all GIT_HASH=$(GIT_HASH) $(FW_BUILD_ARGS)
 
@@ -122,6 +166,16 @@ os-scenarios: image
 	$(foreach k,$(OS_LIST),$(MAKE) --no-print-directory build OS_SCENARIO=$(firstword $(subst A, ,$(subst B, ,$(k)))) OS_VARIANT=$(lastword $(subst 1, ,$(subst 2, ,$(subst 3, ,$(subst 4, ,$(subst 5, ,$(subst 6, ,$(k)))))))) && cp $(FW_DIR)/build/os/$(OS_NAME_$(k))/$(TARGET).bin $(FW_DIR)/build/os/$(OS_NAME_$(k)).bin && ) true
 	@echo "OS-SCENARIOS: PASS — 10 збірок, git=$(GIT_HASH):"
 	@ls -1 $(FW_DIR)/build/os/*.bin
+
+# Усі збірки сценаріїв QP/C однією командою (критерій Done H06). Ключ 26A → QP_SCENARIO=26 QP_VARIANT=A
+qp-scenarios: image
+	@set -e; for k in $(QP_LIST); do \
+	  n=$$(echo $$k | tr -d 'AB'); v=$$(echo $$k | tr -d '0-9'); \
+	  $(MAKE) --no-print-directory build QP_SCENARIO=$$n QP_VARIANT=$${v:-A}; \
+	done
+	@$(foreach k,$(QP_LIST),cp $(FW_DIR)/build/qp/$(QP_NAME_$(k))/$(TARGET).bin $(FW_DIR)/build/qp/$(QP_NAME_$(k)).bin;)
+	@echo "QP-SCENARIOS: PASS — $(words $(QP_LIST)) збірок, git=$(GIT_HASH):"
+	@ls -1 $(FW_DIR)/build/qp/*.bin
 
 mem-report: build
 	$(DOCKER_RUN) $(FW_MAKE) mem-report GIT_HASH=$(GIT_HASH)
@@ -197,6 +251,8 @@ help:
 	@echo make flash   - build and flash the board via ST-Link
 	@echo "make build OS_SCENARIO=N [OS_VARIANT=A|B] - LR4 OS scenario build (make flash OS_SCENARIO=... to flash it)"
 	@echo make os-scenarios - all 10 OS scenario builds into firmware/build/os/NAME.bin
+	@echo "make build QP_SCENARIO=N [QP_VARIANT=A|B] - LR5 QP/C scenario build (make flash QP_SCENARIO=... to flash it)"
+	@echo make qp-scenarios - all QP/C scenario builds into firmware/build/qp/NAME.bin
 	@echo make monitor - open UART terminal, PORT=$(PORT) BAUD=$(BAUD)
 	@echo make image   - rebuild Docker image
 	
