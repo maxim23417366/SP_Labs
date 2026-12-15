@@ -38,11 +38,41 @@ void SmartLock_EventsResetStats(void)
     App_CriticalExit();
 }
 
+__attribute__((weak)) bool SmartLock_LockRunning(void)
+{
+    return false;
+}
+
+__attribute__((weak)) bool SmartLock_LockPost(sl_event_type_t type, uint32_t arg, uint32_t t_cycles)
+{
+    (void)type;
+    (void)arg;
+    (void)t_cycles;
+    return false;
+}
+
 bool SmartLock_PostEvent(sl_event_type_t type, uint32_t arg)
 {
     if ((type <= SL_EV_NONE) || (type >= SL_EV_COUNT))
     {
         return false;
+    }
+    /* ЛР5 (K03): FSM — AO Lock, а не задача fsm */
+    if (SmartLock_LockRunning())
+    {
+        bool const ok = SmartLock_LockPost(type, arg, Perf_Now());
+
+        App_CriticalEnter();
+        if (ok)
+        {
+            s_posted++;
+        }
+        else
+        {
+            s_dropped++;
+        }
+        App_CriticalExit();
+        return ok;
     }
     /* ЛР4: кільце пишуть buttons, security, env, читає fsm — копія в кільце під
      * критичною секцією, без очікування (rtos-design.md §3.1, qFsm) */
@@ -74,6 +104,14 @@ static const char *const s_fsm_evt[SL_EV_COUNT] =
     "fsm_none", "fsm_lock_request", "fsm_motion", "fsm_tamper", "fsm_door_open",
     "fsm_door_closed", "fsm_code_ok", "fsm_code_wrong", "fsm_env_warning",
 };
+
+void SmartLock_EventTaken(sl_event_type_t type, uint32_t t_cycles)
+{
+    App_CriticalEnter();
+    Perf_StatAdd(&s_wait, Perf_Now() - t_cycles);
+    App_CriticalExit();
+    Evt_Log(s_fsm_evt[((unsigned)type < (unsigned)SL_EV_COUNT) ? type : SL_EV_NONE]);
+}
 
 bool SmartLock_TakeEvent(sl_event_t *ev)
 {

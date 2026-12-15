@@ -56,8 +56,20 @@ typedef struct
 
 void SmartLock_EventsInit(void);
 
-/* false — черга повна, подію відкинуто (dropped++). */
+/* false — черга повна, подію відкинуто (dropped++). ЛР5 (K03): коли працює AO Lock, подія йде
+ * йому подією QP (SmartLock_LockPost), а не в кільце; невдача — той самий dropped. */
 bool SmartLock_PostEvent(sl_event_type_t type, uint32_t arg);
+
+/* ЛР5 (K03): міст задач buttons / security / env ЛР4 до AO Lock. Сильні — App/ao/ao_lock.c,
+ * слабкі (тут, у event_queue.c) — false: Lock немає (хостові тести ЛР3–ЛР4), подія — в кільце.
+ *   SmartLock_LockRunning() — Lock стартував (з початкового переходу, до старту ядра)
+ *   SmartLock_LockPost()    — подія до Lock; false — немає місця в пулі або черзі */
+bool SmartLock_LockRunning(void);
+bool SmartLock_LockPost(sl_event_type_t type, uint32_t arg, uint32_t t_cycles);
+
+/* ЛР5 (K03): Lock узяв подію в обробку — ті самі виміри, що SmartLock_TakeEvent(): STAT evq_wait
+ * (такти від Post) і EVT name=fsm_<подія> (пари metrics-spec §3.3, parse_uart_logs.py) */
+void SmartLock_EventTaken(sl_event_type_t type, uint32_t t_cycles);
 
 /* false — черга порожня. Час очікування в черзі додається до STAT evq_wait,
  * момент забирання — EVT name=fsm_<подія>, наприклад fsm_motion (I04). */
