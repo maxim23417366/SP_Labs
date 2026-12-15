@@ -136,6 +136,7 @@ void Camera_ctor(void)
     QTimeEvt_ctorX(&me->wait, &me->super, CAM_WAIT_SIG, 0U);
     QTimeEvt_ctorX(&me->flashPoll, &me->super, FLASH_POLL_SIG, 0U);
     QEQueue_init(&me->deferred, me->deferredSto, 0U);   /* місткість 1 — лише frontEvt */
+    BSP_traceDefer("Camera", &me->deferred);   /* I02: DEFER у QSTAT — запит тривоги, що чекає */
     FlashClient_init(&me->flash, &me->super);
     me->job = (uint8_t)JOB_NONE;
     me->tag = 0U;

@@ -266,6 +266,7 @@ void BSP_Run(void)
     QActive_setAttr(AO_Camera, TASK_NAME_ATTR, "Camera");
     QActive_start(AO_Camera, (QPrioSpec)AO_PRIO_CAMERA, l_cameraQSto, Q_DIM(l_cameraQSto),
                   l_cameraStk, sizeof(l_cameraStk), (void *)0);
+    BSP_traceAo(AO_Camera);   /* I02: черга AO у QSTAT */
 
     /* Клієнт Storage: після неї. Початковий перехід забирає події, які задачі ЛР4 поклали в
      * кільце до старту (event_queue.c), і далі вони йдуть до Lock подіями */
