@@ -192,6 +192,7 @@ void Storage_stats(storage_stats_t *out)
     *out = l_storage.stats;
     out->dropped += s_rejected;
     out->flash_wait_max_us = l_storage.flash.wait.max_us;
+    out->capture_held = l_storage.flash.held;
     out->pending = l_storage.next_id - l_storage.write_id;
     out->last_id = l_storage.next_id - 1U;
 }
@@ -853,9 +854,18 @@ static void next_work(Storage *me)
 
 /* ---- машина станів ------------------------------------------------------------------ */
 
+/* Вікно зйомки (CAPTURE_WIN_OPEN / CLOSE): у будь-якому стані Flash не чіпаємо до кінця вікна.
+ * Записи тим часом приймаються в чергу відкладених, як FIFO журналу ЛР4 (capture_gate.h) */
+static void capture_window(Storage *me, QEvt const *e)
+{
+    FlashClient_hold(&me->flash, e->sig == CAPTURE_WIN_OPEN_SIG);
+}
+
 static QState Storage_initial(Storage *me, void const *par)
 {
     Q_UNUSED_PAR(par);
+    QActive_subscribe(&me->super, CAPTURE_WIN_OPEN_SIG);
+    QActive_subscribe(&me->super, CAPTURE_WIN_CLOSE_SIG);
     if (me->ready)
     {
         return Q_TRAN(&Storage_idle);
@@ -887,6 +897,11 @@ static QState Storage_idle(Storage *me, QEvt const *e)
         case LOG_CMD_SIG:
             w = start_command(me, Q_EVT_CAST(LogCmdEvt)->cmd);
             break;
+
+        case CAPTURE_WIN_OPEN_SIG:
+        case CAPTURE_WIN_CLOSE_SIG:
+            capture_window(me, e);
+            return Q_HANDLED();
 
         default:
             return Q_SUPER(&QHsm_top);
@@ -928,6 +943,11 @@ static QState Storage_off(Storage *me, QEvt const *e)
             w = start_command(me, Q_EVT_CAST(LogCmdEvt)->cmd);
             break;
 
+        case CAPTURE_WIN_OPEN_SIG:
+        case CAPTURE_WIN_CLOSE_SIG:
+            capture_window(me, e);
+            return Q_HANDLED();
+
         default:
             return Q_SUPER(&QHsm_top);
     }
@@ -958,6 +978,11 @@ static QState Storage_busy(Storage *me, QEvt const *e)
             {
                 (void)QActive_defer(&me->super, &me->cmds, e);   /* зайва команда поспіль губиться */
             }
+            return Q_HANDLED();
+
+        case CAPTURE_WIN_OPEN_SIG:
+        case CAPTURE_WIN_CLOSE_SIG:
+            capture_window(me, e);
             return Q_HANDLED();
 
         default:
