@@ -31,6 +31,11 @@ uint16_t ao_host_queue_peak(QActive const *ao);
 /* Витік подій: скільки блоків обох пулів зараз зайнято */
 unsigned ao_host_events_in_use(void);
 
+/* platform_os_preempt_off/on (AO Flash у вікні зйомки): глибина призупинення планувальника
+ * зараз і скільки разів його призупиняли. Після кроку AO глибина мусить бути 0. */
+extern int      ao_host_preempt_depth;
+extern unsigned ao_host_preempt_offs;
+
 /* Q_onError() без очікування — провал тесту. Очікувана помилка:
  *   if (AO_HOST_EXPECT_ERROR()) { …код, що має впасти… ; TEST_FAIL(); }
  *   перевірити ao_host_error_module, ao_host_error_id */
