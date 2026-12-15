@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""ЛР5: звірка діаграм станів docs/statecharts/*.puml з кодом активних об'єктів.
+
+Запуск з кореня репозиторію: python3 scripts/check_statecharts.py
+
+Діаграма вказує свій код рядком «' code: <файл.c> <Префікс>»: обробник стану
+<Префікс>_<стан>. Для кожного AO перевіряється:
+  * стани діаграми = обробники в коді, підстани — в тому самому суперстані (Q_SUPER);
+  * переходи: кожна стрілка «стан --> стан» відповідає рівно одному Q_TRAN(, і навпаки;
+    стрілок з [*] стільки, скільки Q_TRAN( у <Префікс>_initial;
+  * сигнали: у стані на діаграмі згадано ті самі сигнали, що в case …_SIG обробника;
+    entry / exit — там, де в обробнику є Q_ENTRY_SIG / Q_EXIT_SIG;
+  * біля кожного стану є note «ігнорує: …».
+"""
+import glob
+import os
+import re
+import sys
+from collections import Counter
+
+RE_CODE = re.compile(r"^'\s*code:\s*(\S+)\s+(\w+)\s*$", re.M)
+RE_STATE = re.compile(r"^\s*state\s+(\w+)\s*(\{)?\s*$")
+RE_ARROW = re.compile(r"^\s*(\[\*\]|\w+)\s*-+>\s*(\w+)\s*(?::\s*(.*))?$")
+RE_INNER = re.compile(r"^\s*(\w+)\s*:\s*(.*)$")
+RE_NOTE = re.compile(r"^\s*note\s+\w+\s+of\s+(\w+)\s*:\s*ігнорує:")
+RE_SIGNALS = re.compile(r"^((?:[A-Z][A-Z0-9_]+)(?:\s*,\s*[A-Z][A-Z0-9_]+)*)")
+
+
+def label_signals(label):
+    m = RE_SIGNALS.match((label or "").strip())
+    return {s.strip() for s in m.group(1).split(",")} if m else set()
+
+
+def parse_puml(text):
+    """{'states': {стан: суперстан|None}, 'arrows': Counter, 'initial': n, 'signals': {стан: set}, 'notes': set}"""
+    d = {"states": {}, "arrows": Counter(), "initial": 0, "signals": {}, "notes": set()}
+    stack = []
+    for line in text.splitlines():
+        if line.strip().startswith(("'", "@", "title", "hide")):
+            continue
+        m = RE_STATE.match(line)
+        if m:
+            d["states"][m.group(1)] = stack[-1] if stack else None
+            d["signals"].setdefault(m.group(1), set())
+            if m.group(2):
+                stack.append(m.group(1))
+            continue
+        if line.strip() == "}" and stack:
+            stack.pop()
+            continue
+        m = RE_NOTE.match(line)
+        if m:
+            d["notes"].add(m.group(1))
+            continue
+        m = RE_ARROW.match(line)
+        if m:
+            src, dst, label = m.groups()
+            if src == "[*]":
+                d["initial"] += 1
+            else:
+                d["arrows"][(src, dst)] += 1
+                d["signals"].setdefault(src, set()).update(label_signals(label))
+            continue
+        m = RE_INNER.match(line)
+        if m:
+            what = m.group(2).strip()
+            found = {what.split()[0]} if what.split()[0] in ("entry", "exit") else label_signals(what)
+            d["signals"].setdefault(m.group(1), set()).update(found)
+    return d
+
+
+def strip_comments(text):
+    return re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+
+
+def parse_code(text, prefix):
+    """Те саме з коду: обробники static QState <prefix>_<стан>(…, QEvt const *e) {…}"""
+    d = {"states": {}, "arrows": Counter(), "initial": 0, "signals": {}}
+    text = strip_comments(text)
+    head = re.compile(r"^static QState %s_(\w+)\([^)]*\)\s*\{(.*?)^\}" % re.escape(prefix), re.M | re.S)
+    for name, body in head.findall(text):
+        targets = re.findall(r"Q_TRAN\(\s*&%s_(\w+)\s*\)" % re.escape(prefix), body)
+        if name == "initial":
+            d["initial"] = len(targets)
+            continue
+        sup = re.findall(r"Q_SUPER\(\s*&(\w+)\s*\)", body)
+        parent = sup[-1] if sup else "QHsm_top"
+        d["states"][name] = None if parent == "QHsm_top" else parent[len(prefix) + 1:]
+        for t in targets:
+            d["arrows"][(name, t)] += 1
+        sigs = set(re.findall(r"case\s+(\w+)_SIG\s*:", body))
+        d["signals"][name] = {{"Q_ENTRY": "entry", "Q_EXIT": "exit"}.get(s, s) for s in sigs}
+    return d
+
+
+def compare(puml, code):
+    errors = []
+    for s in sorted(set(code["states"]) - set(puml["states"])):
+        errors.append("стану %s немає на діаграмі" % s)
+    for s in sorted(set(puml["states"]) - set(code["states"])):
+        errors.append("стану %s немає в коді" % s)
+    for s in sorted(set(puml["states"]) & set(code["states"])):
+        if puml["states"][s] != code["states"][s]:
+            errors.append("%s: суперстан на діаграмі %s, у коді %s"
+                          % (s, puml["states"][s], code["states"][s]))
+        missing = code["signals"][s] - puml["signals"].get(s, set())
+        extra = puml["signals"].get(s, set()) - code["signals"][s]
+        if missing:
+            errors.append("%s: немає на діаграмі: %s" % (s, ", ".join(sorted(missing))))
+        if extra:
+            errors.append("%s: немає в коді: %s" % (s, ", ".join(sorted(extra))))
+        if s not in puml["notes"]:
+            errors.append("%s: немає note «ігнорує: …»" % s)
+    for (a, b) in sorted(set(code["arrows"]) | set(puml["arrows"])):
+        n_code, n_puml = code["arrows"][(a, b)], puml["arrows"][(a, b)]
+        if n_code != n_puml:
+            errors.append("%s --> %s: у коді %d Q_TRAN, на діаграмі %d" % (a, b, n_code, n_puml))
+    if code["initial"] != puml["initial"]:
+        errors.append("початкових переходів: у коді %d, на діаграмі %d" % (code["initial"], puml["initial"]))
+    return errors
+
+
+def check_file(path, root="."):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    m = RE_CODE.search(text)
+    if not m:
+        return None, ["немає рядка «' code: <файл.c> <Префікс>»"]
+    with open(os.path.join(root, m.group(1)), encoding="utf-8") as f:
+        code = parse_code(f.read(), m.group(2))
+    if not code["states"]:
+        return code, ["у %s немає обробників %s_…" % m.groups()]
+    return code, compare(parse_puml(text), code)
+
+
+def main(root="."):
+    files = sorted(glob.glob(os.path.join(root, "docs", "statecharts", "*.puml")))
+    bad = 0
+    for path in files:
+        code, errors = check_file(path, root)
+        name = os.path.basename(path)
+        if not errors:
+            print("statecharts: OK   — %s: станів %d, переходів %d"
+                  % (name, len(code["states"]), sum(code["arrows"].values())))
+        for e in errors:
+            bad += 1
+            print("statecharts: FAIL — %s: %s" % (name, e))
+    if not files:
+        print("statecharts: FAIL — немає docs/statecharts/*.puml")
+        return 1
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

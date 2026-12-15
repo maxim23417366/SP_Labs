@@ -16,7 +16,7 @@
 | Console | USART2 | `mUartTx`, задачі cmd і logger | усі | `LOG_LINE`, `LINE`, `TX_SPACE` |
 | Env | DHT11 (PB6) | задача env | — | `BUS_DONE`, `CAPTURE_WIN_OPEN` / `CLOSE`, часові |
 
-Діаграми станів — `docs/statecharts/` (окремий PR). Збіг діаграм з кодом перевіряє
+Діаграми станів — `docs/statecharts/`. Збіг діаграм з кодом перевіряє
 `python3 scripts/check_statecharts.py` (стани, переходи = `Q_TRAN(`, сигнали).
 
 ## 2. Протокол запит / відповідь

@@ -1,0 +1,68 @@
+@startuml storage
+' code: firmware/App/ao/ao_storage.c Storage
+title AO Storage — журнал подій у W25Q64
+hide empty description
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 40
+
+state idle
+state off
+state busy {
+  state exchange
+  state polling
+  state reporting
+}
+
+idle : entry / recall: запис, потім\nперерваний вивід, потім команда
+idle : LOG [новий] / LOG_ID, defer, recall
+idle : LOG [з recall, роботу завершено\nбез очікування]
+idle : LOG_CMD [роботу завершено без\nочікування]
+idle : CAPTURE_WIN_OPEN / не звертатися\nдо Flash до кінця вікна
+idle : CAPTURE_WIN_CLOSE / надіслати\nвідкладений FLASH_REQ
+
+off : entry / recall
+off : LOG [новий] / LOG_ID, defer, recall
+off : LOG [з recall] / рядок flash=err
+off : LOG_CMD [d, e, z] / рядок err=state
+off : CAPTURE_WIN_OPEN, CAPTURE_WIN_CLOSE /\nте саме, що в idle
+
+busy : LOG / LOG_ID, defer (місць немає —\nLOG_ID(NONE), dropped + 1)
+busy : LOG_CMD / defer
+busy : CAPTURE_WIN_OPEN / FLASH_REQ і опитування\nне надсилати до кінця вікна
+busy : CAPTURE_WIN_CLOSE / надіслати\nвідкладений FLASH_REQ
+
+exchange : FLASH_DONE [є наступний крок] /\nFLASH_REQ
+exchange : FLASH_DONE [чужий tag]
+
+polling : entry / запустити FLASH_POLL через\nTBD_FLASH_POLL_MS = 1 мс
+polling : exit / зупинити FLASH_POLL
+
+reporting : entry / запустити FLASH_POLL через\nTBD_FLASH_POLL_MS = 1 мс
+reporting : exit / зупинити FLASH_POLL
+reporting : FLASH_POLL [Console рядок не прийняла]\n/ спробувати ще раз через 1 мс
+
+[*] --> idle : [журнал змонтовано]
+[*] --> off : [Flash немає]
+
+idle ---> exchange : LOG, LOG_CMD\n[потрібен обмін] /\nFLASH_REQ
+idle ----> reporting : LOG, LOG_CMD\n[Console рядок не\nприйняла]
+off ---> exchange : LOG_CMD [LOG ERASE]\n/ FLASH_REQ
+off ----> reporting : LOG, LOG_CMD\n[Console рядок не\nприйняла]
+
+exchange --> polling : FLASH_DONE [busy, чекали\nменше 803 мс]
+exchange --> reporting : FLASH_DONE [Console\nрядок не прийняла]
+exchange ---> idle : FLASH_DONE [роботу\nзавершено]
+exchange ---> off : FLASH_DONE [три невдалі\nстирання поспіль або LOG ERASE з\nпомилкою]
+polling --> exchange : FLASH_POLL / повторити\nFLASH_REQ
+reporting --> exchange : FLASH_POLL [рядок\nприйнято, є наступний\nобмін] / FLASH_REQ
+reporting ----> idle : FLASH_POLL [рядок\nприйнято, роботу\nзавершено]
+reporting ----> off : FLASH_POLL [рядок\nприйнято, журнал\nвимкнено]
+
+note right of idle : ігнорує: FLASH_DONE,\nFLASH_POLL (запізнілі)
+note right of off : ігнорує: FLASH_DONE,\nFLASH_POLL (запізнілі)
+note right of busy : ігнорує: нічого — запити\nвідкладаються
+note right of exchange : ігнорує: FLASH_POLL\n(запізнілий)
+note right of polling : ігнорує: FLASH_DONE\n(відповідь уже отримано)
+note right of reporting : ігнорує: FLASH_DONE\n(запиту немає)
+@enduml
