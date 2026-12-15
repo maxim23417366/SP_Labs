@@ -11,7 +11,7 @@ ready : entry / recall команди, що чекала
 ready : LINE [відповідь не потрібна: d, e, z,\nLOG ERASE] / LOG_CMD до Storage
 ready : LOG_LINE / надрукувати; немає місця —\nзапам'ятати, новіші відкласти
 ready : TX_SPACE / додрукувати рядок, recall наступного
-ready : LOG_POLL 10 мс / фонові рядки (EVT, LOAD, кадр)
+ready : LOG_POLL (щоразу через 10 мс) / фонові\nрядки (EVT, LOAD, кадр)
 ready : PRINT (запізнілий)
 
 printing : entry / надіслати собі PRINT

@@ -18,14 +18,19 @@ idle : entry / recall: запис, потім\nперерваний вивід, 
 idle : LOG [новий] / LOG_ID, defer, recall
 idle : LOG [з recall, роботу завершено\nбез очікування]
 idle : LOG_CMD [роботу завершено без\nочікування]
+idle : CAPTURE_WIN_OPEN / не звертатися\nдо Flash до кінця вікна
+idle : CAPTURE_WIN_CLOSE / надіслати\nвідкладений FLASH_REQ
 
 off : entry / recall
 off : LOG [новий] / LOG_ID, defer, recall
 off : LOG [з recall] / рядок flash=err
 off : LOG_CMD [d, e, z] / рядок err=state
+off : CAPTURE_WIN_OPEN, CAPTURE_WIN_CLOSE /\nте саме, що в idle
 
 busy : LOG / LOG_ID, defer (місць немає —\nLOG_ID(NONE), dropped + 1)
 busy : LOG_CMD / defer
+busy : CAPTURE_WIN_OPEN / FLASH_REQ і опитування\nне надсилати до кінця вікна
+busy : CAPTURE_WIN_CLOSE / надіслати\nвідкладений FLASH_REQ
 
 exchange : FLASH_DONE [є наступний крок] /\nFLASH_REQ
 exchange : FLASH_DONE [чужий tag]
@@ -33,9 +38,9 @@ exchange : FLASH_DONE [чужий tag]
 polling : entry / запустити FLASH_POLL через\nTBD_FLASH_POLL_MS = 1 мс
 polling : exit / зупинити FLASH_POLL
 
-reporting : entry / запустити FLASH_POLL кожні\nTBD_FLASH_POLL_MS = 1 мс
+reporting : entry / запустити FLASH_POLL через\nTBD_FLASH_POLL_MS = 1 мс
 reporting : exit / зупинити FLASH_POLL
-reporting : FLASH_POLL [Console рядок не прийняла]\n/ спробувати ще раз
+reporting : FLASH_POLL [Console рядок не прийняла]\n/ спробувати ще раз через 1 мс
 
 [*] --> idle : [журнал змонтовано]
 [*] --> off : [Flash немає]
