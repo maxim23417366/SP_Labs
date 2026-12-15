@@ -12,6 +12,10 @@
   *          клієнт повторює його зі свого стану опитування (flash_client.h). Тож
   *          стирання 64 мс одного клієнта не тримає ні Flash, ні іншого клієнта.
   *
+  *          Вікно зйомки: поки камера читає лінії, Flash не чіпає SPI — запит будь-якого
+  *          клієнта відкладається і виконується після CAPTURE_WIN_CLOSE (прапорець
+  *          App_CaptureActive() перевіряється під призупиненим планувальником).
+  *
   *            serving  виконує запити;
   *            fault    після TBD_FLASH_FAILS_MAX збоїв поспіль: відповідає помилкою
   *                     одразу, за часовою подією перевіряє JEDEC ID і повертається.
@@ -23,7 +27,10 @@
 #include "ao_events.h"
 #include "w25q64.h"
 
-#define TBD_FLASH_FAILS_MAX    3U     /* як у I2cBus (методичка §5.8) */
+#define TBD_FLASH_FAILS_MAX    3U
+/* Відкладені у вікні зйомки: кожен клієнт тримає не більше одного запиту — Storage, міст задач
+ * ЛР4 (один під mSpi), Camera (K05); +1 запас */
+#define TBD_FLASH_HELD_LEN     4U     /* як у I2cBus (методичка §5.8) */
 #ifndef TBD_FLASH_RECOVER_MS
 #define TBD_FLASH_RECOVER_MS   100U   /* період перевірки JEDEC ID; тимчасове */
 #endif
@@ -35,6 +42,7 @@ typedef struct
     uint32_t errors;
     uint32_t rejected;    /* відповідей з помилкою у fault */
     uint32_t faults;
+    uint32_t capture_held; /* запитів, відкладених до кінця вікна зйомки (будь-якого клієнта) */
 } flash_stats_t;
 
 /* dev — після w25q64_init() (перевірка JEDEC ID до старту ядра) */
