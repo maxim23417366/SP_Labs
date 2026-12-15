@@ -96,6 +96,18 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #define configUSE_STATS_FORMATTING_FUNCTIONS     1
 #define configRECORD_STACK_HIGH_ADDRESS          1   /* M01: розмір стека задачі в рядку STACK task= */
 
+/* ЛР5 (I03, методичка ЛР5 §8.2): хронологія AO на аналізаторі — пріоритет задачі, що отримала CPU,
+ * двійковим кодом на 4 службових пінах (bsp.c, BSP_TracePrio). 4 біти, бо рівнів 0…10 (IDLE, AO 1…9,
+ * вікно зйомки 10). Лише в окремих прогонах для діаграми послідовності: make build
+ * EXTRA_DEFS="-DSL_QP_PRIO_TRACE=1". Несумісно з SL_RTOS_TRACE (той самий макрос) і SL_OS_COST (PB0). */
+#ifndef SL_QP_PRIO_TRACE
+#define SL_QP_PRIO_TRACE                         0
+#endif
+#if SL_QP_PRIO_TRACE
+void BSP_TracePrio(unsigned long prio);
+#define traceTASK_SWITCHED_IN()                  BSP_TracePrio( ( unsigned long ) pxCurrentTCB->uxPriority )
+#endif
+
 /* Паритет вимірювань з ЛР3 (§8, рішення 8): trace-макроси й автоматичний друк
  * TASKS лише в окремих прогонах. У S1–S3 — 0. Самі макроси додає M01. */
 #ifndef SL_RTOS_TRACE

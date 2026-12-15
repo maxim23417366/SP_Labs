@@ -85,6 +85,7 @@ static dev_status_t flash_exec(w25q64_op_t op, uint32_t addr, uint8_t *buf, size
     FlashReqEvt        *r;
     FlashDoneEvt const *d;
     dev_status_t        st;
+    ao_meter_t          w;
 
     *busy = false;
     if (!can_wait())
@@ -111,7 +112,9 @@ static dev_status_t flash_exec(w25q64_op_t op, uint32_t addr, uint8_t *buf, size
     st = d->st;
     *busy = d->busy;
     QF_gc(&d->super);
+    w = l_flashWait;   /* до unlock: наступна задача перезапише мітки */
     platform_os_unlock(PLATFORM_LOCK_SPI);
+    AoMeter_logPair(&w, "flash_req", "flash_done");   /* I03: лише SL_WAIT_EVT=1; задачі ЛР4 */
     return st;
 }
 
@@ -141,12 +144,12 @@ void Flash_PrintDiag(void)
     Flash_stats(&f);
     Storage_stats(&s);
     printf("DIAG name=flash req=%lu busy=%lu err=%lu rejected=%lu faults=%lu wait_avg_us=%lu "
-           "wait_max_us=%lu lock_timeouts=%lu capture_held=%lu storage_held=%lu\r\n",
+           "wait_max_us=%lu lock_timeouts=%lu capture_held=%lu storage_held=%lu wait_n=%lu\r\n",
            (unsigned long)f.requests, (unsigned long)f.busy, (unsigned long)f.errors,
            (unsigned long)f.rejected, (unsigned long)f.faults,
            (unsigned long)((w.count != 0U) ? (w.sum_us / w.count) : 0U), (unsigned long)w.max_us,
            (unsigned long)platform_os_lock_timeouts(PLATFORM_LOCK_SPI), (unsigned long)f.capture_held,
-           (unsigned long)s.capture_held);
+           (unsigned long)s.capture_held, (unsigned long)w.count);
 }
 
 /* ---- журнал (app_os.h) -------------------------------------------------------- */

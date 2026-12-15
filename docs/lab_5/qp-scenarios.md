@@ -39,9 +39,10 @@
   --end STATS,MEM,TASKS,QSTAT`;
 * логи — у `docs/metrics/qp/`, записи аналізатора — у `docs/captures/qp/`;
 * у `<ім'я логу>_conditions.md` — збірка, git-хеш з рядка `BUILD`, дата, дії на стенді;
-* очікування шини — пари `EVT … name=bus_req` / `bus_done` і `flash_req` / `flash_done` у клієнті,
-  обробка `python scripts/parse_uart_logs.py <лог> --pair bus_req:bus_done`; сумарно — рядки
-  `DIAG name=i2cbus` і `DIAG name=flash` у `STATS`;
+* очікування шини — сумарно рядки `DIAG name=i2cbus` і `DIAG name=flash` у `STATS` (`wait_avg_us`, `wait_max_us`,
+  `wait_n`); пари `EVT … name=bus_req` / `bus_done` і `flash_req` / `flash_done` у клієнті — лише у вимірювальній
+  збірці `EXTRA_DEFS="-DSL_WAIT_EVT=1"` (`metrics-spec.md` §3.9), обробка
+  `python scripts/parse_uart_logs.py <лог> --pair bus_req:bus_done`;
 * заповненість черг, черги відкладених подій і пулів — блок `QSTAT` (`QUEUE`, `DEFER`, `POOL`, `LOST`);
 * хуки: `FATAL q_error module=<модуль> id=<n>` з `Q_onError`, `FATAL stack_overflow task=<ім'я>` —
   по одному рядку на лог, після них МК перезапускається.
