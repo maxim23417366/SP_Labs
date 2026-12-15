@@ -73,7 +73,10 @@
 #define SL_ENV_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+
+#include "dht11.h"
 
 /* ---- маска arg події SL_EV_ENV_WARNING (визначає K06, не вимога PRD) --------- */
 #define SL_ENV_WARN_T    (1UL << 0)   /* температура DHT11 поза межами */
@@ -95,6 +98,25 @@
 /* Скидання внутрішнього стану модуля (тести). Нульовий стан і є початковим,
  * тож на платі окрема ініціалізація не потрібна. */
 void SmartLock_EnvInit(void);
+
+/* ---- ЛР5: обробка готового зразка без звернень до датчиків ------------------------
+ * SmartLock_EnvPoll() (ЛР4) і AO Env читають датчики по-різному, а правила ENV_WARNING,
+ * лічильники і рядок ENV у них одні. post — куди подати ENV_WARNING (arg — маска SL_ENV_WARN_*):
+ * у ЛР4 — подія для fsm, в AO Env — одразу запис журналу. false — не прийнято, спроба повториться. */
+typedef bool (*env_post_fn)(uint32_t mask);
+#define ENV_LINE_MAX  80U
+
+typedef struct
+{
+    dev_status_t dht_status;
+    dht11_data_t dht;          /* дійсне лише при dht_status = DEV_OK */
+    dev_status_t baro_status;
+    int32_t      p_pa;         /* дійсне лише при baro_status = DEV_OK */
+} env_sample_t;
+
+dev_status_t SmartLock_EnvDecodeDht(const uint16_t high_us[40], dht11_data_t *out);
+void         SmartLock_EnvProcess(uint32_t now_ms, const env_sample_t *s, char *line, size_t size,
+                                  env_post_fn post);
 
 /* ---- геттери для діагностики / STATS ------------------------------------------ */
 

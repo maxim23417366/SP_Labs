@@ -66,4 +66,9 @@ dev_status_t bmp180_read_raw(bmp180_t *dev, int32_t *ut, int32_t *up);
 /* Вимірювання з компенсацією: температура в 0,1 °C, тиск у Па. */
 dev_status_t bmp180_read(bmp180_t *dev, int32_t *temp_dc, int32_t *pressure_pa);
 
+/* ЛР5: частини того самого циклу для AO Env — чекає він сам, часовою подією */
+#define BMP180_TEMP_WAIT_MS  5U                          /* найдовше перетворення температури (4,5 мс) */
+uint32_t bmp180_pressure_wait_ms(uint8_t oss);           /* найдовше перетворення тиску, угору до мс */
+int32_t  bmp180_raw_pressure(const uint8_t buf[3], uint8_t oss);   /* 0xF6..0xF8 → UP */
+
 #endif /* BMP180_H */

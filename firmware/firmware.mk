@@ -87,7 +87,7 @@ QP_SOURCES := $(addprefix $(QPC)/src/qf/,$(QP_SRCS)) $(QPC)/ports/freertos/qf_po
 # ЛР5: активні об'єкти, що вже працюють у прошивці. Поіменно, а не *.c: картка додає свій AO сюди
 # разом зі стартом у bsp.c і зникненням задачі ЛР4, яку він замінює.
 AO_SOURCES  := $(addprefix App/ao/, ao_i2cbus.c ao_log.c ao_flash.c flash_client.c ao_storage.c \
-  ao_console.c line_rx.c)
+  ao_console.c line_rx.c ao_env.c)
 
 OWN_SOURCES := $(wildcard Platform/*.c Devices/*.c App/*.c) $(AO_SOURCES)
 

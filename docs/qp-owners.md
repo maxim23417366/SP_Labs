@@ -3,7 +3,7 @@
 Пропозиція до спільної схеми `docs/qp-design.md`: що ці AO дають іншим і чого чекають від
 підключення QP/C. Пріоритети й нумерація сигналів тут — чернетка, остаточні — у схемі.
 
-**Стан:** I2cBus, Flash, Storage і Console працюють у прошивці (`Core/Src/bsp.c`), решта — в окремих PR. Тести на ПК — `tests/unit/ao`
+**Стан:** I2cBus, Flash, Storage, Console і Env працюють у прошивці (`Core/Src/bsp.c`). Тести на ПК — `tests/unit/ao`
 (порт `tests/qp_host`). Список увімкнених AO — `AO_SOURCES` у `firmware.mk`. На платі не перевірялось.
 
 ## 1. Хто чим володіє
@@ -12,9 +12,9 @@
 |---|---|---|---|---|
 | I2cBus | I2C1 | `mI2c` | Security (MPU-6050), Env (BMP180), Camera (SCCB) | `BUS_REQ` |
 | Flash | SPI2, W25Q64 | `mSpi` | Storage, Camera | `FLASH_REQ` |
-| Storage | журнал | `mLog`, задача storage | Lock, Camera, Env (через Lock) | `LOG`, `LOG_CMD` |
+| Storage | журнал | `mLog`, задача storage | Lock, Camera, Env | `LOG`, `LOG_CMD` |
 | Console | USART2 | `mUartTx`, задачі cmd і logger | усі | `LOG_LINE`, `LINE`, `TX_SPACE` |
-| Env | DHT11 (PB6) | задача env | — | `BUS_DONE`, часові |
+| Env | DHT11 (PB6) | задача env | — | `BUS_DONE`, `CAPTURE_WIN_OPEN` / `CLOSE`, часові |
 
 Діаграми станів — `docs/statecharts/` (окремий PR). Збіг діаграм з кодом перевіряє
 `python3 scripts/check_statecharts.py` (стани, переходи = `Q_TRAN(`, сигнали).
@@ -95,7 +95,7 @@
 3. Переривання: DMA1 Stream5 (HT, TC) і USART2 IDLE → `Console_rxFromISR(Platform_UartGetChar, &woken)`;
    USART2 TXE, коли `UartTx_Irq()` повернула `true`, → `Console_txSpaceFromISR(&woken)`.
    Їхній пріоритет — не вище за `configMAX_SYSCALL_INTERRUPT_PRIORITY`.
-4. `SmartLock_PostEvent()` (подія `ENV_WARNING`) зробити подією до Lock.
+4. `ENV_WARNING` Env шле одразу записом журналу (`LOG`) у Storage, без Lock.
 5. Команди інших модулів (`STATS`, `MEM`, `VER`, `HELP`, `TASKS`, `CAM …`, `QSTAT`) — функціями
    «один рядок за виклик» (`console_step_t`) у таблиці `commands`. Вбудовані: `PING`, `d`, `e`, `z`, `LOG ERASE`.
 6. Прибрати задачі env, storage, cmd, logger, м'ютекси `mI2c`, `mSpi`, `mLog`, `mUartTx` і підміну `printf`.
@@ -112,6 +112,8 @@
   шле його як `LOG_LINE`. Задачі `logger` немає: EVT, LOAD, STACK / HEAP і рядки кадру друкує Console за `LOG_POLL`.
 - Console сама виконує `PING`, `MARK`, `HELP`, `d`, `e`, `z`, `LOG ERASE`. Решту (`STATS`, `MEM`, `TASKS`, `VER`, `CAM …`, клавіші стенда)
   доручає задачі `cmd`, по одній, і чекає `CMD_DONE`, тож порядок і формат відповідей — як у ЛР4. `cmd` зникає в K06.
+- DHT11 і BMP180 веде AO Env, задачі `env` немає. Нагляд за MPU-6050 (`MPU,FAULT`, `MPU,RECOVER`) до K04 робить задача `cmd`.
+- Вікно зйомки: `CAPTURE_WIN_OPEN` / `CLOSE` публікує `BSP_CaptureWindow()` із задачі, що знімає; у K05 — сама AO Camera.
 - `QSTAT` (I02): функція `console_step_t` у таблиці `Console_ctor()`, `console_bridge.c`.
 - W25Q64: `app_devices.flash` після старту ядра виконує обміни через `exec` (`Core/Src/storage_bridge.c`): один `FLASH_REQ` —
   одна відповідь, готовність чекає задача-клієнт. `mSpi` тримається лише на один обмін, а не на все стирання.
@@ -119,7 +121,7 @@
   немає, FIFO `sl_journal.c` працює лише до старту ядра. Викликати з критичної секції не можна.
 - Команда `p`: подія тестового кадру друкується рядком `EVT …,name=TEST`, а не `LOG,seq=…`.
 - Час очікування шини в клієнті (`BUS_REQ` → `BUS_DONE`) і лічильники — рядки `DIAG name=i2cbus` і `DIAG name=flash` у `STATS`.
-- Місток зникає в K06, коли Security, Env і Camera стануть AO.
+- Місток зникає в K06, коли Security і Camera стануть AO.
 - Відмінність від ЛР4: після збою шина відновлюється не одразу, а у `fault` — після трьох збоїв поспіль.
 
 ## 6. Перемикачі для сценаріїв §9.3

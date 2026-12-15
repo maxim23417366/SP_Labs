@@ -328,6 +328,16 @@ bool AppTasks_SecurityEdgePass(void)
     s_security_edge_only = false;
     return did;
 }
+/* ЛР5 (H05): нагляд за MPU-6050 і рядки I2C,RECOVER. DHT11 і BMP180 веде AO Env, а MPU до K04 ще
+ * належить задачам ЛР4, тож нагляд робить cmd. Раз на TBD_MPU_RETRY_MS, поза вікном зйомки. */
+void AppTasks_SensorServicePass(void)
+{
+    if (Sched_Started() && !App_CaptureActive())
+    {
+        App_SensorService(Platform_Millis());
+    }
+}
+
 bool AppTasks_EnvPass(void)
 {
     uint32_t now_ms;
