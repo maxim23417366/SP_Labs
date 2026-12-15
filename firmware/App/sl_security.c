@@ -248,12 +248,10 @@ static uint32_t tamper_metric_mg(const mpu6050_raw_t *r)
     return (sum * MG_NUM) >> MG_SHIFT;
 }
 
-/* Повертає true, якщо виконано транзакцію I2C */
-static bool mpu_poll(uint32_t now_ms)
+/* Чи читати MPU-6050 зараз. false — датчик не ініціалізовано або шина не відповідає і пауза
+ * TBD_MPU_RETRY_MS ще не минула. true — спробу зараховано (mpu_try_ms), читання — за викликачем */
+bool SlSecurity_MpuDue(uint32_t now_ms)
 {
-    mpu6050_raw_t raw;
-    uint32_t      mg;
-
     if (app_devices.mpu_status != DEV_OK)
     {
         mpu_reset_baseline();   /* після повторної ініціалізації база збирається заново */
@@ -268,8 +266,17 @@ static bool mpu_poll(uint32_t now_ms)
     }
     s.mpu_tried  = true;
     s.mpu_try_ms = now_ms;
+    return true;
+}
 
-    if (mpu6050_read_raw(&app_devices.mpu, &raw) != DEV_OK)
+/* Результат читання MPU-6050: ЛР3–ЛР4 — синхронно (mpu_poll), ЛР5 (K04) — з BUS_DONE від AO
+ * I2cBus в AO Security. raw_in дійсний лише при st == DEV_OK */
+void SlSecurity_MpuSample(uint32_t now_ms, dev_status_t st, const mpu6050_raw_t *raw_in)
+{
+    mpu6050_raw_t raw;
+    uint32_t      mg;
+
+    if (st != DEV_OK)
     {
         s.errors++;
         if (s.err_streak < TBD_MPU_ERR_LIMIT)
@@ -280,8 +287,9 @@ static bool mpu_poll(uint32_t now_ms)
                 mpu_reset_baseline();   /* після відновлення положення могло змінитись */
             }
         }
-        return true;
+        return;
     }
+    raw = *raw_in;
     s.err_streak = 0U;
 
     if (raw_all_zero(&raw))
@@ -297,7 +305,7 @@ static bool mpu_poll(uint32_t now_ms)
                 mpu_reset_baseline();
             }
         }
-        return true;
+        return;
     }
     s.zero_streak = 0U;
 
@@ -330,6 +338,20 @@ static bool mpu_poll(uint32_t now_ms)
     s.prev_ay   = raw.ay;
     s.prev_az   = raw.az;
     s.have_prev = true;
+}
+
+/* ЛР3–ЛР4: синхронне читання. Повертає true, якщо виконано транзакцію I2C */
+static bool mpu_poll(uint32_t now_ms)
+{
+    mpu6050_raw_t raw;
+    dev_status_t  st;
+
+    if (!SlSecurity_MpuDue(now_ms))
+    {
+        return false;
+    }
+    st = mpu6050_read_raw(&app_devices.mpu, &raw);
+    SlSecurity_MpuSample(now_ms, st, &raw);
     return true;
 }
 
@@ -355,6 +377,18 @@ bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
  * чутливість, а шум на лінії PIR (кГц) зайняв би I2C на пр. 5 (1,6 мс на фронт). Геркон теж
  * чекає сітки: антидребезг лічить час, а не виклики. Фронт mpu_edge забирає задача (мітка
  * mpu_int → mpu_handled), удар читається на найближчій вибірці ≤ 20 мс. */
+/* ЛР5 (K04): AO Security — геркон і PIR (GPIO) у кроці; MPU-6050 — подією до I2cBus (SlSecurity_MpuDue,
+ * SlSecurity_MpuSample): читання через міст задач ЛР4 заблокувало б AO */
+bool SlSecurity_PollInputs(uint32_t now_ms, bool pir_edge)
+{
+    uint32_t inputs = Platform_ReadInputs();
+    bool     did;
+
+    did  = door_poll(now_ms, inputs);
+    did |= pir_poll(now_ms, inputs, pir_edge);
+    return did;
+}
+
 bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
 {
     (void)mpu_edge;

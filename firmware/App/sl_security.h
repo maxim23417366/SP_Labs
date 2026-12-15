@@ -55,6 +55,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "mpu6050.h"   /* mpu6050_raw_t, dev_status_t (ЛР5, K04) */
+
 /* ---- TBD_ значення -------------------------------------------------------------- */
 
 /* Антидребезг геркона, мс: новий рівень має триматися не менше цього часу.
@@ -134,6 +136,12 @@
 /* Скидання внутрішнього стану модуля (тести; на платі стан після старту вже
  * нульовий, окремої ініціалізації не потрібно). */
 void SmartLock_SecurityInit(void);
+
+/* ЛР5 (K04): частини SmartLock_SecurityPoll() для AO Security — геркон і PIR у кроці, MPU-6050
+ * подією до I2cBus. MpuDue: чи читати зараз (зараховує спробу); MpuSample: результат читання. */
+bool SlSecurity_PollInputs(uint32_t now_ms, bool pir_edge);
+bool SlSecurity_MpuDue(uint32_t now_ms);
+void SlSecurity_MpuSample(uint32_t now_ms, dev_status_t st, const mpu6050_raw_t *raw);
 
 /* ---- Діагностика (UART STATS / тести) ------------------------------------------- */
 

@@ -50,6 +50,10 @@ bool AppTasks_LogNextLine(char *out, size_t size);
  * сітці AppTasks_SecurityPass(). Статистика та сама (STAT name=security, джитер не рахується). */
 bool AppTasks_SecurityEdgePass(void);
 
+/* ЛР5 (K04): прохід AO Security на TICK — геркон і PIR; mpu_check — чи можна зараз запитати MPU-6050
+ * (AO не чекає попередню відповідь шини). *mpu_due — читати MPU (подією до I2cBus). */
+bool AppTasks_SecurityAoPass(bool mpu_check, bool *mpu_due);
+
 /* ---- рішення про пробудження задач ОС ----------------------------------------------------
  * Тут, а не в Core/Src/app_rtos.c, щоб їх перевіряли хостові тести; app_rtos.c лише виконує. */
 
