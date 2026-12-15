@@ -9,11 +9,17 @@
 #ifndef BSP_H
 #define BSP_H
 
+#include <stdbool.h>
+
 /* Після App_Init(): QF_init(), об'єкти й задачі ЛР4, що ще не стали AO (AppRtos_Start),
  * старт AO, QF_run() → QF_onStartup() → vTaskStartScheduler(). Не повертається. */
 void BSP_Run(void);
 
 /* З vApplicationTickHook() (ISR тіку): QTIMEEVT_TICK_FROM_ISR + portYIELD_FROM_ISR */
 void BSP_TickHook(void);
+
+/* Задача, що знімає кадр, на межах вікна зйомки: публікує CAPTURE_WIN_OPEN / CLOSE. У K05 це
+ * робитиме сама AO Camera. */
+void BSP_CaptureWindow(bool open);
 
 #endif /* BSP_H */

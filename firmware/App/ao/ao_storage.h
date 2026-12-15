@@ -47,6 +47,7 @@ typedef struct
     uint32_t last_id;      /* останній виданий номер */
     uint32_t errors;       /* помилок стирання і запису */
     uint32_t flash_wait_max_us;
+    uint32_t capture_held; /* запитів до Flash, відкладених до кінця вікна зйомки */
 } storage_stats_t;
 
 /* log — змонтований журнал; ready = false — почати в стані off; next_id — номер першого запису
@@ -54,8 +55,9 @@ typedef struct
 void Storage_AoCtor(flash_log_t *log, bool ready, uint32_t next_id);
 
 /* Місця в черзі Storage, які завжди вільні для подій без запасу (інакше Q_onError): FLASH_DONE,
- * часова FLASH_POLL, власна LOG_CMD (продовжити вивід) і QActive_recall() */
-#define STORAGE_QUEUE_RESERVE  4U
+ * часова FLASH_POLL, власна LOG_CMD (продовжити вивід), QActive_recall() і публіковані
+ * CAPTURE_WIN_OPEN / CLOSE */
+#define STORAGE_QUEUE_RESERVE  6U
 /* Блоки пулу, які записи журналу лишають запитам до Flash і I2cBus та їх відповідям */
 #define STORAGE_POOL_MARGIN    6U
 

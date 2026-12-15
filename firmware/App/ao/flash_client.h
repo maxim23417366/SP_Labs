@@ -10,6 +10,12 @@
   *            опитування            часова подія FLASH_POLL через TBD_FLASH_POLL_MS →
   *                                  FlashClient_retry() → назад в очікування.
   *          Це заміна «while (busy) vTaskDelay(1)» з w25q64.c.
+  *
+  *          Вікно зйомки (FlashClient_hold): поки камера читає лінії кадру, запит і повторне
+  *          опитування не надсилаються, а чекають кінця вікна. Обмін SPI на час кадру CS↓…CS↑
+  *          зупиняє перемикання задач (platform_bus.c), і камера пропускала лінії (short_frame),
+  *          як у ЛР4 без відкладання задачі storage (capture_gate.h). Стирання чи запис, початі до
+  *          вікна, мікросхема закінчує сама; після вікна перше ж опитування бачить «готово».
   ******************************************************************************
   */
 #ifndef FLASH_CLIENT_H
@@ -37,6 +43,9 @@ typedef struct
     uint8_t    op;
     uint32_t   t0_ms;      /* перша спроба */
     ao_meter_t wait;       /* FLASH_REQ → FLASH_DONE, без опитування BUSY */
+    uint32_t   held;       /* запитів і опитувань, відкладених до кінця вікна */
+    bool       hold;       /* вікно зйомки відкрите */
+    bool       pending;    /* запит чекає кінця вікна */
 } flash_client_t;
 
 typedef enum
@@ -51,5 +60,8 @@ void        FlashClient_request(flash_client_t *c, flash_op_t op, uint32_t addr,
                                 uint16_t len);
 void        FlashClient_retry(flash_client_t *c);
 flash_res_t FlashClient_done(flash_client_t *c, FlashDoneEvt const *e, dev_status_t *st);
+
+/* Вікно зйомки: true — не надсилати нічого до кінця вікна; false — надіслати те, що чекало */
+void        FlashClient_hold(flash_client_t *c, bool on);
 
 #endif /* FLASH_CLIENT_H */
