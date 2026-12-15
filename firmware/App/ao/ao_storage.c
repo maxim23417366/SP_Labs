@@ -1036,8 +1036,10 @@ static QState Storage_reporting(Storage *me, QEvt const *e)
 {
     switch (e->sig)
     {
+        /* Часова подія одноразова, заводиться знову після кожного кроку: періодична за
+         * голодування AO (сценарій 23 A) накидала б у чергу по FLASH_POLL щомілісекунди */
         case Q_ENTRY_SIG:
-            QTimeEvt_armX(&me->poll, MS(TBD_FLASH_POLL_MS), MS(TBD_FLASH_POLL_MS));
+            QTimeEvt_armX(&me->poll, MS(TBD_FLASH_POLL_MS), 0U);
             return Q_HANDLED();
 
         case Q_EXIT_SIG:
@@ -1050,11 +1052,13 @@ static QState Storage_reporting(Storage *me, QEvt const *e)
 
             if (!AoLog("%s", me->line))
             {
+                QTimeEvt_armX(&me->poll, MS(TBD_FLASH_POLL_MS), 0U);
                 return Q_HANDLED();
             }
             w = advance(me, DEV_OK);
             if (w == WAIT_CONSOLE)
             {
+                QTimeEvt_armX(&me->poll, MS(TBD_FLASH_POLL_MS), 0U);
                 return Q_HANDLED();
             }
             if (w == WAIT_FLASH)
