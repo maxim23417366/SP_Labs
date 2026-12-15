@@ -394,11 +394,6 @@ uint32_t Platform_EventOverruns(platform_event_t ev)
 /* ---- UART ---------------------------------------------------------------------- */
 /* До ЛР3-фіксу тут було опитування RXNE з task_uart(): байти губились (ORE), коли
  * цикл стояв довше двох символів. Тепер байти пише DMA, а тут лише читання кільця. */
-int Platform_UartGetChar(void)
-{
-  return UartRx_Get();
-}
-
 uint32_t Platform_UartOverruns(void)
 {
   return UartRx_Lost();

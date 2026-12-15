@@ -28,6 +28,7 @@
 #include "platform.h"
 #include "platform_os.h"
 
+#include "uart_rx.h"
 #include "uart_tx.h"
 
 #include "FreeRTOS.h"
@@ -41,6 +42,22 @@ void USART2_IRQHandler(void);
 static void tx_wake_from_isr(void);
 
 static TaskHandle_t volatile s_rx_waiter;
+static const platform_uart_owner_t *volatile s_owner;   /* ЛР5 (H04): AO Console */
+
+void Platform_UartSetOwner(const platform_uart_owner_t *owner)
+{
+  s_owner = owner;
+}
+
+void Platform_UartRxKick(void)
+{
+  TaskHandle_t t = s_rx_waiter;
+
+  if (t != NULL)
+  {
+    (void)xTaskNotifyGive(t);
+  }
+}
 
 void Platform_UartRxWait(uint32_t timeout_ms)
 {
@@ -61,6 +78,11 @@ void uart_os_rx_kick_from_isr(void)
   TaskHandle_t t = s_rx_waiter;
   BaseType_t woken = pdFALSE;
 
+  if (s_owner != NULL)
+  {
+    s_owner->rx_isr();
+    return;
+  }
   if (t != NULL)
   {
     vTaskNotifyGiveFromISR(t, &woken);
@@ -82,7 +104,11 @@ void USART2_IRQHandler(void)
   }
   if (UartTx_Irq())
   {
-    tx_wake_from_isr();
+    if (s_owner != NULL)
+    {
+      s_owner->tx_isr();
+    }
+    tx_wake_from_isr();   /* задача, що почала чекати ще до появи власника */
   }
 }
 
@@ -117,6 +143,24 @@ static bool tx_can_block(void)
 
 void uart_os_putc(uint8_t c);
 
+/* ЛР5 (H04): рядок printf збирається тут під mUartTx (line_begin / line_end) і йде власнику
+ * цілим; довший за буфер — частинами поспіль */
+#define OWNER_LINE  128U
+static char   s_line[OWNER_LINE];
+static size_t s_line_len;
+
+static void owner_putc(uint8_t c)
+{
+  s_line[s_line_len++] = (char)c;
+  if ((c == (uint8_t)'\n') || (s_line_len == sizeof(s_line)))
+  {
+    size_t n = s_line_len;
+
+    s_line_len = 0U;
+    s_owner->write(s_line, n);
+  }
+}
+
 /* Один символ printf (retarget.c) */
 void uart_os_putc(uint8_t c)
 {
@@ -127,6 +171,11 @@ void uart_os_putc(uint8_t c)
       UartTx_Drain();
     }
     UartTx_Drain();
+    return;
+  }
+  if (s_owner != NULL)
+  {
+    owner_putc(c);
     return;
   }
   if (s_tx_sem == NULL)
@@ -206,6 +255,25 @@ int __wrap_putchar(int c)
   r = __real_putchar(c);
   line_end();
   return r;
+}
+
+int Platform_UartGetChar(void)
+{
+  return (s_owner != NULL) ? s_owner->get_char() : UartRx_Get();
+}
+
+uint32_t Platform_UartTxFree(void)
+{
+  return UART_TX_BUF - UartTx_Pending();
+}
+
+void Platform_UartTxWrite(const char *text, size_t len)
+{
+  for (size_t i = 0U; i < len; i++)
+  {
+    (void)UartTx_Put((uint8_t)text[i]);
+  }
+  UartTx_Kick();
 }
 
 uint32_t Platform_UartTxLockTimeouts(void)

@@ -68,7 +68,8 @@ enum Signals
     LOG_LINE_SIG,                       /* → Console: LogLineEvt, готовий рядок логу */
     LINE_SIG,                           /* ISR USART2 → Console: LineEvt */
     TX_SPACE_SIG,                       /* ISR USART2 → Console: у кільці TX є місце */
-    TX_POLL_SIG,                        /* часова Console: страховка, якщо TX_SPACE загубився */
+    LOG_POLL_SIG,                       /* часова Console: фонові рядки, страховка TX_SPACE і RX */
+    CMD_DONE_SIG,                       /* задача cmd ЛР4 → Console: доручену команду виконано (до K06) */
     PRINT_SIG,                          /* Console → собі: наступний рядок виводу команди */
 
     ENV_TICK_SIG,                       /* часова Env: період вимірювання */

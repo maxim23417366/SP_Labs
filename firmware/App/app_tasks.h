@@ -14,6 +14,7 @@
 #define APP_TASKS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "perf.h"
@@ -40,6 +41,8 @@ bool AppTasks_CameraPass(void);
 bool AppTasks_StoragePass(void);
 bool AppTasks_CmdPass(void);
 bool AppTasks_LoggerPass(void);
+/* ЛР5 (H04): наступний фоновий рядок (колишня logger) без "\r\n" — для AO Console. false — немає */
+bool AppTasks_LogNextLine(char *out, size_t size);
 
 /* Security за фронтом EXTI між кроками сітки 20 мс (ЛР4, C3): забирає фронти PIR / MPU_INT і
  * ставить MOTION, але НЕ читає MPU-6050 і не рахує антидребезг геркона — вони лишаються на
