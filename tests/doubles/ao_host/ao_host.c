@@ -3,6 +3,7 @@
   * @brief   Пули, черги й очікувані помилки для тестів AO (див. ao_host.h).
   */
 #include "ao_host.h"
+#include "platform_os.h"
 
 #include <stdalign.h>
 #include <stdio.h>
@@ -53,8 +54,26 @@ Q_NORETURN Q_onError(char const * const module, int_t const id)
     abort();
 }
 
+int      ao_host_preempt_depth;
+unsigned ao_host_preempt_offs;
+
+/* platform_os.c на ПК не збирається (FreeRTOS): «планувальник» — лише лічильник */
+bool platform_os_preempt_off(void)
+{
+    ao_host_preempt_depth++;
+    ao_host_preempt_offs++;
+    return true;
+}
+
+void platform_os_preempt_on(void)
+{
+    ao_host_preempt_depth--;
+}
+
 void ao_host_reset(uint16_t small, uint16_t large)
 {
+    ao_host_preempt_depth = 0;
+    ao_host_preempt_offs = 0U;
     ao_host_expect = 0;
     ao_host_error_module = NULL;
     ao_host_error_id = 0;
