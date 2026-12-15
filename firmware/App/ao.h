@@ -96,6 +96,15 @@ enum Signals
     PIR_EDGE_SIG,                       /* EXTI PIR / MPU_INT → Security: фронт (статична) */
     SEC_TICK_SIG,                       /* часова Security: період 20 мс */
 
+    /* Camera (K05) */
+    CAPTURE_REQ_SIG,                    /* Lock → Camera: кадр для тривоги (CaptureReqEvt) */
+    CANCEL_SIG,                         /* Lock → Camera: результату вже не чекають (CaptureReqEvt) */
+    CAM_CMD_SIG,                        /* Console → Camera: команда CAM … (LineEvt) */
+    CHUNK_SIG,                          /* Camera → собі: наступний крок кадру (статична) */
+    LINE_DUE_SIG,                       /* часова Camera: скоро наступна лінія кадру */
+    OP_TIMEOUT_SIG,                     /* часова Camera: операція триває задовго */
+    CAM_WAIT_SIG,                       /* часова Camera: пауза після скидання OV7670, сходження AEC, повтор */
+
     MAX_SIG
 };
 
@@ -121,6 +130,7 @@ extern QActive * const AO_Env;
 extern QActive * const AO_Lock;
 extern QActive * const AO_Buttons;
 extern QActive * const AO_Security;
+extern QActive * const AO_Camera;
 
 /* ---- Метрики QSTAT (I02, методичка §8.4) ------------------------------------------ */
 /* AO з чергою відкладених подій (Storage; Console, якщо H04 обере defer) реєструє її один раз

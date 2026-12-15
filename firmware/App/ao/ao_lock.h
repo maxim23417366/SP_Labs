@@ -15,8 +15,8 @@
   *                alarm                 кадр знімається: нова тривога — журнал і PHOTO_ERR (камера зайнята)
   *
   *          Виходи: засувка (Platform_ServoSetPulseUs), журнал — подією LOG до Storage
-  *          (Storage_post), кадр — до камери. До K05 камера — задача ЛР4: запит —
-  *          SmartLock_CameraRequest(), результат — SmartLock_OnCameraResult() → подія CAPTURE_DONE.
+  *          (Storage_post), кадр — подією CAPTURE_REQ до AO Camera (K05); результат — CAPTURE_DONE
+  *          (камера зайнята — статус REJECTED), тайм-аут 10 с — CANCEL до Camera і PHOTO_ERR TIMEOUT.
   *          Формати журналу, EVT і DIAG ті самі, що в ЛР4.
   ******************************************************************************
   */
@@ -27,6 +27,7 @@
 #include <stdint.h>
 
 #include "ao.h"
+#include "ao_events.h"
 #include "event_queue.h"
 #include "sl_camera_link.h"
 
@@ -40,14 +41,6 @@ typedef struct
     uint8_t  type;       /* sl_event_type_t — ім'я EVT name=fsm_<подія> */
 } LockEvt;
 
-/* Результат кадру від камери (до K05 — міст з задачі camera ЛР4) */
-typedef struct
-{
-    QEvt     super;
-    uint32_t event_id;   /* ID запису тривоги в журналі */
-    uint32_t frame_id;   /* ID кадру у FrameStore; лише для SL_CAM_OK */
-    uint8_t  status;     /* sl_cam_status_t */
-} CaptureDoneEvt;
 
 /* Лічильники для DIAG (вимірювальні, методичка §4.1 п. 4): пише лише Lock */
 typedef struct
