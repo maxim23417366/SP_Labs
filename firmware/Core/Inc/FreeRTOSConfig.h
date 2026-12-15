@@ -113,6 +113,17 @@ void OsCost_TraceSwitchedIn(void);
 void OsCost_TickBegin(void);
 #define traceTASK_INCREMENT_TICK( xTickCount )   OsCost_TickBegin()
 #endif
+/* ЛР5 (I02, методичка ЛР5 §8.4): найбільша заповненість черги кожного AO для QSTAT.
+ * Розгортається в queue.c, коли задача забирає елемент: uxMessagesWaiting ще включає його.
+ * Увімкнено й у S1–S3: лише порівняння вказівника з ≤ QF_MAX_ACTIVE чергами (Core/Src/qp_metrics.c) */
+#ifndef SL_QP_QUEUE_TRACE
+#define SL_QP_QUEUE_TRACE                        1
+#endif
+#if SL_QP_QUEUE_TRACE
+void QpMetrics_QueueRx(void const *q, unsigned long waiting);
+#define traceQUEUE_RECEIVE( pxQueue ) \
+    QpMetrics_QueueRx( ( void const * ) ( pxQueue ), ( unsigned long ) ( pxQueue )->uxMessagesWaiting )
+#endif
 
 /* ---- Співпрограми — не використовуються ----------------------------------- */
 #define configUSE_CO_ROUTINES                    0

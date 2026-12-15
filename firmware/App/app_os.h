@@ -108,6 +108,8 @@ const char *App_LoopName(void);
  * Без ОС (ЛР3, тести) нічого не друкують, а TASKS — невідома команда. */
 void App_OsPrintMem(void);
 bool App_OsTasksCommand(const char *line);
+/* ЛР5 (I02): «QSTAT» і «QSTAT RESET» — черги AO, пули, втрати (Core/Src/qp_metrics.c) */
+bool App_OsQstatCommand(const char *line);
 
 /* ЛР4 (M02): «OSCOST CTX» і «TRACE» (Core/Src/os_cost.c, вимірювальна збірка); true — команду оброблено */
 bool App_OsCostCommand(const char *line);

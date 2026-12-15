@@ -98,4 +98,10 @@ extern QActive * const AO_Storage;
 extern QActive * const AO_Console;
 extern QActive * const AO_Env;
 
+/* ---- Метрики QSTAT (I02, методичка §8.4) ------------------------------------------ */
+/* AO з чергою відкладених подій (Storage; Console, якщо H04 обере defer) реєструє її один раз
+ * після QEQueue_init() — рядок «DEFER <name> min_free=<deferQ.nMin>/<місткість>» у QSTAT.
+ * Черги самих AO і пули реєструє bsp.c (BSP_traceAo / BSP_tracePool, Core/Inc/qp_metrics.h). */
+void BSP_traceDefer(char const * const name, QEQueue const * const q);
+
 #endif /* AO_H */
