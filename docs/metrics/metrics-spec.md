@@ -224,6 +224,36 @@ DEFER <AO> min_free=<n>/<місткість>
 POOL <номер> min_free=<n>/<блоків>
 LOST lines=<n> logs=<n>
 ```
+*Приклад* (плата, збірка `2f868a8` — гілка I02 до H04 / H05, тож задачі ЛР4 `logger`, `env` ще є, а `QSTAT`
+обробляє `cmd`; простій 1 хв після `RESET`, команди `TASKS`, `MEM`, `QSTAT`; в `MEM` показано лише рядки AO):
+```text
+TASK name=I2cBus prio=8 runtime=372687520 pct=14.2
+TASK name=Flash prio=5 runtime=37899 pct=0.0
+TASK name=Storage prio=4 runtime=21030 pct=0.0
+TASK name=LogSink prio=3 runtime=19345 pct=0.0
+TASK name=QpProbe prio=1 runtime=53396 pct=0.0
+TASK name=IDLE prio=0 runtime=2230878240 pct=84.8
+STACK task=I2cBus reserved=1020 used=324 free=696
+STACK task=Flash reserved=1020 used=440 free=580
+STACK task=Storage reserved=1404 used=628 free=776
+STACK task=LogSink reserved=1276 used=548 free=728
+STACK task=QpProbe reserved=636 used=156 free=480
+QUEUE I2cBus max_used=1/8
+QUEUE Flash max_used=1/8
+QUEUE Storage max_used=1/16
+QUEUE LogSink max_used=1/12
+QUEUE QpProbe max_used=1/4
+DEFER Storage min_free=16/17
+DEFER Storage_cmd min_free=5/5
+POOL 1 min_free=28/32
+POOL 2 min_free=7/8
+LOST lines=0 logs=0
+```
+У простої кожна черга AO мала щонайбільше одну подію, у пулах лишалось 28 / 32 і 7 / 8 блоків. Повний вивід
+`TASKS` / `MEM` містить і задачі ЛР4 (`buttons`, `security`, `fsm`, `cmd`, `env`, `logger`, `camera`, `Tmr_Svc`).
+`I2cBus` з 14,2 % CPU у простої — це обміни з MPU-6050 кожні 20 мс, які в ЛР4 виконувала сама задача `security`
+(7,7 % у `S1-rtos-r2`); тепер `security` лише чекає `BUS_DONE` (0,4 %). Чому разом виходить більше, ніж у ЛР4, — розбір у S1 ЛР5. Після H04 `QSTAT` переходить у таблицю
+команд `Console` (`console_bridge.c`) без зміни формату.
 * `QUEUE` — найбільша кількість подій у черзі AO. Порт `ports/freertos` не підтримує `QActive_getQueueMin()`,
   тому її ловить `traceQUEUE_RECEIVE` (`FreeRTOSConfig.h`, `SL_QP_QUEUE_TRACE = 1`): кількість росте, поки задача
   AO не працює, і зменшується, лише коли вона забирає подію, тож максимум у момент забирання й є найбільшою
