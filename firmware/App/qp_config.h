@@ -56,7 +56,9 @@
 // <i>Default: 32
 // SmartLock ЛР5 (K02): 9 AO (docs/qp-design.md §2) + запас; пріоритети AO 1…9,
 // рівень 10 — лише вікно зйомки камери (configMAX_PRIORITIES = 11 у FreeRTOSConfig.h)
+#ifndef QF_MAX_ACTIVE   /* H06, сценарій 21: збірка задає 11 — два тестові AO на рівнях QP 10 і 11 */
 #define QF_MAX_ACTIVE  10U
+#endif
 
 // <o>Maximum # event pools (QF_MAX_EPOOL)
 // <0=>0 no event pools

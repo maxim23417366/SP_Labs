@@ -129,7 +129,7 @@ LDSCRIPT := STM32F411xx_FLASH.ld
 WRAP_STDIO := -Wl,--wrap=printf -Wl,--wrap=puts -Wl,--wrap=putchar
 LDFLAGS  := $(MCU) -specs=nano.specs -T$(LDSCRIPT) $(WRAP_STDIO) -lc -lm -lnosys \
             -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref -Wl,--gc-sections \
-            -Wl,--print-memory-usage
+            -Wl,--print-memory-usage $(EXTRA_LDFLAGS)
 
 # ---- Правила -------------------------------------------------------------------
 

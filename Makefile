@@ -127,14 +127,20 @@ QP_ENV_STACK_WORDS ?= $(OS_ENV_STACK_WORDS)
 
 # Сценарії без варіантів (ключ — лише номер)
 QP_NO_VARIANT := 21 22 36
-QP_LIST := 22 26A 26B 32A 32B 34A 35A
+QP_LIST := 21 22 23A 23B 26A 26B 32A 32B 34A 35A
+QP_NAME_21  := QP-21-inversion
 QP_NAME_22  := QP-22-stack
+QP_NAME_23A := QP-23-busy-short
+QP_NAME_23B := QP-23-busy-long
 QP_NAME_26A := QP-26-tick1000
 QP_NAME_26B := QP-26-tick200
 QP_NAME_32A := QP-32-storage-block
 QP_NAME_32B := QP-32-bus-wait
 QP_NAME_34A := QP-34-line-assert
 QP_NAME_35A := QP-35-pool-task
+QP_DEFS_21  := -DQF_MAX_ACTIVE=11U
+QP_DEFS_23A := -DQP23_WINDOW_MS=100U
+QP_DEFS_23B := -DQP23_WINDOW_MS=1000U
 QP_DEFS_22  := -DTBD_STACK_ENV_WORDS=$(QP_ENV_STACK_WORDS)U -DconfigCHECK_FOR_STACK_OVERFLOW=2
 QP_DEFS_26A := -DconfigTICK_RATE_HZ=1000
 QP_DEFS_26B := -DconfigTICK_RATE_HZ=200
@@ -143,6 +149,8 @@ QP_DEFS_32B := -DQP_SCN_BUS_WAIT_MS=5U
 # 34 A: черга Console (8) менша за пул LINE (16) — першою переповнюється черга (qf_port), а не пул
 QP_DEFS_34A := -DQP_SCN_LINE_ASSERT=1 -DTBD_CONSOLE_QUEUE_LEN=8U -DTBD_POOL_LINE_BLOCKS=16U
 QP_DEFS_35A := -DQP_SCN_POOL_TINY=1 -DTBD_POOL_SMALL_BLOCKS=1U
+# 35 A: рядок FATAL з сигналом події, на якій вичерпався пул (qp_scenario.c, обгортка QF_newX_)
+QP_LD_35A   := -Wl,--wrap=QF_newX_
 
 ifneq ($(QP_SCENARIO),)
   ifneq ($(OS_SCENARIO),)
@@ -154,7 +162,7 @@ ifneq ($(QP_SCENARIO),)
   ifeq ($(QP_NAME),)
     $(error QP_SCENARIO=$(QP_SCENARIO) QP_VARIANT=$(QP_VARIANT): такої збірки немає, є: $(QP_LIST))
   endif
-  FW_BUILD_ARGS := BUILD_DIR=build/qp/$(QP_NAME) 'EXTRA_DEFS=-DQP_SCENARIO=$(QP_SCENARIO) $(QP_DEFS_$(QP_KEY)) $(EXTRA_DEFS) -DQP_SCENARIO_NAME=\"$(QP_NAME)\" -DQP_VARIANT_NAME=\"$(if $(QP_VAR),$(QP_VAR),-)\"'
+  FW_BUILD_ARGS := BUILD_DIR=build/qp/$(QP_NAME) 'EXTRA_DEFS=-DQP_SCENARIO=$(QP_SCENARIO) $(QP_DEFS_$(QP_KEY)) $(EXTRA_DEFS) -DQP_SCENARIO_NAME=\"$(QP_NAME)\" -DQP_VARIANT_NAME=\"$(if $(QP_VAR),$(QP_VAR),-)\"' 'EXTRA_LDFLAGS=$(QP_LD_$(QP_KEY))'
   BUILD_DIR     := $(FW_DIR)/build/qp/$(QP_NAME)
 endif
 

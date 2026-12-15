@@ -209,6 +209,12 @@ void QF_onCleanup(void)
 {
 }
 
+/* H06: збірка сценарію дописує до рядка FATAL свої поля (35 A — сигнал події, на якій вичерпався
+ * пул). Викликається з вимкненими перериваннями; лише AppRtos_FatalPuts / FatalPutu */
+__attribute__((weak)) void QpScenario_FatalExtra(void)
+{
+}
+
 Q_NORETURN Q_onError(char const * const module, int_t const id)
 {
     __disable_irq();
@@ -216,6 +222,7 @@ Q_NORETURN Q_onError(char const * const module, int_t const id)
     AppRtos_FatalPuts((module != (char const *)0) ? module : "?");
     AppRtos_FatalPuts(" id=");
     AppRtos_FatalPutu((unsigned)id);
+    QpScenario_FatalExtra();
     AppRtos_FatalPuts("\r\n");
     AppRtos_FatalFlush();
     NVIC_SystemReset();

@@ -22,6 +22,9 @@ void BSP_TickHook(void);
  * робитиме сама AO Camera. */
 void BSP_CaptureWindow(bool open);
 
+/* H06: поля збірки сценарію в рядку FATAL q_error (Q_onError); у звичайній прошивці порожня */
+void QpScenario_FatalExtra(void);
+
 /* H06: збірка сценарію QP (Core/Src/qp_scenario.c, make build QP_SCENARIO=N) — після старту всіх
  * AO, до QF_run(). Друкує рядок QP_SCENARIO і заводить свої AO / задачі; у звичайній прошивці порожня */
 void QpScenario_Start(void);
