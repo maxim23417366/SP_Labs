@@ -55,6 +55,52 @@ _Static_assert((PRIO_CAMERA_CAPTURE >= AO_TASK_PRIO_CAPTURE) || (PRIO_CAMERA_CAP
 _Static_assert(configSUPPORT_STATIC_ALLOCATION == 1, "порт QP/C створює задачі й черги AO статично");
 _Static_assert(configUSE_TICK_HOOK == 1, "часові події QP обслуговує vApplicationTickHook");
 
+/* ---- I03: хронологія AO — пріоритет поточної задачі на 4 пінах (методичка §8.2) ---------- */
+#if SL_QP_PRIO_TRACE && (SL_RTOS_TRACE || SL_OS_COST || defined(OS_SCENARIO))
+#error "SL_QP_PRIO_TRACE: traceTASK_SWITCHED_IN зайнятий (SL_RTOS_TRACE) або PB0 — імпульс тіку (SL_OS_COST, OS_SCENARIO)"
+#endif
+#if SL_QP_PRIO_TRACE
+/* Біт 0 — PB0 (A3), біт 1 — PB7 (CN7-21), біт 2 — PB3 (CN10-31, SWO не використовується),
+ * біт 3 — PA15 (CN7-17, JTDI; SWD лишається на PA13 / PA14). PB1 REACT, PB2 CAMERA, PB12 STORAGE
+ * не чіпаємо — на тому самому записі видно й реакцію, і зйомку. Піни — пропозиція I03, погодити з
+ * Собковичем (канали аналізатора — docs/metrics/metrics-spec.md §3.9). */
+#define TRACE_PRIO_B_PINS  (GPIO_PIN_0 | GPIO_PIN_7 | GPIO_PIN_3)
+#define TRACE_PRIO_A_PIN   GPIO_PIN_15
+
+static void trace_prio_init(void)
+{
+    GPIO_InitTypeDef g = { 0 };
+
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    g.Mode  = GPIO_MODE_OUTPUT_PP;
+    g.Pull  = GPIO_NOPULL;
+    g.Speed = GPIO_SPEED_FREQ_HIGH;
+    g.Pin   = TRACE_PRIO_B_PINS;
+    HAL_GPIO_Init(GPIOB, &g);
+    g.Pin   = TRACE_PRIO_A_PIN;
+    HAL_GPIO_Init(GPIOA, &g);
+    BSP_TracePrio(0UL);
+}
+
+/* З traceTASK_SWITCHED_IN (tasks.c, контекст перемикання): два записи BSRR, без HAL.
+ * uxPriority — поточний пріоритет: у вікні зйомки Camera показує 10, успадкування м'ютекса —
+ * піднятий рівень. 0 — IDLE. */
+void BSP_TracePrio(unsigned long prio)
+{
+    uint32_t set_b = (((prio & 1UL) != 0UL) ? (uint32_t)GPIO_PIN_0 : 0U)
+                   | (((prio & 2UL) != 0UL) ? (uint32_t)GPIO_PIN_7 : 0U)
+                   | (((prio & 4UL) != 0UL) ? (uint32_t)GPIO_PIN_3 : 0U);
+
+    GPIOB->BSRR = ((uint32_t)TRACE_PRIO_B_PINS << 16) | set_b;   /* set має перевагу над reset */
+    GPIOA->BSRR = ((prio & 8UL) != 0UL) ? (uint32_t)TRACE_PRIO_A_PIN : ((uint32_t)TRACE_PRIO_A_PIN << 16);
+}
+#else
+static void trace_prio_init(void)
+{
+}
+#endif
+
 /* ---- Пам'ять AO: усе статично (методичка §5.10) --------------------------------- */
 static QSubscrList l_subscrSto[MAX_PUB_SIG];
 
@@ -112,6 +158,7 @@ void BSP_Run(void)
     }
 
     QF_init();   /* перший виклик QP: після HAL і App_Init (методичка §6.1) */
+    trace_prio_init();   /* I03: лише SL_QP_PRIO_TRACE=1 — до першого перемикання задач */
 
     /* Задачі й таймери ЛР4, які ще не стали AO; планувальник не стартує (K02) */
     AppRtos_Start();

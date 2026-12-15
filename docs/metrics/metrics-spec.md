@@ -242,6 +242,63 @@ LOST lines=<n> logs=<n>
 
 Наприкінці прогонів ЛР5: `--end "STATS,MEM,TASKS,QSTAT"` (`docs/lab_5/qp-scenarios.md`).
 
+### 3.9. Метрики часу ЛР5: очікування ресурсу, джитер, реакція, хронологія AO (I03)
+
+Ті самі методи, що в ЛР3–ЛР4 (DWT, `EVT`, службові піни; методичка ЛР5 §8.1–8.2). Рядки й імена не змінюються —
+міняється лише місце виміру в AO.
+
+**Очікування доступу до шини** — у клієнті від надсилання `BUS_REQ` / `FLASH_REQ` до отримання `BUS_DONE` /
+`FLASH_DONE` (`App/ao/ao_meter.h`; аналог очікування м'ютекса `mI2c` / `mSpi` у ЛР4). Підсумок — у `STATS`:
+```text
+DIAG name=i2cbus … wait_avg_us=<мкс> wait_max_us=<мкс> lock_timeouts=<n> wait_n=<n>
+DIAG name=flash … wait_avg_us=<мкс> wait_max_us=<мкс> … storage_held=<n> wait_n=<n>
+```
+`wait_n` — кількість запитів у підсумку (без нього середнє не порівняти з `lab4`). `DIAG name=flash` — очікування
+задач ЛР4 через місток; очікування самого `Storage` — `flash_wait_max_us` у `Storage_stats()`.
+Пара `EVT` на кожен запит — лише у вимірювальній збірці `EXTRA_DEFS="-DSL_WAIT_EVT=1"`: у S3 це сотні рядків
+за секунду (MPU-6050 кожні 20 мс, сторінки кадру), і в звичайній прошивці вони навантажили б UART, чого немає
+в `lab4` (там очікування `mI2c` — теж лише підсумком, `comparison.md`). Мітки часу беруться з DWT у момент
+запиту й відповіді, а друкуються після відповіді, тож друк вимір не зсуває:
+```text
+EVT t_us=<запит> name=bus_req            EVT t_us=<відповідь> name=bus_done             # задачі ЛР4 через I2cBus
+EVT t_us=<запит> name=flash_req          EVT t_us=<відповідь> name=flash_done           # задачі ЛР4 через Flash
+EVT t_us=<запит> name=flash_req_storage  EVT t_us=<відповідь> name=flash_done_storage   # AO Storage
+```
+Обробка: `python3 scripts/parse_uart_logs.py <лог> --pair bus_req:bus_done` (і так само для інших пар).
+Задачі ЛР4 ходять до шини по черзі (м'ютекс містка), тому їхні пари не перекриваються; AO-клієнт, чиї запити
+можуть іти одночасно з іншими, отримує власні імена (`<ресурс>_req_<клієнт>`), як `Storage`.
+
+**Джитер `security`** — рядок `JITTER name=security …` (§3.4) без змін. Рахує `Sched_RunTask()` на початку
+проходу періоду: у задачі ЛР4 — одразу після `vTaskDelayUntil()`, в AO `Security` (K04) — на початку обробки
+`TICK_SIG` (методичка ЛР5 §8.1). Те саме для `env` (`ENV_TICK_SIG`).
+
+**Реакція на B1** — як у ЛР4 (§3.3): t0 — мітка DWT в EXTI ISR (`ev_mark`, `platform_io.c`; незалежно — фронт
+PC13 на аналізаторі), t1 — в обробнику: імпульс на PB1 `PROBE_REACT` і пара `EVT … btn_b1_press` /
+`btn_b1_handled`, підсумок `STAT name=btn_b1_lat`. Так само `pir_trig` / `pir_handled`. В AO `Buttons` /
+`Security` (K03, K04) це той самий виклик, що в `take()` (`app_tasks.c`), — в обробнику події від ISR.
+
+**Хронологія AO** (для діаграми послідовності, §8.2) — збірка `EXTRA_DEFS="-DSL_QP_PRIO_TRACE=1"`:
+`traceTASK_SWITCHED_IN` виводить пріоритет задачі, що отримала CPU, двійковим кодом на 4 піни (`bsp.c`,
+`BSP_TracePrio`). Рівнів 0…10 (`IDLE` = 0, AO 1…9, вікно зйомки Camera = 10), тому 4 біти, а не 3, як у прикладі
+методички. Несумісна із `SL_RTOS_TRACE`, `SL_OS_COST` і збірками сценаріїв ОС (`#error`). Канали аналізатора
+(пропозиція I03, погодити з Собковичем):
+
+| Біт | Пін | Роз'єм | Канал (пропозиція) |
+|---|---|---|---|
+| 0 | PB0 | A3 (CN7-34) | D0 |
+| 1 | PB7 | CN7-21 | D1 |
+| 2 | PB3 | CN10-31 (D3; SWO не використовується) | D2 |
+| 3 | PA15 | CN7-17 (JTDI; SWD — PA13 / PA14) | D3 |
+
+Решта каналів — як у S3 (`baseline-lab4.md` §1.2): B1 PC13, PB1 `PROBE_REACT`, PB2 `PROBE_CAMERA`, PIR PA0 або
+UART TX. У PulseView — декодер **Parallel** (D0…D3, без такту, `wordsize` 4): значення шини = пріоритет задачі,
+пріоритети AO — `firmware/App/ao.h` (`enum AoPrio`), задач ЛР4, що ще не стали AO, — `app_rtos_cfg.h`. `uxPriority` —
+поточний пріоритет: під успадкуванням м'ютекса видно піднятий рівень. Вартість — два записи BSRR на перемикання
+(≈ 0,1 мкс), але збірка вимірювальна: у S1–S3 і порівняльній таблиці її не використовують.
+
+*Приклади з плати* — після прогону (I03): `DIAG name=i2cbus` / `flash` зі `STATS`, пари з `SL_WAIT_EVT=1`, запис
+`SL_QP_PRIO_TRACE=1` у `docs/captures/qp/`.
+
 ---
 
 ## 4. Сценарії тестування для збору метрик

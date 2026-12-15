@@ -49,6 +49,7 @@ bool Platform_BusOwnerXfer(platform_bus_op_t op, uint8_t addr7, uint8_t reg, uin
 {
     QEvtPtr           reply;
     BusDoneEvt const *d;
+    ao_meter_t        w;
 
     if (!l_ready || !platform_os_running())
     {
@@ -94,8 +95,10 @@ bool Platform_BusOwnerXfer(platform_bus_op_t op, uint8_t addr7, uint8_t reg, uin
         memcpy(data, d->data, d->len);
     }
     QF_gc(reply.e);
+    w = l_wait;   /* до unlock: наступна задача перезапише мітки */
 
     platform_os_unlock(PLATFORM_LOCK_I2C);
+    AoMeter_logPair(&w, "bus_req", "bus_done");   /* I03: лише SL_WAIT_EVT=1 */
     return true;
 }
 
@@ -115,9 +118,9 @@ void I2cBus_PrintDiag(void)
     Platform_I2cStats(&p);
 
     printf("DIAG name=i2cbus req=%lu err=%lu nack=%lu rejected=%lu faults=%lu wait_avg_us=%lu "
-           "wait_max_us=%lu lock_timeouts=%lu\r\n",
+           "wait_max_us=%lu lock_timeouts=%lu wait_n=%lu\r\n",
            (unsigned long)b.requests, (unsigned long)b.errors, (unsigned long)b.nacks,
            (unsigned long)b.rejected, (unsigned long)b.faults,
            (unsigned long)((w.count != 0U) ? (w.sum_us / w.count) : 0U), (unsigned long)w.max_us,
-           (unsigned long)p.lock_timeouts);
+           (unsigned long)p.lock_timeouts, (unsigned long)w.count);
 }
