@@ -182,6 +182,16 @@ Q_NORETURN Q_onError(char const * const module, int_t const id)
     }
 }
 
+/* ---- Вікно зйомки --------------------------------------------------------------- */
+
+void BSP_CaptureWindow(bool open)
+{
+    static QEvt const open_evt = QEVT_INITIALIZER(CAPTURE_WIN_OPEN_SIG);
+    static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
+
+    QACTIVE_PUBLISH(open ? &open_evt : &close_evt, (void *)0);
+}
+
 /* ---- Хук тіку: часові події -------------------------------------------------- */
 
 void BSP_TickHook(void)

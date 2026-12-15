@@ -307,6 +307,7 @@ void App_CaptureBegin(void)
   {
     vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
   }
+  BSP_CaptureWindow(true);   /* ЛР5 (H05): уже з піднятим пріоритетом — читання ліній не чекає Env */
 }
 
 /* Проміжок між лініями (K04, С4 + С5). Спершу тіки: після кожної лінії відставання HAL і ОС не
@@ -387,6 +388,7 @@ void App_CaptureEnd(void)
 #else
   (void)cyc1;
 #endif
+  BSP_CaptureWindow(false);
 }
 
 /* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */

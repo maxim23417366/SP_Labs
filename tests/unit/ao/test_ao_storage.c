@@ -436,6 +436,66 @@ static void test_failed_write_is_reported(void)
     TEST_ASSERT_TRUE(fake_console_has("EVT,id=2,t_ms=10,name=MOTION,arg=0,flash=ok\r\n"));
 }
 
+static void capture_window(bool open)
+{
+    static QEvt const open_evt = QEVT_INITIALIZER(CAPTURE_WIN_OPEN_SIG);
+    static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
+
+    QACTIVE_PUBLISH(open ? &open_evt : &close_evt, NULL);
+}
+
+/* Вікно зйомки: номер видається одразу, а до Flash — жодного запиту до кінця вікна */
+static void test_capture_window_holds_flash_traffic(void)
+{
+    flash_stats_t f0;
+    flash_stats_t f1;
+    storage_stats_t s;
+
+    capture_window(true);
+    (void)ao_host_run();
+    Flash_stats(&f0);
+    (void)store(SL_LOG_MOTION, 1U, 0U, 1U);
+    ao_host_ms(200U);
+
+    Flash_stats(&f1);
+    TEST_ASSERT_EQUAL_UINT32(f0.requests, f1.requests);
+    TEST_ASSERT_EQUAL_UINT(1U, lock.n);
+    TEST_ASSERT_EQUAL_UINT32(1U, lock.got[0].store.seq);
+    Storage_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(0U, s.stored);
+    TEST_ASSERT_EQUAL_UINT32(1U, s.capture_held);
+
+    capture_window(false);
+    ao_host_ms(20U);
+    Storage_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(1U, s.stored);
+    TEST_ASSERT_EQUAL_UINT32(0U, s.unsaved);
+}
+
+/* Вікно відкрилось, поки Flash зайнята: за все вікно — жодного опитування BUSY */
+static void test_capture_window_stops_busy_polling(void)
+{
+    flash_stats_t f0;
+    flash_stats_t f1;
+    storage_stats_t s;
+
+    busy_flash_program_ms = 300U;
+    (void)store(SL_LOG_MOTION, 1U, 0U, 1U);
+    ao_host_ms(5U);
+    capture_window(true);
+    (void)ao_host_run();
+    Flash_stats(&f0);
+    ao_host_ms(1000U);   /* вікно ≈ 1,0–1,2 с */
+    Flash_stats(&f1);
+    TEST_ASSERT_UINT32_WITHIN(1U, f0.requests, f1.requests);   /* хіба що відповідь на вже надісланий */
+
+    capture_window(false);
+    ao_host_ms(20U);
+    Storage_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(1U, s.stored);
+    TEST_ASSERT_EQUAL_UINT32(0U, s.unsaved);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -457,5 +517,7 @@ int main(void)
     RUN_TEST(test_off_without_flash);
     RUN_TEST(test_dead_flash_turns_journal_off);
     RUN_TEST(test_failed_write_is_reported);
+    RUN_TEST(test_capture_window_holds_flash_traffic);
+    RUN_TEST(test_capture_window_stops_busy_polling);
     return UNITY_END();
 }
