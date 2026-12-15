@@ -334,6 +334,9 @@ void BSP_CaptureWindow(bool open)
 static QEvt const l_btnEdgeEvt = QEVT_INITIALIZER(BTN_EDGE_SIG);
 static QEvt const l_pirEdgeEvt = QEVT_INITIALIZER(PIR_EDGE_SIG);
 static volatile uint32_t l_irqLost;   /* черга AO повна: подію не надіслано (дані фронту не загублено) */
+/* Подія-пробудження вже в черзі AO (індекс SL_IRQ_EDGE_*): ставить ISR, знімає AO на початку обробки
+ * (SmartLock_IrqEdgeTaken). Поки стоїть — нові фронти лише в кільці: брязкіт не заповнює чергу */
+static volatile uint8_t l_edgeQueued[2];
 
 
 /* З EXTI (NVIC 5), коли мітку DWT (ev_mark) і кільце фронтів уже оновлено (platform_io.c): лише
@@ -344,6 +347,7 @@ void Platform_IrqWake(platform_irq_src_t src)
     BaseType_t woken = pdFALSE;
     QActive   *ao;
     QEvt const *e;
+    unsigned   which;
 
     if (!l_irqAoReady || ((unsigned)src >= (unsigned)PLATFORM_IRQ_COUNT))
     {
@@ -353,13 +357,23 @@ void Platform_IrqWake(platform_irq_src_t src)
     {
         ao = AO_Buttons;
         e  = &l_btnEdgeEvt;
+        which = SL_IRQ_EDGE_BUTTONS;
     }
     else
     {
         ao = AO_Security;
         e  = &l_pirEdgeEvt;
+        which = SL_IRQ_EDGE_SECURITY;
     }
-    if (!QACTIVE_POST_X_FROM_ISR(ao, e, IRQ_POST_MARGIN, &woken, (void *)0))
+    if (l_edgeQueued[which] != 0U)
+    {
+        return;   /* попереднє пробудження ще не забрано: AO побачить і цей фронт у кільці */
+    }
+    if (QACTIVE_POST_X_FROM_ISR(ao, e, IRQ_POST_MARGIN, &woken, (void *)0))
+    {
+        l_edgeQueued[which] = 1U;   /* до виходу з ISR: AO ще не міг забрати подію */
+    }
+    else
     {
         l_irqLost++;
     }
@@ -374,6 +388,14 @@ uint32_t BSP_IrqWakeLost(void)
 uint32_t SmartLock_IrqWakeLost(void)   /* DIAG name=buttons irq_lost (sl_diag.c) */
 {
     return BSP_IrqWakeLost();
+}
+
+void SmartLock_IrqEdgeTaken(uint8_t which)   /* Buttons / Security на початку обробки BTN_EDGE / PIR_EDGE */
+{
+    if (which < 2U)
+    {
+        l_edgeQueued[which] = 0U;
+    }
 }
 
 /* ---- Хук тіку: часові події -------------------------------------------------- */

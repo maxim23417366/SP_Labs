@@ -59,6 +59,13 @@ void SmartLock_ServoMoved(uint32_t now_ms);
  * лишився в кільці). Сильна — bsp.c (BSP_IrqWakeLost), слабка — 0. Для DIAG name=buttons irq_lost. */
 uint32_t SmartLock_IrqWakeLost(void);
 
+/* ЛР5 (K04): AO забрав подію-пробудження з EXTI (BTN_EDGE / PIR_EDGE) і зараз пройде кільце
+ * фронтів. Поки подія чекає в черзі, нові фронти з EXTI нову не ставлять (брязкіт контакту не
+ * заповнює чергу AO — фронти й так у кільці). Сильна — bsp.c, слабка — нічого. */
+#define SL_IRQ_EDGE_BUTTONS   0U
+#define SL_IRQ_EDGE_SECURITY  1U
+void SmartLock_IrqEdgeTaken(uint8_t which);
+
 /* Раз на TBD_PERIOD_ENV_US */
 bool SmartLock_EnvPoll(uint32_t now_ms);
 

@@ -6,6 +6,7 @@
   *          події — у кільці event_queue.c.
   */
 #include "unity.h"
+#include "smartlock_hooks.h"
 #include "ao_host.h"
 #include "ao_i2cbus.h"
 #include "ao_security.h"
@@ -257,15 +258,27 @@ static void test_servo_moved_publication_holds_door(void)
     TEST_ASSERT_TRUE(SlSecurity_DoorServoHolds() > 0U);
 }
 
+/* bsp.c: поки подія-пробудження в черзі, нову EXTI не ставить; AO знімає позначку перед проходом */
+static unsigned s_taken[2];
+
+void SmartLock_IrqEdgeTaken(uint8_t which)
+{
+    TEST_ASSERT_TRUE(which < 2U);
+    s_taken[which]++;
+}
+
 static void test_pir_edge_between_ticks_gives_motion(void)
 {
     static QEvt const pir = QEVT_INITIALIZER(PIR_EDGE_SIG);
 
+    s_taken[SL_IRQ_EDGE_SECURITY] = 0U;
     ao_host_ms(TBD_SECURITY_PERIOD_MS);   /* базовий рівень PIR */
     fake_platform_set_inputs(PLATFORM_IN_PIR, 1);
     QACTIVE_POST(AO_Security, &pir, NULL);   /* як Platform_IrqWake з EXTI0 */
     (void)ao_host_run();
     TEST_ASSERT_EQUAL_UINT(1U, take(SL_EV_MOTION));
+    TEST_ASSERT_EQUAL_UINT(1U, s_taken[SL_IRQ_EDGE_SECURITY]);
+    TEST_ASSERT_EQUAL_UINT(0U, s_taken[SL_IRQ_EDGE_BUTTONS]);
 }
 
 int main(void)

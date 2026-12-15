@@ -6,6 +6,7 @@
   *          event_queue.c і читаються SmartLock_TakeEvent().
   */
 #include "unity.h"
+#include "smartlock_hooks.h"
 #include "ao_buttons.h"
 #include "ao_host.h"
 #include "app.h"
@@ -21,10 +22,22 @@
 
 static QEvt const s_edge = QEVT_INITIALIZER(BTN_EDGE_SIG);
 
+/* bsp.c: поки подія-пробудження в черзі, нову EXTI не ставить; AO знімає позначку перед проходом */
+static unsigned s_taken[2];
+
+void SmartLock_IrqEdgeTaken(uint8_t which)
+{
+    TEST_ASSERT_TRUE(which < 2U);
+    s_taken[which]++;
+}
+
 static void edge(void)   /* як Platform_IrqWake з EXTI */
 {
+    unsigned const before = s_taken[SL_IRQ_EDGE_BUTTONS];
+
     QACTIVE_POST(AO_Buttons, &s_edge, NULL);
     (void)ao_host_run();
+    TEST_ASSERT_EQUAL_UINT(before + 1U, s_taken[SL_IRQ_EDGE_BUTTONS]);
 }
 
 static buttons_stats_t stats(void)

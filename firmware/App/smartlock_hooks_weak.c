@@ -48,6 +48,11 @@ __attribute__((weak)) uint32_t SmartLock_IrqWakeLost(void)
     return 0U;
 }
 
+__attribute__((weak)) void SmartLock_IrqEdgeTaken(uint8_t which)
+{
+    (void)which;
+}
+
 __attribute__((weak)) bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
 {
     (void)now_ms;

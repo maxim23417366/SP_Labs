@@ -8,6 +8,7 @@
 
 #include "ao_events.h"   /* MS_MIN: часова подія спрацьовує через N−1…N тіків — +1 тік, не раніше заданого */
 #include "app_tasks.h"
+#include "smartlock_hooks.h"
 #include "platform.h"
 
 typedef struct
@@ -66,6 +67,7 @@ static QState Buttons_buttons(Buttons * const me, QEvt const * const e)
     {
         case BTN_EDGE_SIG:   /* фронт з EXTI: у будь-якому стані — прохід */
         {
+            SmartLock_IrqEdgeTaken(SL_IRQ_EDGE_BUTTONS);   /* до проходу: новий фронт — нове пробудження */
             return pass(me) ? Q_TRAN(&Buttons_debouncing) : Q_TRAN(&Buttons_idle);
         }
         default:

@@ -83,6 +83,7 @@ static QState Security_security(Security * const me, QEvt const * const e)
     {
         case PIR_EDGE_SIG:
         {
+            SmartLock_IrqEdgeTaken(SL_IRQ_EDGE_SECURITY);   /* до проходу: новий фронт — нове пробудження */
             (void)AppTasks_SecurityEdgePass();   /* лише PIR → MOTION, без I2C (ЛР4, K03 C3) */
             return Q_HANDLED();
         }
