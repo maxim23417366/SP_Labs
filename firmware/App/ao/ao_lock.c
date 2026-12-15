@@ -308,8 +308,9 @@ bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t st
         return false;
     }
     /* Без Q_onError з чужої задачі: немає місця — false, і результат піде старим шляхом
-     * (рахується як unknown у списку ЛР3–ЛР4); у QSTAT видно запас пулу */
-    d = Q_NEW_X(CaptureDoneEvt, 0U, CAPTURE_DONE_SIG);
+     * (рахується як unknown у списку ЛР3–ЛР4). Запас — як у SmartLock_LockPost: останні блоки
+     * малого пулу лишаються AO, що беруть їх через Q_NEW без запасу (LOG_ID у Storage) */
+    d = Q_NEW_X(CaptureDoneEvt, LOCK_POST_MARGIN, CAPTURE_DONE_SIG);
     if (d == (CaptureDoneEvt *)0)
     {
         return false;
@@ -317,7 +318,7 @@ bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t st
     d->event_id = event_id;
     d->frame_id = frame_id;
     d->status = status;
-    return QACTIVE_POST_X(AO_Lock, &d->super, 0U, (void *)0);
+    return QACTIVE_POST_X(AO_Lock, &d->super, LOCK_POST_MARGIN, (void *)0);
 }
 
 bool SmartLock_LockRunning(void)
