@@ -44,6 +44,10 @@ __attribute__((weak)) void App_CaptureEnd(void)
 {
 }
 
+__attribute__((weak)) void App_CaptureLineDone(void)
+{
+}
+
 __attribute__((weak)) void App_CaptureLineGap(uint32_t next_line_us)
 {
     (void)next_line_us;

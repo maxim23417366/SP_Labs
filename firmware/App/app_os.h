@@ -97,6 +97,10 @@ void App_CaptureEnd(void);
  * тут, у проміжку, а не відбирає CPU за round-robin посеред HREF наступної лінії. Слабка — порожня. */
 void App_CaptureLineGap(uint32_t next_line_us);
 
+/* ЛР5 (K05): AO Camera після кожної лінії — лише догнати тіки ОС і HAL, втрачені під маскою.
+ * Чекає до наступної лінії вона сама (часова подія LINE_DUE), а не тут. */
+void App_CaptureLineDone(void);
+
 /* Ім'я циклу в банері «BUILD,…,loop=<ім'я>»: «superloop», коли керує App_Loop(),
  * і «freertos» у прошивці ЛР4. Банер друкується в App_Init() ще до старту ядра,
  * тому ім'я дає функція, а не прапорець, який виставляє AppRtos_Start(). */

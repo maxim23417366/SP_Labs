@@ -43,6 +43,11 @@ bool FrameExport_Step(void);
 bool FrameExport_NextLine(char *out, size_t size);
 bool FrameExport_Busy(void);
 
+/* ЛР5 (K05): те саме, що FrameExport_StartEx(), але рядок FRAME_BEGIN (без "\r\n") — у out, а не
+ * printf: AO Camera друкує його сама через Console */
+bool FrameExport_Begin(const uint8_t *pixels, uint32_t len, uint32_t event_id, uint16_t w,
+                       uint16_t h, bool skip, char *out, size_t size);
+
 /* Перервати експорт (FRAME_END не друкується — скрипт покаже "no FRAME_END") */
 void FrameExport_Abort(void);
 
