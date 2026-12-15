@@ -26,12 +26,12 @@
 #include "task.h"
 
 #include "ao.h"
-#include "qp_probe.h"
 #include "ao_console.h"
 #include "ao_env.h"
 #include "ao_flash.h"
 #include "ao_i2cbus.h"
 #include "ao_buttons.h"
+#include "ao_camera.h"
 #include "ao_lock.h"
 #include "ao_log.h"
 #include "ao_security.h"
@@ -110,11 +110,13 @@ static void trace_prio_init(void)
 /* ---- Пам'ять AO: усе статично (методичка §5.10) --------------------------------- */
 static QSubscrList l_subscrSto[MAX_PUB_SIG];
 
-#define TBD_QP_PROBE_QUEUE_LEN    4U     /* лише PROBE_TICK, одна в черзі */
-#define TBD_QP_PROBE_STACK_WORDS  160U   /* як найменший стек задачі ЛР4 (buttons, fsm); уточнює STACK */
+/* Camera (K05): CAPTURE_REQ / CANCEL від Lock, CAM_CMD, відповіді I2cBus і Flash, власні CHUNK і
+ * часові — кожного по одній; стек — як задача camera ЛР4 (vsnprintf рядка CAM,…, кадр по лініях) */
+#define TBD_CAMERA_QUEUE_LEN    12U
+#define TBD_CAMERA_STACK_WORDS  TBD_STACK_CAMERA_WORDS
 
-static QEvtPtr     l_probeQSto[TBD_QP_PROBE_QUEUE_LEN];
-static StackType_t l_probeStk[TBD_QP_PROBE_STACK_WORDS];
+static QEvtPtr     l_cameraQSto[TBD_CAMERA_QUEUE_LEN];
+static StackType_t l_cameraStk[TBD_CAMERA_STACK_WORDS];
 
 /* Пули подій (docs/qp-design.md §5.3), за зростанням блоку. Кількість — стартова, за вимірами */
 #define TBD_POOL_SMALL_BLOCKS  48U   /* 16 відкладених LOG + запити й відповіді; K03: + черга Lock 12 і LOG_ID тривог */
@@ -122,7 +124,7 @@ static StackType_t l_probeStk[TBD_QP_PROBE_STACK_WORDS];
 #define TBD_POOL_LOG_BLOCKS    12U
 
 typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; LockEvt lock;
-                CaptureDoneEvt cap; } small_evt_t;
+                CaptureReqEvt capreq; CaptureDoneEvt cap; } small_evt_t;
 
 static QF_MPOOL_EL(small_evt_t) l_smallPool[TBD_POOL_SMALL_BLOCKS];
 static QF_MPOOL_EL(LineEvt)     l_linePool[TBD_POOL_LINE_BLOCKS];
@@ -258,6 +260,13 @@ void BSP_Run(void)
                   l_securityStk, sizeof(l_securityStk), (void *)0);
     BSP_traceAo(AO_Security);   /* I02: черга AO у QSTAT */
 
+    /* Camera (клієнт I2cBus і Flash): одразу налаштовує OV7670 через I2cBus. До Lock — Lock
+     * надсилає їй CAPTURE_REQ */
+    Camera_ctor();
+    QActive_setAttr(AO_Camera, TASK_NAME_ATTR, "Camera");
+    QActive_start(AO_Camera, (QPrioSpec)AO_PRIO_CAMERA, l_cameraQSto, Q_DIM(l_cameraQSto),
+                  l_cameraStk, sizeof(l_cameraStk), (void *)0);
+
     /* Клієнт Storage: після неї. Початковий перехід забирає події, які задачі ЛР4 поклали в
      * кільце до старту (event_queue.c), і далі вони йдуть до Lock подіями */
     Lock_ctor();
@@ -279,13 +288,6 @@ void BSP_Run(void)
                   l_buttonsStk, sizeof(l_buttonsStk), (void *)0);
     BSP_traceAo(AO_Buttons);
     l_irqAoReady = true;
-
-    QpProbe_ctor();
-    QActive_setAttr(AO_QpProbe, TASK_NAME_ATTR, "QpProbe");
-    QActive_start(AO_QpProbe, (QPrioSpec)AO_PRIO_PROBE,
-                  l_probeQSto, Q_DIM(l_probeQSto),
-                  l_probeStk, sizeof(l_probeStk), (void *)0);
-    BSP_traceAo(AO_QpProbe);
 
     ConsoleBridge_Init();   /* останнім: відтоді printf задач і UART — через Console */
 

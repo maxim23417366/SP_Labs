@@ -59,7 +59,7 @@ APP_SRCS  := app bench self_test stand_test perf sched app_tasks smartlock_hooks
              sl_journal sl_camera_link sl_fsm sl_buttons sl_security sl_env storage storage_ops frames \
              sl_camera_frames sl_diag app_wait capture_gate
 APP_TESTS := stand_test app sched rtos_passes fakes_lr3 sl_journal sl_fsm sl_buttons sl_security sl_env storage frames cam_test \
-             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam capture_gate qp_probe
+             sl_camera_frames sl_integration frame_export camera firmware app_os os_seam capture_gate
 APP_DBLS  := fake_platform fake_sensors fake_camera
 APP_OBJS  := $(APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o)
 
@@ -232,9 +232,6 @@ APP_OBJS_camera := $(APP_OBJS) $(BUILD)/app/camera.o $(BUILD)/doubles/fake_app_o
 # символом зламають лінкування тут, ще до ARM-збірки.
 FW_APP_SRCS := $(sort $(basename $(notdir $(wildcard $(FW_APP)/*.c))))
 APP_OBJS_firmware := $(FW_APP_SRCS:%=$(BUILD)/app/%.o) $(APP_DBLS:%=$(BUILD)/doubles/%.o) $(QP_OBJS)
-
-# ЛР5 (K02): тестовий AO на хостовому порті QP/C
-APP_OBJS_qp_probe := $(APP_OBJS) $(BUILD)/app/qp_probe.o $(QP_OBJS)
 
 # ЛР4 (K03): test_os_seam бачить виклики шва App ↔ ОС — сильний fake_app_os.o замість слабких
 # app_os_weak.c (лише тут; test_app_os лінкується без нього) і власний бекенд журналу

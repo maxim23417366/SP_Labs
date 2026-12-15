@@ -10,6 +10,7 @@
   *          стенда), дістає задача cmd: Console кладе текст у l_cmd і чекає CMD_DONE, а
   *          cmd читає його тим самим Platform_UartGetChar(), що й раніше байти UART. Команда
   *          завжди одна, тож l_cmd має одного власника: до сповіщення — Console, після — cmd.
+  *          ЛР5 (K05): CAM … — не cmd, а подія CAM_CMD до AO Camera; CMD_DONE надсилає вона.
   ******************************************************************************
   */
 #include "console_bridge.h"
@@ -43,6 +44,20 @@ static void rx_kick(void)
 
 static bool delegate(char const *cmd, bool key)
 {
+    /* ЛР5 (K05): CAM … виконує AO Camera — власник буфера кадру і камери. Відповідь (рядки CAM,…)
+     * вона друкує сама, кінець — CMD_DONE, як і задача cmd, тож для Console різниці немає */
+    if (!key && (strncmp(cmd, "CAM ", 4U) == 0))
+    {
+        LineEvt *l = Q_NEW_X(LineEvt, 0U, CAM_CMD_SIG);
+
+        if (l == (LineEvt *)0)
+        {
+            return false;
+        }
+        l->kind = (uint8_t)LINE_CMD;
+        (void)snprintf(l->text, sizeof(l->text), "%s", cmd);
+        return QACTIVE_POST_X(AO_Camera, &l->super, 1U, (void *)0);
+    }
     (void)snprintf(l_cmd, sizeof(l_cmd), key ? "%s" : "%s\r", cmd);
     l_pos = 0U;
     l_len = strlen(l_cmd);

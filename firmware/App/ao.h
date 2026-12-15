@@ -30,11 +30,7 @@ enum AoPrio
     AO_PRIO_LOCK     = 6U,
     AO_PRIO_SECURITY = 7U,
     AO_PRIO_I2CBUS   = 8U,
-    AO_PRIO_BUTTONS  = 9U,
-
-    /* K02: тестовий AO з часовою подією. Займає рівень Camera, доки її немає (K05);
-     * K05 прибирає QpProbe разом із цим рядком. */
-    AO_PRIO_PROBE    = AO_PRIO_CAMERA
+    AO_PRIO_BUTTONS  = 9U
 };
 
 /* Рівень FreeRTOS вікна зйомки (qp-design.md §6.1): вище за всі AO, жодному AO не належить */
@@ -50,10 +46,8 @@ enum Signals
     MAX_PUB_SIG,
 
     /* пряме надсилання */
-    PROBE_TICK_SIG = MAX_PUB_SIG,        /* K02: часова подія QpProbe */
-
     /* AO-власники й Env (H02–H05); типи подій — ao/ao_events.h */
-    BUS_REQ_SIG,                        /* → I2cBus: BusReqEvt */
+    BUS_REQ_SIG = MAX_PUB_SIG,          /* → I2cBus: BusReqEvt */
     BUS_DONE_SIG,                       /* I2cBus → клієнт: BusDoneEvt */
     BUS_RECOVER_SIG,                    /* часова: спроба відновити шину (fault) */
 
@@ -121,7 +115,6 @@ enum Signals
 #define MS(ms_)           ((uint32_t)((((uint32_t)(ms_)) * AO_TICKS_PER_SEC + 999U) / 1000U))
 
 /* ---- Активні об'єкти ------------------------------------------------------------ */
-extern QActive * const AO_QpProbe;
 extern QActive * const AO_I2cBus;
 extern QActive * const AO_Flash;
 extern QActive * const AO_Storage;

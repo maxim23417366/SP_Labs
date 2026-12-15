@@ -153,20 +153,6 @@ bool SmartLock_CameraLinkStart(uint32_t event_id, uint32_t now_ms)
     return accepted;
 }
 
-__attribute__((weak)) bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t status)
-{
-    (void)event_id;
-    (void)frame_id;
-    (void)status;
-    return false;
-}
-
-__attribute__((weak)) bool SmartLock_LockAwaiting(uint32_t event_id)
-{
-    (void)event_id;
-    return false;
-}
-
 __attribute__((weak)) bool SmartLock_LockDiag(uint8_t *state, uint32_t *ignored, uint32_t *cam_rejected,
                                               sl_camlink_stats_t *cam, unsigned *pending)
 {
@@ -181,12 +167,6 @@ __attribute__((weak)) bool SmartLock_LockDiag(uint8_t *state, uint32_t *ignored,
 void SmartLock_OnCameraResult(uint32_t event_id, uint32_t frame_id, sl_cam_status_t status)
 {
     camlink_slot_t *s;
-
-    /* ЛР5 (K03): запити кадрів веде AO Lock — результат йому подією */
-    if (SmartLock_LockCameraResult(event_id, frame_id, (uint8_t)status))
-    {
-        return;
-    }
 
     /* ЛР4 (K03): викликає задача camera (пр. 1), а слотами користується й fsm (пр. 4),
      * яка її витісняє, — слот оновлюється однією секцією (повний перехід — K04) */
@@ -220,12 +200,6 @@ void SmartLock_OnCameraResult(uint32_t event_id, uint32_t frame_id, sl_cam_statu
 
 bool SmartLock_CameraLinkAwaiting(uint32_t event_id)
 {
-    /* ЛР5 (K03): запити кадрів веде Lock — чи чекає він цей ID (запізнілий після тайм-ауту чи
-     * чужий кадр не пишеться у Flash, як у ЛР4). До K05 */
-    if (SmartLock_LockRunning())
-    {
-        return SmartLock_LockAwaiting(event_id);
-    }
     const camlink_slot_t *s = find_slot(event_id);
 
     return (s != NULL) && !s->resolved;
