@@ -11,14 +11,15 @@
   *
   *          Формат — по рядку на модуль, «ключ=значення» (як EVQ / UART у STATS):
   *            DIAG name=fsm state=<стан> ignored=<n> cam_rejected=<n>
-  *            DIAG name=buttons dropped=<n> late=<n> key_lost=<n> key_burst=<n> edges=<a>/<b>/<c>/<d>
+  *            DIAG name=buttons dropped=<n> late=<n> key_lost=<n> key_burst=<n> edges=<a>/<b>/<c>/<d> irq_lost=<n>
   *              (late — натискання коду, прийняті з відкладених серій фронтів, коли цикл
   *               стояв у довгій операції; key_lost — випадки, коли втрата фронтів могла
   *               змінити рішення: серію з переповненням закрито без читання рівня, або фронт
   *               з хибним номером кнопки; у нормі 0; key_burst — скільки разів кільце фронтів
   *               переповнилось і фронти пішли у «пачку» (не втрата, рішення за рівнем після
   *               тиші); edges — усі фронти кнопок 1–4 від старту, разом із пачками, показує
-  *               шум на лінії без натискань; issue #51, #54)
+  *               шум на лінії без натискань; issue #51, #54; irq_lost — ЛР5 K04: пробудження з EXTI,
+  *               що не дійшли до AO Buttons / Security, бо черга повна; фронт не губиться, у нормі 0)
   *            DIAG name=security mpu_ok=0|1 mpu_err=<n> mpu_zero=<n> lost=<n> door_retries=<n> door_hold=<n>
   *            DIAG name=env dht_err=<n> bmp_err=<n> warnings=<n> post_failed=<n>
   *            DIAG name=journal pending=<n> max_depth=<n> stored=<n> unsaved=<n> dropped=<n> last_seq=<n>
@@ -88,11 +89,12 @@ void SmartLock_PrintDiag(void)
     printf("DIAG name=fsm state=%s ignored=%lu cam_rejected=%lu\r\n",
            SmartLock_FsmStateName(state),
            (unsigned long)ignored, (unsigned long)cam_rejected);
-    printf("DIAG name=buttons dropped=%lu late=%lu key_lost=%lu key_burst=%lu edges=%lu/%lu/%lu/%lu\r\n",
+    printf("DIAG name=buttons dropped=%lu late=%lu key_lost=%lu key_burst=%lu edges=%lu/%lu/%lu/%lu irq_lost=%lu\r\n",
            (unsigned long)SmartLock_ButtonsDropped(), (unsigned long)SmartLock_ButtonsLate(),
            (unsigned long)Platform_KeyLost(), (unsigned long)Platform_KeyBurst(),
            (unsigned long)Platform_KeyEdgeCount(0U), (unsigned long)Platform_KeyEdgeCount(1U),
-           (unsigned long)Platform_KeyEdgeCount(2U), (unsigned long)Platform_KeyEdgeCount(3U));
+           (unsigned long)Platform_KeyEdgeCount(2U), (unsigned long)Platform_KeyEdgeCount(3U),
+           (unsigned long)SmartLock_IrqWakeLost());
     printf("DIAG name=security mpu_ok=%u mpu_err=%lu mpu_zero=%lu lost=%lu door_retries=%lu door_hold=%lu\r\n",
            SlSecurity_MpuHealthy() ? 1U : 0U, (unsigned long)SlSecurity_MpuErrors(),
            (unsigned long)SlSecurity_MpuZeroSamples(), (unsigned long)SlSecurity_EventsLost(),

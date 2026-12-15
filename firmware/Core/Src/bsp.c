@@ -371,6 +371,11 @@ uint32_t BSP_IrqWakeLost(void)
     return l_irqLost;
 }
 
+uint32_t SmartLock_IrqWakeLost(void)   /* DIAG name=buttons irq_lost (sl_diag.c) */
+{
+    return BSP_IrqWakeLost();
+}
+
 /* ---- Хук тіку: часові події -------------------------------------------------- */
 
 void BSP_TickHook(void)
