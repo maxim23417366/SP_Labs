@@ -8,7 +8,16 @@
 
 /* Максимальний час перетворення для oss 0..3 (4.5 / 7.5 / 13.5 / 25.5 мс з datasheet), округлено вгору */
 static const uint8_t pressure_wait_ms[BMP180_OSS_MAX + 1U] = { 5U, 8U, 14U, 26U };
-#define TEMP_WAIT_MS  5U
+
+uint32_t bmp180_pressure_wait_ms(uint8_t oss)
+{
+  return pressure_wait_ms[(oss <= BMP180_OSS_MAX) ? oss : BMP180_OSS_MAX];
+}
+
+int32_t bmp180_raw_pressure(const uint8_t buf[3], uint8_t oss)
+{
+  return (int32_t)((((uint32_t)buf[0] << 16) | ((uint32_t)buf[1] << 8) | buf[2]) >> (8U - oss));
+}
 
 static dev_status_t write_reg(bmp180_t *dev, uint8_t reg, uint8_t value)
 {
@@ -142,7 +151,7 @@ dev_status_t bmp180_read_raw(bmp180_t *dev, int32_t *ut, int32_t *up)
   {
     return st;
   }
-  dev->delay_ms(TEMP_WAIT_MS);
+  dev->delay_ms(BMP180_TEMP_WAIT_MS);
   st = read_regs(dev, BMP180_REG_OUT_MSB, buf, 2U);
   if (st != DEV_OK)
   {
@@ -161,7 +170,7 @@ dev_status_t bmp180_read_raw(bmp180_t *dev, int32_t *ut, int32_t *up)
   {
     return st;
   }
-  *up = (int32_t)((((uint32_t)buf[0] << 16) | ((uint32_t)buf[1] << 8) | buf[2]) >> (8U - dev->oss));
+  *up = bmp180_raw_pressure(buf, dev->oss);
   return DEV_OK;
 }
 

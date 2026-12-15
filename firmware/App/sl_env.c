@@ -64,7 +64,7 @@ static bool param_out(bool was_out, int32_t v, int32_t lo, int32_t hi, int32_t h
 }
 
 /* Один валідний зразок DHT11: оновити стан параметрів і, за потреби, подати подію */
-static void env_evaluate(uint32_t now_ms, int32_t t_dc, int32_t rh_pct)
+static void env_evaluate(uint32_t now_ms, int32_t t_dc, int32_t rh_pct, env_post_fn post)
 {
     uint32_t mature = 0U;
     uint32_t fresh;
@@ -102,7 +102,7 @@ static void env_evaluate(uint32_t now_ms, int32_t t_dc, int32_t rh_pct)
     fresh = mature & ~env.reported_mask;
     if (fresh != 0U)
     {
-        if (SmartLock_PostEvent(SL_EV_ENV_WARNING, mature))
+        if (post(mature))
         {
             env.reported_mask |= fresh;
             env.warnings_posted++;
@@ -126,64 +126,86 @@ static void env_dht_failed(void)
     }
 }
 
-bool SmartLock_EnvPoll(uint32_t now_ms)
+void SmartLock_EnvProcess(uint32_t now_ms, const env_sample_t *s, char *line, size_t size, env_post_fn post)
 {
-    uint16_t     us[40];
-    uint8_t      frame[DHT11_FRAME_LEN];
-    dht11_data_t d = { 0U, 0U, 0, 0U };
-    dev_status_t ds;
-    dev_status_t bs = DEV_ERR_STATE;
-    int32_t      t_dc = 0;
-    int32_t      p_pa = 0;
+    char dht[24] = "";
+    char baro[24] = "";
+    bool dht_ok = s->dht_status == DEV_OK;
+    bool baro_ok = s->baro_status == DEV_OK;
 
-    ds = Platform_Dht11Capture(us);   /* 20 мс старт + ~4 мс кадр з вимкненими перериваннями */
-    if (ds == DEV_OK)
+    if (dht_ok)
     {
-        dht11_bits_to_bytes(us, DHT_THRESHOLD_US, frame);
-        ds = dht11_decode(frame, &d);
+        (void)snprintf(dht, sizeof(dht), ",t_c=%d.%u,rh=%u", (int)s->dht.temp_c,
+                       (unsigned)s->dht.temp_tenth, (unsigned)s->dht.rh_pct);
     }
-    if (app_devices.baro_status == DEV_OK)
+    if (baro_ok)
     {
-        bs = bmp180_read(&app_devices.baro, &t_dc, &p_pa);   /* ~10 мс: два перетворення з HAL_Delay */
+        /* температуру BMP180 не виводимо — FR-15 */
+        (void)snprintf(baro, sizeof(baro), ",p_pa=%ld", (long)s->p_pa);
     }
+    (void)snprintf(line, size, "ENV,dht=%s%s,bmp=%s%s\r\n", dht_ok ? "ok" : "err", dht,
+                   baro_ok ? "ok" : "err", baro);
 
-    printf("ENV,dht=%s", (ds == DEV_OK) ? "ok" : "err");
-    if (ds == DEV_OK)
+    if (dht_ok)
     {
-        printf(",t_c=%d.%u,rh=%u", (int)d.temp_c, (unsigned)d.temp_tenth, (unsigned)d.rh_pct);
-    }
-    printf(",bmp=%s", (bs == DEV_OK) ? "ok" : "err");
-    if (bs == DEV_OK)
-    {
-        printf(",p_pa=%ld", (long)p_pa);   /* температуру BMP180 (t_dc) не виводимо — FR-15 */
-    }
-    printf("\r\n");
-
-    if (ds == DEV_OK)
-    {
-        int32_t dc = ((int32_t)d.temp_c * 10) +
-                     ((d.temp_c < 0) ? -(int32_t)d.temp_tenth : (int32_t)d.temp_tenth);
+        int32_t dc = ((int32_t)s->dht.temp_c * 10) +
+                     ((s->dht.temp_c < 0) ? -(int32_t)s->dht.temp_tenth : (int32_t)s->dht.temp_tenth);
 
         env.dht_err_streak = 0U;
         env.dht_valid = true;
         env.last_t_dc = (int16_t)dc;
-        env.last_rh_pct = d.rh_pct;
-        env_evaluate(now_ms, dc, (int32_t)d.rh_pct);
+        env.last_rh_pct = s->dht.rh_pct;
+        env_evaluate(now_ms, dc, (int32_t)s->dht.rh_pct, post);
     }
     else
     {
         env_dht_failed();
     }
 
-    if (bs == DEV_OK)
+    if (baro_ok)
     {
         env.baro_valid = true;
-        env.last_p_pa = p_pa;
+        env.last_p_pa = s->p_pa;
     }
     else
     {
         env.bmp_errors++;   /* BMP180 подій і тривог не створює */
     }
+}
+
+dev_status_t SmartLock_EnvDecodeDht(const uint16_t high_us[40], dht11_data_t *out)
+{
+    uint8_t frame[DHT11_FRAME_LEN];
+
+    dht11_bits_to_bytes(high_us, DHT_THRESHOLD_US, frame);
+    return dht11_decode(frame, out);
+}
+
+static bool post_to_fsm(uint32_t mask)
+{
+    return SmartLock_PostEvent(SL_EV_ENV_WARNING, mask);
+}
+
+bool SmartLock_EnvPoll(uint32_t now_ms)
+{
+    uint16_t     us[40];
+    char         line[ENV_LINE_MAX];
+    env_sample_t s = { 0 };
+    int32_t      t_dc = 0;
+
+    s.baro_status = DEV_ERR_STATE;
+    s.dht_status = Platform_Dht11Capture(us);   /* 20 мс старт + ~4 мс кадр з вимкненими перериваннями */
+    if (s.dht_status == DEV_OK)
+    {
+        s.dht_status = SmartLock_EnvDecodeDht(us, &s.dht);
+    }
+    if (app_devices.baro_status == DEV_OK)
+    {
+        /* ~10 мс: два перетворення із затримкою в драйвері */
+        s.baro_status = bmp180_read(&app_devices.baro, &t_dc, &s.p_pa);
+    }
+    SmartLock_EnvProcess(now_ms, &s, line, sizeof(line), post_to_fsm);
+    printf("%s", line);
     return true;
 }
 

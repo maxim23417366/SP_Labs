@@ -41,8 +41,8 @@ static uint8_t        s_qMax[QF_MAX_ACTIVE + 1U];
 static uint16_t s_poolTot[QF_MAX_EPOOL];
 static uint8_t  s_poolN;
 
-/* Черги відкладених подій (Storage; Console, якщо H04 обере defer) */
-#define QP_METRICS_MAX_DEFER  4U
+/* Черги відкладених подій: Storage (записи, команди), Console (рядки, лог), Flash (вікно зйомки) */
+#define QP_METRICS_MAX_DEFER  6U   /* Storage ×2, Console ×2, Flash; +1 запас */
 static struct
 {
     char const    *name;

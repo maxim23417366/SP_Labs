@@ -145,23 +145,35 @@ static bool task_cmd(void)
  * used стека — найглибша точка з моменту Platform_StackPaint() у main(), тож вона лише
  * росте. Нова пара рядків з'являється в лозі в момент, коли сценарій уперше дійшов
  * до глибшого виклику: останні STACK/HEAP у лозі S1–S3 = максимум за сценарій. */
+#define MEM_LINE_LEN  64U
+
 static uint32_t s_mem_stack;
 static uint32_t s_mem_arena;
 
-void AppTasks_PrintMem(void)
+/* Рядки STACK і HEAP — одним знімком, щоб друкувати їх можна було нарізно */
+static void mem_lines(char *stack, char *heap, size_t size)
 {
     platform_heap_t h = { 0U, 0U, 0U };
-
     uint32_t reserved = Platform_StackReservedBytes();
 
     Platform_HeapInfo(&h);
     s_mem_stack = Platform_StackUsedBytes();
     s_mem_arena = h.arena;
-    printf("STACK reserved=%lu used=%lu free=%lu\r\n", (unsigned long)reserved,
-           (unsigned long)s_mem_stack,
-           (unsigned long)((reserved > s_mem_stack) ? (reserved - s_mem_stack) : 0U));
-    printf("HEAP arena=%lu used=%lu free=%lu\r\n", (unsigned long)h.arena,
-           (unsigned long)h.used, (unsigned long)h.free);
+    (void)snprintf(stack, size, "STACK reserved=%lu used=%lu free=%lu", (unsigned long)reserved,
+                   (unsigned long)s_mem_stack,
+                   (unsigned long)((reserved > s_mem_stack) ? (reserved - s_mem_stack) : 0U));
+    (void)snprintf(heap, size, "HEAP arena=%lu used=%lu free=%lu", (unsigned long)h.arena,
+                   (unsigned long)h.used, (unsigned long)h.free);
+}
+
+void AppTasks_PrintMem(void)
+{
+    char stack[MEM_LINE_LEN];
+    char heap[MEM_LINE_LEN];
+
+    mem_lines(stack, heap, sizeof(stack));
+    printf("%s\r\n", stack);
+    printf("%s\r\n", heap);
 }
 
 /* Піки пам'яті перевіряються раз на TBD_PERIOD_MEM_US, як у ЛР3 (там це була окрема
@@ -169,7 +181,8 @@ void AppTasks_PrintMem(void)
  * на кожному проході logger (10 мс), було б зайвим навантаженням */
 static uint32_t s_mem_next_ms;
 
-static bool mem_check(uint32_t now_ms)
+/* true — новий пік: час надрукувати STACK і HEAP */
+static bool mem_peak(uint32_t now_ms)
 {
     platform_heap_t h = { 0U, 0U, 0U };
 
@@ -183,10 +196,37 @@ static bool mem_check(uint32_t now_ms)
     if ((Platform_StackUsedBytes() > s_mem_stack) || (h.arena > s_mem_arena))
     {
         Evt_Log("mem_peak");   /* I04: момент нового максимуму — у шкалі t_us */
-        AppTasks_PrintMem();
         return true;
     }
     return false;
+}
+
+/* ЛР5 (H04): те, що робить task_logger(), але по одному рядку і без друку: його друкує AO
+ * Console. Порядок той самий: STACK / HEAP, LOAD, EVT, рядок кадру. */
+bool AppTasks_LogNextLine(char *out, size_t size)
+{
+    static char heap[MEM_LINE_LEN];   /* другий рядок пари чекає наступного виклику */
+
+    Perf_TimeKeep();
+    if (CaptureGate_Defers(CAPG_LOGGER))
+    {
+        return false;
+    }
+    if (heap[0] != '\0')
+    {
+        (void)snprintf(out, size, "%s", heap);
+        heap[0] = '\0';
+        return true;
+    }
+    if (mem_peak(Platform_Millis()))
+    {
+        char stack[MEM_LINE_LEN];
+
+        mem_lines(stack, heap, sizeof(heap));
+        (void)snprintf(out, size, "%s", stack);
+        return true;
+    }
+    return Stats_LoadLine(out, size) || Evt_NextLine(out, size) || FrameExport_NextLine(out, size);
 }
 
 /* logger (ЛР4: друга половина колишньої uart + mem): фоновий друк — рядок LOAD, EVT
@@ -202,8 +242,9 @@ static bool task_logger(void)
     Perf_TimeKeep();
 
     /* mem_peak потрапляє в EVT цього ж проходу — як у ЛР3, де mem йшла перед uart */
-    if (mem_check(Platform_Millis()))
+    if (mem_peak(Platform_Millis()))
     {
+        AppTasks_PrintMem();
         did = true;
     }
     if (Stats_PollLoad())   /* LOAD pct= раз на секунду (metrics-spec §3.5) */
@@ -287,6 +328,16 @@ bool AppTasks_SecurityEdgePass(void)
     s_security_edge_only = false;
     return did;
 }
+/* ЛР5 (H05): нагляд за MPU-6050 і рядки I2C,RECOVER. DHT11 і BMP180 веде AO Env, а MPU до K04 ще
+ * належить задачам ЛР4, тож нагляд робить cmd. Раз на TBD_MPU_RETRY_MS, поза вікном зйомки. */
+void AppTasks_SensorServicePass(void)
+{
+    if (Sched_Started() && !App_CaptureActive())
+    {
+        App_SensorService(Platform_Millis());
+    }
+}
+
 bool AppTasks_EnvPass(void)
 {
     uint32_t now_ms;

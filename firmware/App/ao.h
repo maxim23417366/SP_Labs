@@ -68,12 +68,26 @@ enum Signals
     LOG_LINE_SIG,                       /* → Console: LogLineEvt, готовий рядок логу */
     LINE_SIG,                           /* ISR USART2 → Console: LineEvt */
     TX_SPACE_SIG,                       /* ISR USART2 → Console: у кільці TX є місце */
-    TX_POLL_SIG,                        /* часова Console: страховка, якщо TX_SPACE загубився */
+    LOG_POLL_SIG,                       /* часова Console: фонові рядки, страховка TX_SPACE і RX */
+    CMD_DONE_SIG,                       /* задача cmd ЛР4 → Console: доручену команду виконано (до K06) */
     PRINT_SIG,                          /* Console → собі: наступний рядок виводу команди */
 
     ENV_TICK_SIG,                       /* часова Env: період вимірювання */
     ENV_STEP_SIG,                       /* часова Env: кінець старту DHT11 / перетворення BMP180 */
     ENV_PROBE_SIG,                      /* часова Env: чи з'явився BMP180 (fault) */
+
+    /* Lock (K03); типи подій — ao/ao_lock.h. До K04 / K05 події шлють задачі ЛР4 через міст */
+    LOCK_REQ_SIG,                       /* Buttons → Lock: B1, запит блокування (LockEvt) */
+    CODE_OK_SIG,                        /* Buttons → Lock: правильний код */
+    CODE_WRONG_SIG,                     /* Buttons → Lock: неправильний код */
+    MOTION_SIG,                         /* Security → Lock: PIR */
+    TAMPER_SIG,                         /* Security → Lock: удар MPU-6050 */
+    DOOR_OPEN_SIG,                      /* Security → Lock: геркон, відчинено */
+    DOOR_CLOSED_SIG,                    /* Security → Lock: геркон, зачинено */
+    ENV_WARNING_SIG,                    /* Env → Lock: DHT11 тривало поза межами */
+    CAPTURE_DONE_SIG,                   /* Camera → Lock: результат кадру (CaptureDoneEvt) */
+    EXIT_TIMEOUT_SIG,                   /* часова Lock: кінець відліку 15 с (FR-03) */
+    CAM_TIMEOUT_SIG,                    /* часова Lock: тайм-аут кадру 10 с / повтор запису результату */
 
     MAX_SIG
 };
@@ -97,6 +111,7 @@ extern QActive * const AO_Flash;
 extern QActive * const AO_Storage;
 extern QActive * const AO_Console;
 extern QActive * const AO_Env;
+extern QActive * const AO_Lock;
 
 /* ---- Метрики QSTAT (I02, методичка §8.4) ------------------------------------------ */
 /* AO з чергою відкладених подій (Storage; Console, якщо H04 обере defer) реєструє її один раз

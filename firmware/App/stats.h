@@ -31,6 +31,7 @@
 #define STATS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 void Stats_Print(bool raw_cycles);
 
@@ -40,5 +41,6 @@ void Stats_Reset(void);
 /* «LOAD pct=N» раз на секунду (metrics-spec §3.5); викликає uart-задача.
  * true — рядок надруковано. */
 bool Stats_PollLoad(void);
+bool Stats_LoadLine(char *out, size_t size);   /* ЛР5 (H04): рядок без друку і "\r\n" — для AO Console */
 
 #endif /* STATS_H */
