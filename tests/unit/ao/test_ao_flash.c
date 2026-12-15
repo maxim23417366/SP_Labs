@@ -9,6 +9,7 @@
 #include "ao_client.h"
 #include "ao_flash.h"
 #include "busy_flash.h"
+#include "capture_gate.h"
 #include "fake_console.h"
 #include "fake_delay.h"
 #include "fake_platform.h"
@@ -94,6 +95,10 @@ void setUp(void)
     busy_flash_reset();
     TEST_ASSERT_EQUAL_INT(DEV_OK, w25q64_init(&dev, busy_flash_bus(), fake_delay_ms));
 
+    while (App_CaptureActive())   /* вікно, лишене тестом, що впав */
+    {
+        CaptureGate_End();
+    }
     ao_host_reset(16U, 8U);
     fake_console_start(1U, 16U);
     memset(&cam, 0, sizeof(cam));
@@ -325,6 +330,79 @@ static void test_stale_reply_is_ignored(void)
     TEST_ASSERT_EQUAL_INT(DEV_ERR_BUS, st);
 }
 
+static void close_window(void)
+{
+    static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
+
+    CaptureGate_End();
+    QACTIVE_PUBLISH(&close_evt, NULL);
+    (void)ao_host_run();
+}
+
+/* H03 п. 4 (short_frame): у вікні зйомки Flash не чіпає SPI для жодного клієнта — і для запиту,
+ * що вже стояв у її черзі до відкриття вікна. Після CLOSE усі виконуються, відповіді правильні */
+static void test_capture_window_defers_every_client(void)
+{
+    uint8_t w[4] = { 5U, 6U, 7U, 8U };
+    uint8_t r[4] = { 0U };
+    FlashReqEvt *q = Q_NEW(FlashReqEvt, FLASH_REQ_SIG);
+    flash_stats_t s;
+
+    post(FLASH_OP_PROGRAM, 0x200U, w, 4U, 1U);
+    ao_host_ms(1U);
+
+    /* запит уже в черзі Flash, тоді камера відкриває вікно */
+    q->replyTo = &other.super;
+    q->buf = r;
+    q->addr = 0x200U;
+    q->len = 4U;
+    q->tag = 2U;
+    q->op = (uint8_t)FLASH_OP_READ;
+    QACTIVE_POST(AO_Flash, &q->super, NULL);
+    CaptureGate_Begin();
+    (void)ao_host_run();
+    FlashClient_request(&cam.flash, FLASH_OP_READ, 0x200U, loaded, 4U);   /* другий клієнт */
+    ao_host_ms(500U);
+
+    Flash_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(1U, s.requests);
+    TEST_ASSERT_EQUAL_UINT32(2U, s.capture_held);
+    TEST_ASSERT_EQUAL_size_t(1U, other.n);
+    TEST_ASSERT_EQUAL_INT(0, ao_host_preempt_depth);
+
+    close_window();
+    TEST_ASSERT_EQUAL_size_t(2U, other.n);
+    TEST_ASSERT_EQUAL_UINT16(2U, other.got[1].flash.tag);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(w, r, 4U);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(w, loaded, 4U);
+    Flash_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(3U, s.requests);
+}
+
+/* Вікна підряд: CLOSE першого дійшов, коли вже відкрилось друге — запит чекає далі */
+static void test_back_to_back_windows_keep_request_held(void)
+{
+    uint8_t r[4] = { 0U };
+    flash_stats_t s;
+
+    CaptureGate_Begin();
+    post(FLASH_OP_READ, 0U, r, 4U, 1U);
+    CaptureGate_End();
+    CaptureGate_Begin();   /* наступний кадр раніше, ніж Flash отримала CLOSE */
+    {
+        static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
+        QACTIVE_PUBLISH(&close_evt, NULL);
+        (void)ao_host_run();
+    }
+    Flash_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(0U, s.requests);
+    TEST_ASSERT_EQUAL_size_t(0U, other.n);
+
+    close_window();
+    TEST_ASSERT_EQUAL_size_t(1U, other.n);
+    TEST_ASSERT_EQUAL_INT(DEV_OK, other.got[0].flash.st);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -338,5 +416,7 @@ int main(void)
     RUN_TEST(test_power_cut_leaves_no_frame);
     RUN_TEST(test_endless_busy_times_out);
     RUN_TEST(test_stale_reply_is_ignored);
+    RUN_TEST(test_capture_window_defers_every_client);
+    RUN_TEST(test_back_to_back_windows_keep_request_held);
     return UNITY_END();
 }

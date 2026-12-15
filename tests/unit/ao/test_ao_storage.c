@@ -12,6 +12,7 @@
 #include "ao_log.h"
 #include "ao_storage.h"
 #include "busy_flash.h"
+#include "capture_gate.h"
 #include "fake_console.h"
 #include "fake_delay.h"
 #include "fake_platform.h"
@@ -25,6 +26,10 @@ static flash_log_t jlog;
 
 static void start(bool ready)
 {
+    while (App_CaptureActive())   /* вікно, лишене тестом, що впав */
+    {
+        CaptureGate_End();
+    }
     ao_host_reset(40U, 16U);
     fake_console_start(1U, 32U);
     Storage_AoCtor(&jlog, ready, jlog.next_seq);
@@ -441,6 +446,15 @@ static void capture_window(bool open)
     static QEvt const open_evt = QEVT_INITIALIZER(CAPTURE_WIN_OPEN_SIG);
     static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
 
+    /* Як на платі: прапорець — синхронно (камера після VSYNC), подія — потім */
+    if (open)
+    {
+        CaptureGate_Begin();
+    }
+    else
+    {
+        CaptureGate_End();
+    }
     QACTIVE_PUBLISH(open ? &open_evt : &close_evt, NULL);
 }
 
@@ -487,7 +501,34 @@ static void test_capture_window_stops_busy_polling(void)
     Flash_stats(&f0);
     ao_host_ms(1000U);   /* вікно ≈ 1,0–1,2 с */
     Flash_stats(&f1);
-    TEST_ASSERT_UINT32_WITHIN(1U, f0.requests, f1.requests);   /* хіба що відповідь на вже надісланий */
+    TEST_ASSERT_EQUAL_UINT32(f0.requests, f1.requests);   /* і вже надісланий не виконано */
+
+    capture_window(false);
+    ao_host_ms(20U);
+    Storage_stats(&s);
+    TEST_ASSERT_EQUAL_UINT32(1U, s.stored);
+    TEST_ASSERT_EQUAL_UINT32(0U, s.unsaved);
+}
+
+/* Плата, H03 п. 4: прапорець вікна піднято, а подія OPEN ще стоїть у черзі Storage за іншими
+ * (Storage нижча за пріоритетом). Storage про вікно ще не знає і шле FLASH_REQ — Flash сама не
+ * чіпає SPI до кінця вікна */
+static void test_flash_holds_request_before_storage_sees_window(void)
+{
+    flash_stats_t f0;
+    flash_stats_t f1;
+    storage_stats_t s;
+
+    Flash_stats(&f0);
+    CaptureGate_Begin();   /* без публікації OPEN */
+    (void)store(SL_LOG_MOTION, 1U, 0U, 1U);
+    ao_host_ms(300U);
+
+    Flash_stats(&f1);
+    TEST_ASSERT_EQUAL_UINT32(f0.requests, f1.requests);
+    TEST_ASSERT_EQUAL_UINT32(f0.capture_held + 1U, f1.capture_held);
+    TEST_ASSERT_EQUAL_UINT(1U, lock.n);   /* номер видано одразу */
+    TEST_ASSERT_EQUAL_INT(0, ao_host_preempt_depth);
 
     capture_window(false);
     ao_host_ms(20U);
@@ -519,5 +560,6 @@ int main(void)
     RUN_TEST(test_failed_write_is_reported);
     RUN_TEST(test_capture_window_holds_flash_traffic);
     RUN_TEST(test_capture_window_stops_busy_polling);
+    RUN_TEST(test_flash_holds_request_before_storage_sees_window);
     return UNITY_END();
 }
