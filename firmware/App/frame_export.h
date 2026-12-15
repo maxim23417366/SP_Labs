@@ -39,6 +39,8 @@ bool FrameExport_StartEx(const uint8_t *pixels, uint32_t len, uint32_t event_id,
 
 /* Один рядок FRM (або FRAME_END) за виклик. true — щось надруковано. */
 bool FrameExport_Step(void);
+/* ЛР5 (H04): той самий рядок без друку і "\r\n" — для AO Console */
+bool FrameExport_NextLine(char *out, size_t size);
 bool FrameExport_Busy(void);
 
 /* Перервати експорт (FRAME_END не друкується — скрипт покаже "no FRAME_END") */

@@ -59,15 +59,39 @@ uint32_t Cmd_Dropped(void)
     return s_dropped;
 }
 
+void Cmd_CountOverflow(void)
+{
+    s_overflows++;
+}
+
+void Cmd_CountDropped(void)
+{
+    s_dropped++;
+}
+
+const char *Cmd_HelpLine(uint32_t n)
+{
+    static const char *const text[] = {
+        "# LR3: STATS [RAW|RESET] | MEM | PING <n> | MARK <n> | VER | HELP",
+        "#      LR4: TASKS [RESET] (CPU by task since reset) | MEM also prints STACK task= / OSHEAP",
+        "#      LR4 measurement builds: OSCOST CTX (SL_OS_COST=1) | TRACE (SL_RTOS_TRACE=1)",
+        "#      LOG ERASE (journal W25Q64)",
+        "#      CAM TEST (OV7670: init + 1 frame QQVGA RGB565) | CAM REG <hex> [<hex>]",
+        "#      CAM PATTERN (test frame) | CAM EXPORT (last frame -> PC, tools/frame_decode.py)",
+        "#      CAM LOAD <frame_id> (frame from W25Q64 -> buffer, then CAM EXPORT)",
+    };
+
+    return (n < (sizeof(text) / sizeof(text[0]))) ? text[n] : NULL;
+}
+
 static void help(void)
 {
-    printf("# LR3: STATS [RAW|RESET] | MEM | PING <n> | MARK <n> | VER | HELP\r\n");
-    printf("#      LR4: TASKS [RESET] (CPU by task since reset) | MEM also prints STACK task= / OSHEAP\r\n");
-    printf("#      LR4 measurement builds: OSCOST CTX (SL_OS_COST=1) | TRACE (SL_RTOS_TRACE=1)\r\n");
-    printf("#      LOG ERASE (journal W25Q64)\r\n");
-    printf("#      CAM TEST (OV7670: init + 1 frame QQVGA RGB565) | CAM REG <hex> [<hex>]\r\n");
-    printf("#      CAM PATTERN (test frame) | CAM EXPORT (last frame -> PC, tools/frame_decode.py)\r\n");
-    printf("#      CAM LOAD <frame_id> (frame from W25Q64 -> buffer, then CAM EXPORT)\r\n");
+    const char *text;
+
+    for (uint32_t i = 0U; (text = Cmd_HelpLine(i)) != NULL; i++)
+    {
+        printf("%s\r\n", text);
+    }
 }
 
 void Cmd_Execute(const char *line)

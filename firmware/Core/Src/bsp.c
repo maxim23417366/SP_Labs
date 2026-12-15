@@ -25,12 +25,15 @@
 
 #include "ao.h"
 #include "qp_probe.h"
+#include "ao_console.h"
+#include "ao_env.h"
 #include "ao_flash.h"
 #include "ao_i2cbus.h"
+#include "ao_log.h"
 #include "ao_storage.h"
 #include "app.h"
 #include "bus_bridge.h"
-#include "log_sink.h"
+#include "console_bridge.h"
 #include "platform.h"
 #include "smartlock_hooks.h"
 #include "storage.h"
@@ -63,11 +66,13 @@ static StackType_t l_probeStk[TBD_QP_PROBE_STACK_WORDS];
 
 /* Пули подій (docs/qp-design.md §5.3), за зростанням блоку. Кількість — стартова, за вимірами */
 #define TBD_POOL_SMALL_BLOCKS  32U   /* 16 відкладених LOG + запити й відповіді */
-#define TBD_POOL_LOG_BLOCKS    8U
+#define TBD_POOL_LINE_BLOCKS   8U    /* LINE: решта команд чекає в DMA-кільці */
+#define TBD_POOL_LOG_BLOCKS    12U
 
 typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; } small_evt_t;
 
 static QF_MPOOL_EL(small_evt_t) l_smallPool[TBD_POOL_SMALL_BLOCKS];
+static QF_MPOOL_EL(LineEvt)     l_linePool[TBD_POOL_LINE_BLOCKS];
 static QF_MPOOL_EL(LogLineEvt)  l_logPool[TBD_POOL_LOG_BLOCKS];
 
 /* I2cBus (H02) */
@@ -94,12 +99,23 @@ static QEvtPtr     l_storageQSto[TBD_STORAGE_QUEUE_LEN];
 static StackType_t l_storageStk[TBD_STORAGE_STACK_WORDS];
 static w25q64_t    l_flashDev;   /* пристрій власника: шина без м'ютекса, без exec */
 
-/* LogSink на місці Console (до H04). Черга більша за AO_LOG_QUEUE_MARGIN */
-#define TBD_LOGSINK_QUEUE_LEN    12U
-#define TBD_LOGSINK_STACK_WORDS  320U   /* як logger ЛР4: printf */
+/* Console (H04). Стек: vsnprintf і буфер фонового рядка 160 Б */
+#define TBD_CONSOLE_QUEUE_LEN    32U
+#define TBD_CONSOLE_STACK_WORDS  512U   /* qp-design.md §2 */
+_Static_assert(TBD_CONSOLE_QUEUE_LEN > AO_LOG_QUEUE_MARGIN, "черга Console — лише службові місця");
+_Static_assert(CONSOLE_DEFER_LEN >= TBD_POOL_LOG_BLOCKS, "відкладені LOG_LINE можуть губитись");
+_Static_assert(CONSOLE_DEFER_LINES >= TBD_POOL_LINE_BLOCKS, "відкладені LINE можуть губитись");
 
-static QEvtPtr     l_sinkQSto[TBD_LOGSINK_QUEUE_LEN];
-static StackType_t l_sinkStk[TBD_LOGSINK_STACK_WORDS];
+static QEvtPtr     l_consoleQSto[TBD_CONSOLE_QUEUE_LEN];
+static StackType_t l_consoleStk[TBD_CONSOLE_STACK_WORDS];
+
+/* Env (H05) */
+#define TBD_ENV_QUEUE_LEN    8U
+#define TBD_ENV_STACK_WORDS  TBD_STACK_ENV_WORDS   /* той самий параметр, що в задачі env: сценарій ОС 2 */
+
+static QEvtPtr     l_envQSto[TBD_ENV_QUEUE_LEN];
+static StackType_t l_envStk[TBD_ENV_STACK_WORDS];
+static const env_port_t l_envPort = { Platform_Dht11Start, Platform_Dht11Read };
 
 void BSP_Run(void)
 {
@@ -116,13 +132,14 @@ void BSP_Run(void)
     QActive_psInit(l_subscrSto, Q_DIM(l_subscrSto));
 
     QF_poolInit(l_smallPool, sizeof(l_smallPool), sizeof(l_smallPool[0]));
+    QF_poolInit(l_linePool, sizeof(l_linePool), sizeof(l_linePool[0]));
     QF_poolInit(l_logPool, sizeof(l_logPool), sizeof(l_logPool[0]));
 
     /* Власники — раніше за клієнтів */
-    LogSink_ctor();
-    QActive_setAttr(AO_Console, TASK_NAME_ATTR, "LogSink");
-    QActive_start(AO_Console, (QPrioSpec)AO_PRIO_CONSOLE, l_sinkQSto, Q_DIM(l_sinkQSto),
-                  l_sinkStk, sizeof(l_sinkStk), (void *)0);
+    ConsoleBridge_Ctor();
+    QActive_setAttr(AO_Console, TASK_NAME_ATTR, "Console");
+    QActive_start(AO_Console, (QPrioSpec)AO_PRIO_CONSOLE, l_consoleQSto, Q_DIM(l_consoleQSto),
+                  l_consoleStk, sizeof(l_consoleStk), (void *)0);
 
     I2cBus_ctor(&l_busPort);
     QActive_setAttr(AO_I2cBus, TASK_NAME_ATTR, "I2cBus");
@@ -144,11 +161,18 @@ void BSP_Run(void)
                   l_storageStk, sizeof(l_storageStk), (void *)0);
     StorageBridge_Init();
 
+    Env_ctor(&l_envPort, (app_devices.baro_status == DEV_OK) ? &app_devices.baro : (bmp180_t const *)0);
+    QActive_setAttr(AO_Env, TASK_NAME_ATTR, "Env");
+    QActive_start(AO_Env, (QPrioSpec)AO_PRIO_ENV, l_envQSto, Q_DIM(l_envQSto),
+                  l_envStk, sizeof(l_envStk), (void *)0);
+
     QpProbe_ctor();
     QActive_setAttr(AO_QpProbe, TASK_NAME_ATTR, "QpProbe");
     QActive_start(AO_QpProbe, (QPrioSpec)AO_PRIO_PROBE,
                   l_probeQSto, Q_DIM(l_probeQSto),
                   l_probeStk, sizeof(l_probeStk), (void *)0);
+
+    ConsoleBridge_Init();   /* останнім: відтоді printf задач і UART — через Console */
 
     (void)QF_run();   /* QF_onStartup() і vTaskStartScheduler(); не повертається */
 

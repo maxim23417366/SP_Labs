@@ -26,6 +26,7 @@
   */
 #include "app_rtos.h"
 #include "bsp.h"
+#include "console_bridge.h"
 
 #include "main.h"
 #include "app.h"
@@ -53,16 +54,12 @@ static StaticTask_t s_tcb_buttons;
 static StaticTask_t s_tcb_security;
 static StaticTask_t s_tcb_fsm;
 static StaticTask_t s_tcb_cmd;
-static StaticTask_t s_tcb_env;
-static StaticTask_t s_tcb_logger;
 static StaticTask_t s_tcb_camera;
 
 static StackType_t s_stk_buttons[TBD_STACK_BUTTONS_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_security[TBD_STACK_SECURITY_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_fsm[TBD_STACK_FSM_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
-static StackType_t s_stk_env[TBD_STACK_ENV_WORDS] STACK_ALIGNED;
-static StackType_t s_stk_logger[TBD_STACK_LOGGER_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
 
 static StaticTimer_t s_tmr_exit_buf;
@@ -625,31 +622,9 @@ static void security_task(void *arg)
   }
 }
 
-/* env: прокидається кожні TBD_ENV_WAKE_MS (1 с) — нагляд за MPU-6050 і I2C, який у ЛР3
- * робив App_Loop() раз на TBD_MPU_RETRY_MS. DHT11 + BMP180 (раз на 2 с, перший прохід — через
- * період, як у ЛР3) у цьому ж проході вирішує App: AppTasks_EnvPass().
- * K04 (С3): чекає на сповіщенні з тайм-аутом «до сітки», а не xTaskDelayUntil. Прохід, що потрапив
- * у вікно зйомки, App відкладає, а CaptureGate_End() будить env (App_OsWake(APP_TASK_ENV)) — на
- * серії зйомок підряд сітка в 90 % випадків влучає у вікно, і без пробудження нагляд за I2C /
- * DHT11 / BMP180 зникав би на хвилини. Сітка без «боргу» (AppPeriod_*): після затяжного вікна — один
- * прохід, а не наздоганяння пропущених. Зайвий прохід на пробудженні безпечний: DHT11 / BMP180 мають
- * власний період у App, App_SensorService — свій мінімальний інтервал. */
-static void env_task(void *arg)
-{
-  app_period_t period;
-
-  (void)arg;
-  AppPeriod_Init(&period, (uint32_t)xTaskGetTickCount(), (uint32_t)ms_ticks(TBD_ENV_WAKE_MS));
-  for (;;)
-  {
-    (void)ulTaskNotifyTake(pdTRUE,
-                           (TickType_t)AppPeriod_Wait(&period, (uint32_t)xTaskGetTickCount(), 1U));
-    (void)AppPeriod_Due(&period, (uint32_t)xTaskGetTickCount(), 0U);
-    (void)AppTasks_EnvPass();
-  }
-}
-
-/* cmd: DMA / IDLE UART будять її в Platform_UartRxWait() (H03). Прохід бере до
+/* ЛР5 (H04): UART належить AO Console. cmd виконує лише команди, які Console їй доручила, по
+ * одній (console_bridge.c); зникає в K06. Решта коментаря — ЛР4.
+ * cmd: DMA / IDLE UART будять її в Platform_UartRxWait() (H03). Прохід бере до
  * UART_RX_PER_PASS символів, тож, поки є байти, проходи йдуть підряд — але не більше
  * TBD_CMD_PASSES_PER_WAKE за одне прокидання (D6): потік швидший за розбір не повинен лишати
  * без процесора env / logger / camera. taskYIELD() віддав би лише задачам рівного пріоритету,
@@ -666,24 +641,12 @@ static void cmd_task(void *arg)
     {
       n++;
     }
+    ConsoleBridge_CmdPassDone();
+    AppTasks_SensorServicePass();   /* ЛР5 (H05): робила задача env; до K04 */
     if (n >= TBD_CMD_PASSES_PER_WAKE)
     {
       vTaskDelay(1U);
     }
-  }
-}
-
-/* logger: сповіщення від Evt_Log або тайм-аут. Після проходу з роботою (друк EVT,
- * рядок кадру) чекає лише один тік: друк порціями не повинен розтягуватись до 10 мс
- * на порцію */
-static void logger_task(void *arg)
-{
-  (void)arg;
-  for (;;)
-  {
-    bool did = AppTasks_LoggerPass();
-
-    (void)ulTaskNotifyTake(pdTRUE, did ? (TickType_t)1U : ms_ticks(TBD_LOGGER_PERIOD_MS));
   }
 }
 
@@ -736,16 +699,15 @@ void AppRtos_Start(void)
   CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
   CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
-  CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      &s_wake_task[APP_TASK_ENV]);
-  CREATE(logger_task,   "logger",   TBD_STACK_LOGGER_WORDS,   PRIO_LOGGER,   s_stk_logger,   &s_tcb_logger,   &s_wake_task[APP_TASK_LOGGER]);
   CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
 
   /* D9: усі, кого будять через шов і EXTI, створено: порожній вказівник після старту ядра
    * означав би мовчки втрачені пробудження */
   for (unsigned i = 0U; i < (unsigned)APP_TASK_COUNT; i++)
   {
-    /* ЛР5 (H03): задачі storage немає — журнал пише AO Storage */
-    configASSERT((s_wake_task[i] != NULL) || (i == (unsigned)APP_TASK_STORAGE));
+    /* ЛР5 (H03–H05): задач storage, logger і env немає — їхню роботу роблять AO */
+    configASSERT((s_wake_task[i] != NULL) || (i == (unsigned)APP_TASK_STORAGE) ||
+                 (i == (unsigned)APP_TASK_LOGGER) || (i == (unsigned)APP_TASK_ENV));
   }
   configASSERT(s_cmd_task != NULL);
   configASSERT(s_irq_buttons != NULL);

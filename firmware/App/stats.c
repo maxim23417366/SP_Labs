@@ -134,7 +134,7 @@ void Stats_Reset(void)
  * секунду (~0,1 % CPU). Вимкнути — TBD_LOAD_PRINT = 0. */
 static uint32_t s_load_seen;
 
-bool Stats_PollLoad(void)
+bool Stats_LoadLine(char *out, size_t size)
 {
     uint32_t windows = Sched_CpuStat()->count;
 
@@ -147,6 +147,18 @@ bool Stats_PollLoad(void)
         return false;
     }
     s_load_seen = windows;
-    printf("LOAD pct=%lu\r\n", (unsigned long)((Sched_CpuLastPm() + 5U) / 10U));
+    (void)snprintf(out, size, "LOAD pct=%lu", (unsigned long)((Sched_CpuLastPm() + 5U) / 10U));
+    return true;
+}
+
+bool Stats_PollLoad(void)
+{
+    char line[24];
+
+    if (!Stats_LoadLine(line, sizeof(line)))
+    {
+        return false;
+    }
+    printf("%s\r\n", line);
     return true;
 }

@@ -246,6 +246,12 @@ uint32_t Platform_ReadInputs(void);
  * DEV_ERR_TIMEOUT — датчик не відповів або обірвав передачу. */
 dev_status_t Platform_Dht11Capture(uint16_t high_us[40]);
 
+/* ЛР5: те саме двома кроками для AO Env, без очікування всередині. Start опускає лінію;
+ * через 18–20 мс (часова подія) Read виконує обмін ≈ 5 мс. DEV_ERR_STATE — камера саме
+ * читає кадр, обмін не почато, лінія лишилась у LOW: повторити пізніше. */
+void         Platform_Dht11Start(void);
+dev_status_t Platform_Dht11Read(uint16_t high_us[40]);
+
 /* Ширина імпульсу ШІМ серво (TIM3 CH1, PA6), мкс. Період 20 мс задає CubeMX. */
 void     Platform_ServoSetPulseUs(uint32_t us);
 uint32_t Platform_ServoPulseUs(void);
@@ -268,6 +274,26 @@ dev_status_t Platform_I2cProbe(uint8_t addr7);
 #define PLATFORM_UART_NONE   (-1)
 #define PLATFORM_UART_LOST   (-2)
 int Platform_UartGetChar(void);
+
+/* ЛР5: вивід для AO Console — кільце uart_tx.c без м'ютекса і без очікування. Write приймає
+ * len ≤ Platform_UartTxFree() байтів і одразу повертається; відправляє переривання TXE. */
+uint32_t Platform_UartTxFree(void);
+void     Platform_UartTxWrite(const char *text, size_t len);
+
+/* ЛР5 (H04): хто володіє USART2 після старту ядра (AO Console, Core/Src/console_bridge.c). Без
+ * власника — до старту ядра — усе працює, як у ЛР4. FATAL і друк з місць, де спати не можна,
+ * завжди йдуть в обхід власника. */
+typedef struct
+{
+  void (*rx_isr)(void);                          /* DMA HT / TC або IDLE: є нові байти */
+  void (*tx_isr)(void);                          /* у кільці TX з'явилось місце */
+  void (*write)(const char *text, size_t len);   /* printf задачі: рядок або його частина; може чекати */
+  int  (*get_char)(void);                        /* замість байтів UART у Platform_UartGetChar() */
+} platform_uart_owner_t;
+void Platform_UartSetOwner(const platform_uart_owner_t *owner);
+
+/* Розбудити задачу, що чекає в Platform_UartRxWait() */
+void Platform_UartRxKick(void);
 
 /* ЛР4 (H03): задача cmd чекає нових байтів, не крутячи цикл. Повертається, щойно
  * DMA записав половину кільця або лінія RX замовкла (IDLE — кінець команди), або
