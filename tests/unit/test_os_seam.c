@@ -26,6 +26,7 @@
 #include "sl_journal.h"
 #include "smartlock_hooks.h"
 #include "stats.h"
+#include "storage.h"
 
 static unsigned mock_appends;
 
@@ -316,6 +317,84 @@ static void test_strong_loop_name_reaches_banner(void)
   TEST_ASSERT_EQUAL_STRING("freertos", App_LoopName());
 }
 
+/* ---- ЛР5 (H03): журналом володіє AO Storage --------------------------------------- */
+static void test_journal_owner_gets_events_and_commands(void)
+{
+  uint32_t seq = 99U;
+
+  fake_app_os.journal_owner = true;
+  TEST_ASSERT_EQUAL_UINT32(1U, SmartLock_LogEvent(SL_LOG_MOTION, 7U));
+  TEST_ASSERT_EQUAL_UINT8(SL_LOG_MOTION, fake_app_os.journal_type);
+  TEST_ASSERT_EQUAL_UINT32(7U, fake_app_os.journal_arg);
+  TEST_ASSERT_EQUAL_UINT32(SL_LOG_ID_NONE, SmartLock_LogEvent(SL_LOG_NONE, 0U));
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.journal_logs);     /* невірний тип до власника не йде */
+  TEST_ASSERT_FALSE(SmartLock_StoragePoll(0U));             /* FIFO порожня: все у власника */
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.wakes[APP_TASK_STORAGE]);
+
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_JournalPending());
+  TEST_ASSERT_EQUAL_UINT(2U, SmartLock_JournalMaxDepth());
+  TEST_ASSERT_EQUAL_UINT32(3U, SmartLock_JournalStored());
+  TEST_ASSERT_EQUAL_UINT32(4U, SmartLock_JournalUnsaved());
+  TEST_ASSERT_EQUAL_UINT32(5U, SmartLock_JournalDropped());
+  TEST_ASSERT_EQUAL_UINT32(6U, SmartLock_JournalLastSeq());
+
+  app_devices.flash_status = DEV_OK;
+  TEST_ASSERT_TRUE(Storage_BenchCommand('d'));
+  TEST_ASSERT_TRUE(Storage_BenchCommand('e'));
+  TEST_ASSERT_TRUE(Storage_BenchCommand('z'));
+  TEST_ASSERT_TRUE(Storage_LineCommand("LOG ERASE"));
+  Storage_Dump();
+  TEST_ASSERT_EQUAL_UINT(2U, fake_app_os.journal_cmds[APP_JOURNAL_DUMP]);
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.journal_cmds[APP_JOURNAL_BENCH]);
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.journal_cmds[APP_JOURNAL_CORRUPT]);
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.journal_cmds[APP_JOURNAL_ERASE]);
+
+  /* команда p: поля йдуть так, щоб у Flash вийшло те саме, що в ЛР4 */
+  TEST_ASSERT_EQUAL_INT(DEV_OK, Storage_WriteRecord(FLASH_LOG_TEST, 5U, 0U, FLASH_LOG_NO_FRAME, &seq));
+  TEST_ASSERT_EQUAL_UINT32(2U, seq);
+  TEST_ASSERT_EQUAL_UINT8(SL_LOG_TEST, fake_app_os.journal_type);
+  (void)Storage_WriteRecord(FLASH_LOG_PHOTO_SAVED, 2U, 0U, 5U, NULL);
+  TEST_ASSERT_EQUAL_UINT8(SL_LOG_PHOTO, fake_app_os.journal_type);
+  TEST_ASSERT_EQUAL_UINT32(5U, fake_app_os.journal_arg);
+  TEST_ASSERT_EQUAL_UINT32(2U, fake_app_os.journal_ref);
+  (void)Storage_WriteRecord(FLASH_LOG_PHOTO_FAILED, 2U, 4U, FLASH_LOG_NO_FRAME, NULL);
+  TEST_ASSERT_EQUAL_UINT8(SL_LOG_PHOTO_ERR, fake_app_os.journal_type);
+  TEST_ASSERT_EQUAL_UINT32(4U, fake_app_os.journal_arg);
+  fake_app_os.journal_full = true;
+  TEST_ASSERT_EQUAL_INT(DEV_ERR_STATE, Storage_WriteRecord(FLASH_LOG_TEST, 5U, 0U, 0U, &seq));
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.log_locks);        /* mLog бере місток, а не App */
+}
+
+/* Поки camera чекає LOG_ID, fsm (вищий пріоритет) опитує ті самі слоти */
+static void fsm_polls_links(void)
+{
+  fake_app_os.journal_hook = NULL;
+  (void)SmartLock_CameraLinkPoll(1000000U);
+}
+
+static void test_camera_result_is_logged_once_outside_critical_section(void)
+{
+  fake_app_os.journal_owner = true;
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(11U, 0U));
+  fake_app_os.journal_hook = fsm_polls_links;
+  SmartLock_OnCameraResult(11U, 3U, SL_CAM_OK);
+  TEST_ASSERT_EQUAL_UINT(1U, fake_app_os.journal_logs);
+  TEST_ASSERT_EQUAL_UINT(0U, fake_app_os.journal_in_critical);
+  TEST_ASSERT_EQUAL_UINT8(SL_LOG_PHOTO, fake_app_os.journal_type);
+  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_CameraLinkPending());
+
+  /* журнал повний: результат лишається у слоті, fsm запише пізніше */
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkStart(12U, 0U));
+  fake_app_os.journal_full = true;
+  SmartLock_OnCameraResult(12U, 4U, SL_CAM_OK);
+  TEST_ASSERT_EQUAL_UINT(1U, SmartLock_CameraLinkPending());
+  fake_app_os.journal_full = false;
+  TEST_ASSERT_TRUE(SmartLock_CameraLinkPoll(1U));
+  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_CameraLinkPending());
+  TEST_ASSERT_EQUAL_UINT32(12U, fake_app_os.journal_ref);
+  assert_sections_balanced();
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -332,5 +411,7 @@ int main(void)
   RUN_TEST(test_stats_print_copies_every_counter_under_a_section);
   RUN_TEST(test_stats_reset_and_stat_add_are_sectioned_per_entry);
   RUN_TEST(test_strong_loop_name_reaches_banner);
+  RUN_TEST(test_journal_owner_gets_events_and_commands);
+  RUN_TEST(test_camera_result_is_logged_once_outside_critical_section);
   return UNITY_END();
 }

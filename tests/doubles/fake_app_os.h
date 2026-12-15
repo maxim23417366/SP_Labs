@@ -36,6 +36,16 @@ typedef struct
   unsigned capture_gaps;                /* K04: App_CaptureLineGap() — проміжок після прочитаної лінії */
   unsigned capture_gaps_outside;        /* … викликаний поза вікном (мусить бути 0) */
   uint32_t last_gap_us;                 /* next_line_us останнього проміжку */
+  bool     journal_owner;               /* ЛР5 (H03): true — журналом «володіє AO Storage» */
+  bool     journal_full;                /* власник відповідає SL_LOG_ID_NONE */
+  unsigned journal_logs;
+  uint8_t  journal_type;
+  uint32_t journal_arg;
+  uint32_t journal_ref;
+  uint32_t journal_last_id;
+  unsigned journal_in_critical;         /* запис із критичної секції: у прошивці це зупинка (мусить бути 0) */
+  unsigned journal_cmds[4];             /* за app_journal_cmd_t */
+  void   (*journal_hook)(void);         /* виконується «поки задача чекає LOG_ID» */
 } fake_app_os_t;
 
 extern fake_app_os_t fake_app_os;

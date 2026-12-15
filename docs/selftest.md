@@ -134,7 +134,7 @@ ST,SUMMARY,WARN,ok=2,warn=1,fail=0,skip=1
 | `d` | весь журнал подій із W25Q64 від найстарішого запису | `LOG,seq=...` для кожного запису, `LOG,addr=...,crc=bad` для пошкодженого, `LOG,SUMMARY,...,order=ok\|bad,...` |
 | `e` | 100 тестових подій у журнал поспіль із виміром часу кожного запису, потім читання назад | `FLOG,test=100,ok=N,...,min_us=...,avg_us=...,max_us=...`, `FLOG,readback=PASS\|FAIL,match=N,of=100` |
 | `z` | зіпсувати найновіший запис журналу (скинути байт без стирання — CRC не збігається) | `FLOG,corrupt=DONE\|SKIP\|FAIL,addr=...` |
-| `p` | тестовий кадр QQVGA RGB565 (38 400 Б) у W25Q64: подія `TEST` у журнал, кадр, запис `PHOTO_SAVED` | `FRM,write=PASS\|FAIL,id=...,event_seq=...,bytes=38400,erase_us=...,write_us=...,total_us=...` |
+| `p` | тестовий кадр QQVGA RGB565 (38 400 Б) у W25Q64: подія `TEST` у журнал, кадр, запис `PHOTO_SAVED` | `EVT,id=...,name=TEST,...` (ЛР4: `LOG,seq=...`), `FRM,write=PASS\|FAIL,id=...,event_seq=...,bytes=38400,erase_us=...,write_us=...,total_us=...` |
 | `o` | прочитати останній кадр, звірити побайтно з тестовим шаблоном і за CRC | `FRM,verify=PASS\|FAIL\|SKIP,id=...,event_seq=...,mismatch=N,crc=ok\|bad,...,uptime_ms=...` |
 | `LOG ERASE` + Enter | стерти журнал повністю (≈ 1 с); рядкова команда, щоб не стерти журнал випадковим натисканням | `FLOG,format=PASS\|FAIL,us=...` |
 | `?` | довідка | `# commands: ...` |

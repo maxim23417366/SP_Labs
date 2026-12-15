@@ -68,6 +68,13 @@ bool Platform_BusOwnerXfer(platform_bus_op_t op, uint8_t addr7, uint8_t reg, uin
 /* SPI2 з програмним CS#: W25Q64 */
 const dev_spi_bus_t *Platform_FlashSpi(void);
 
+/* ЛР5 (H03): та сама шина без м'ютекса mSpi — для AO Flash, єдиного, хто чіпає SPI2 після старту ядра */
+const dev_spi_bus_t *Platform_FlashSpiOwner(void);
+
+/* JEDEC ID через AO Flash (команда «l»). false — власника немає, читати через HAL. Слабка
+ * версія — periph_check.c, сильна — Core/Src/storage_bridge.c */
+bool Platform_FlashOwnerJedec(uint8_t id[3]);
+
 void     Platform_DelayMs(uint32_t ms);
 uint32_t Platform_Millis(void);
 

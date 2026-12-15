@@ -125,7 +125,7 @@ const char *flash_log_type_name(uint8_t type)
 
 /* ---- службовий сектор ---------------------------------------------------------- */
 
-static void superblock_pack(uint8_t out[FLASH_SB_SIZE])
+void flash_log_superblock(uint8_t out[FLASH_SB_SIZE])
 {
   put32(&out[0], FLASH_SB_MAGIC);
   put16(&out[4], FLASH_LAYOUT_VERSION);
@@ -186,7 +186,7 @@ dev_status_t flash_log_format(flash_log_t *log)
   st = w25q64_erase_sector(log->dev, FLASH_SB_ADDR);
   if (st == DEV_OK)
   {
-    superblock_pack(sb);
+    flash_log_superblock(sb);
     st = w25q64_write_page(log->dev, FLASH_SB_ADDR, sb, sizeof(sb));
   }
   if (st == DEV_OK)
@@ -204,9 +204,19 @@ dev_status_t flash_log_format(flash_log_t *log)
     return st;
   }
 
+  flash_log_format_done(log);
+  return DEV_OK;
+}
+
+void flash_log_format_begin(flash_log_t *log)
+{
+  log->mounted = false;
+}
+
+void flash_log_format_done(flash_log_t *log)
+{
   reset_state(log);
   log->mounted = true;
-  return DEV_OK;
 }
 
 /* Переглянути весь журнал і відновити head, seq, boot і лічильники */
@@ -320,7 +330,7 @@ dev_status_t flash_log_mount(flash_log_t *log, w25q64_t *dev)
     return st;
   }
 
-  superblock_pack(expected);
+  flash_log_superblock(expected);
   if (memcmp(sb, expected, sizeof(sb)) != 0)
   {
     log->mount_result = all_ff(sb, sizeof(sb)) ? FLASH_LOG_FORMAT_BLANK : FLASH_LOG_FORMAT_LAYOUT;
@@ -344,7 +354,6 @@ bool flash_log_needs_erase(const flash_log_t *log)
 
 dev_status_t flash_log_prepare(flash_log_t *log)
 {
-  uint32_t s;
   dev_status_t st;
 
   if (log == NULL || !log->mounted)
@@ -356,16 +365,77 @@ dev_status_t flash_log_prepare(flash_log_t *log)
     return DEV_OK;
   }
 
-  s = sector_of(log->head);
-  st = w25q64_erase_sector(log->dev, sector_addr(s));
+  st = w25q64_erase_sector(log->dev, flash_log_head_sector(log));
   if (st != DEV_OK)
   {
     return st;
   }
+  flash_log_erase_done(log);
+  return DEV_OK;
+}
+
+uint32_t flash_log_head_sector(const flash_log_t *log)
+{
+  return sector_addr(sector_of(log->head));
+}
+
+void flash_log_erase_done(flash_log_t *log)
+{
+  uint32_t s = sector_of(log->head);
+
   log->valid[s] = 0U;
   log->damaged[s] = 0U;
   log->head_needs_erase = false;
+}
+
+dev_status_t flash_log_append_begin(flash_log_t *log, flash_log_entry_t *e,
+                                    uint8_t rec[FLASH_LOG_RECORD_SIZE], uint32_t *addr)
+{
+  if (log == NULL || e == NULL)
+  {
+    return DEV_ERR_PARAM;
+  }
+  if (!log->mounted || log->head_needs_erase)
+  {
+    return DEV_ERR_STATE;
+  }
+  /* Номер, менший за вже використаний, зламав би порядок журналу */
+  if (e->seq != 0U && e->seq < log->next_seq)
+  {
+    return DEV_ERR_PARAM;
+  }
+  if (e->seq == 0U)
+  {
+    e->seq = log->next_seq;
+  }
+  e->boot = log->boot;
+  flash_log_pack(e, rec);
+  *addr = flash_log_slot_addr(log->head);
+
+  /* Місце і номер використано за будь-якого результату: запис міг частково
+   * потрапити у Flash, а повторний номер зламав би порядок */
+  log->next_seq = e->seq + 1U;
+  log->head++;
+  if ((log->head % FLASH_LOG_PER_SECTOR) == 0U)
+  {
+    log->head %= FLASH_LOG_CAPACITY;
+    log->head_needs_erase = true;
+  }
   return DEV_OK;
+}
+
+void flash_log_append_done(flash_log_t *log, uint32_t addr, bool ok)
+{
+  uint32_t s = (addr - FLASH_LOG_BASE) / W25Q64_SECTOR_SIZE;
+
+  if (ok)
+  {
+    log->valid[s]++;
+  }
+  else
+  {
+    log->damaged[s]++;
+  }
 }
 
 dev_status_t flash_log_append(flash_log_t *log, flash_log_entry_t *e)
@@ -373,7 +443,6 @@ dev_status_t flash_log_append(flash_log_t *log, flash_log_entry_t *e)
   uint8_t rec[FLASH_LOG_RECORD_SIZE];
   uint8_t back[FLASH_LOG_RECORD_SIZE];
   uint32_t addr;
-  uint32_t s;
   dev_status_t st;
 
   if (log == NULL || e == NULL)
@@ -396,24 +465,10 @@ dev_status_t flash_log_append(flash_log_t *log, flash_log_entry_t *e)
     return st;
   }
 
-  if (e->seq == 0U)
+  st = flash_log_append_begin(log, e, rec, &addr);
+  if (st != DEV_OK)
   {
-    e->seq = log->next_seq;
-  }
-  e->boot = log->boot;
-  flash_log_pack(e, rec);
-
-  addr = flash_log_slot_addr(log->head);
-  s = sector_of(log->head);
-
-  /* Місце і номер використано за будь-якого результату: запис міг частково
-   * потрапити у Flash, а повторний номер зламав би порядок */
-  log->next_seq = e->seq + 1U;
-  log->head++;
-  if ((log->head % FLASH_LOG_PER_SECTOR) == 0U)
-  {
-    log->head %= FLASH_LOG_CAPACITY;
-    log->head_needs_erase = true;
+    return st;
   }
 
   st = w25q64_write_page(log->dev, addr, rec, sizeof(rec));
@@ -426,14 +481,7 @@ dev_status_t flash_log_append(flash_log_t *log, flash_log_entry_t *e)
     st = DEV_ERR_STATE;
   }
 
-  if (st == DEV_OK)
-  {
-    log->valid[s]++;
-  }
-  else
-  {
-    log->damaged[s]++;
-  }
+  flash_log_append_done(log, addr, st == DEV_OK);
   return st;
 }
 

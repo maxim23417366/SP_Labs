@@ -69,3 +69,24 @@ __attribute__((weak)) bool App_OsCostCommand(const char *line)
     (void)line;
     return false;
 }
+
+__attribute__((weak)) bool App_JournalOwnerLog(uint8_t type, uint32_t arg, uint32_t ref, uint32_t *id)
+{
+    (void)type;
+    (void)arg;
+    (void)ref;
+    (void)id;
+    return false;
+}
+
+__attribute__((weak)) bool App_JournalOwnerCmd(app_journal_cmd_t cmd)
+{
+    (void)cmd;
+    return false;
+}
+
+__attribute__((weak)) bool App_JournalOwnerStats(app_journal_stats_t *out)
+{
+    (void)out;
+    return false;
+}

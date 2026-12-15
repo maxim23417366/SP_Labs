@@ -305,6 +305,7 @@ static void test_type_names_match_prd(void)
   {
     "NONE", "LOCK_ACTIVATED", "LOCKED", "UNLOCKED", "ACCESS_GRANTED", "WRONG_CODE",
     "MOTION", "TAMPER", "FORCED_OPEN", "ENV_WARNING", "DOOR_OPEN", "DOOR_CLOSED", "PHOTO", "PHOTO_ERR",
+    "TEST",
   };
 
   for (unsigned t = 0U; t < (unsigned)SL_LOG_COUNT; t++)

@@ -6,6 +6,8 @@
   *          Write Enable (06h) має йти окремим кадром перед Page Program (02h)
   *          і Sector Erase (20h), а після запису драйвер має дочекатися BUSY = 0.
   */
+#include <string.h>
+
 #include "unity.h"
 #include "fake_delay.h"
 #include "mock_spi.h"
@@ -367,6 +369,106 @@ static void test_lock_wraps_read_and_status(void)
   TEST_ASSERT_EQUAL_UINT(0U, mock_spi_protocol_errors());
 }
 
+/* ---- ЛР5 (H03): обміни через власника (exec) --------------------------------------- */
+
+static struct
+{
+  unsigned     calls;
+  unsigned     busy_left;     /* стільки разів відповісти busy */
+  dev_status_t st;
+  w25q64_op_t  op[8];
+  uint32_t     addr[8];
+  size_t       len[8];
+} ex;
+
+static dev_status_t ex_exec(w25q64_op_t op, uint32_t addr, uint8_t *buf, size_t len, bool *busy)
+{
+  if (ex.calls < 8U)
+  {
+    ex.op[ex.calls] = op;
+    ex.addr[ex.calls] = addr;
+    ex.len[ex.calls] = len;
+  }
+  ex.calls++;
+  *busy = (ex.busy_left > 0U);
+  if (*busy)
+  {
+    ex.busy_left--;
+    return DEV_OK;
+  }
+  if ((op == W25Q64_OP_READ) || (op == W25Q64_OP_JEDEC))
+  {
+    memset(buf, (int)(addr >> 8), len);
+  }
+  return ex.st;
+}
+
+static void ex_use(w25q64_t *d)
+{
+  memset(&ex, 0, sizeof(ex));
+  memset(d, 0, sizeof(*d));
+  d->delay_ms = fake_delay_ms;
+  d->exec = ex_exec;          /* bus = NULL: звернення повз власника впало б одразу */
+  fake_delay_reset();
+}
+
+static void test_exec_read_is_split_into_pages(void)
+{
+  w25q64_t d;
+  uint8_t buf[600];
+
+  ex_use(&d);
+  TEST_ASSERT_EQUAL_INT(DEV_OK, w25q64_read(&d, 0x1000U, buf, sizeof(buf)));
+  TEST_ASSERT_EQUAL_UINT(3U, ex.calls);
+  TEST_ASSERT_EQUAL_HEX32(0x1200U, ex.addr[2]);
+  TEST_ASSERT_EQUAL_size_t(88U, ex.len[2]);
+  TEST_ASSERT_EQUAL_HEX8(0x10U, buf[0]);
+  TEST_ASSERT_EQUAL_HEX8(0x12U, buf[599]);
+}
+
+static void test_exec_write_and_erase_wait_in_client(void)
+{
+  w25q64_t d;
+  uint8_t page[4] = { 1U, 2U, 3U, 4U };
+
+  ex_use(&d);
+  ex.busy_left = 3U;          /* чуже стирання ще триває */
+  TEST_ASSERT_EQUAL_INT(DEV_OK, w25q64_write_page(&d, 0x100U, page, sizeof(page)));
+  TEST_ASSERT_EQUAL_UINT(5U, ex.calls);
+  TEST_ASSERT_EQUAL_INT(W25Q64_OP_PROGRAM, ex.op[3]);
+  TEST_ASSERT_EQUAL_INT(W25Q64_OP_STATUS, ex.op[4]);
+  TEST_ASSERT_EQUAL_UINT32(3U, fake_delay_calls);
+
+  ex_use(&d);
+  TEST_ASSERT_EQUAL_INT(DEV_OK, w25q64_erase_sector(&d, 0x2000U));
+  TEST_ASSERT_EQUAL_INT(W25Q64_OP_ERASE, ex.op[0]);
+  TEST_ASSERT_EQUAL_HEX32(0x2000U, ex.addr[0]);
+}
+
+static void test_exec_errors_and_timeout(void)
+{
+  w25q64_t d;
+  uint8_t b[4] = { 0U };
+  uint8_t sr1 = 0U;
+
+  ex_use(&d);
+  ex.st = DEV_ERR_BUS;
+  TEST_ASSERT_EQUAL_INT(DEV_ERR_BUS, w25q64_erase_sector(&d, 0U));
+  TEST_ASSERT_EQUAL_UINT(1U, ex.calls);
+  TEST_ASSERT_EQUAL_INT(DEV_ERR_BUS, w25q64_read(&d, 0U, b, sizeof(b)));
+  TEST_ASSERT_EQUAL_INT(DEV_ERR_PARAM, w25q64_write_page(&d, 0xFFU, b, sizeof(b)));
+
+  ex_use(&d);
+  ex.busy_left = 100000U;
+  TEST_ASSERT_EQUAL_INT(DEV_ERR_TIMEOUT, w25q64_write_page(&d, 0U, b, sizeof(b)));
+  TEST_ASSERT_EQUAL_INT(DEV_OK, w25q64_read_status(&d, &sr1));
+  TEST_ASSERT_EQUAL_HEX8(W25Q64_SR1_BUSY, sr1);
+
+  ex_use(&d);
+  TEST_ASSERT_EQUAL_INT(DEV_OK, w25q64_read_jedec_id(&d, b));
+  TEST_ASSERT_EQUAL_INT(W25Q64_OP_JEDEC, ex.op[0]);
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -394,5 +496,8 @@ int main(void)
   RUN_TEST(test_lock_released_after_error);
   RUN_TEST(test_lock_timeout_sends_nothing);
   RUN_TEST(test_lock_wraps_read_and_status);
+  RUN_TEST(test_exec_read_is_split_into_pages);
+  RUN_TEST(test_exec_write_and_erase_wait_in_client);
+  RUN_TEST(test_exec_errors_and_timeout);
   return UNITY_END();
 }

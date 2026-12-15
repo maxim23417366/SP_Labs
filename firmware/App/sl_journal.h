@@ -84,6 +84,7 @@ typedef enum
     SL_LOG_DOOR_CLOSED,      /* геркон: зачинено (FR-13) */
     SL_LOG_PHOTO,            /* кадр збережено (FR-07/08, K08): arg = ID кадру, ref = seq події MOTION/TAMPER */
     SL_LOG_PHOTO_ERR,        /* кадр не отримано / не збережено (K08): arg = sl_cam_status_t, ref = seq події MOTION/TAMPER */
+    SL_LOG_TEST,             /* стендова подія (команда p): arg = ID тестового кадру; FSM її не пише */
     SL_LOG_COUNT
 } sl_log_type_t;
 

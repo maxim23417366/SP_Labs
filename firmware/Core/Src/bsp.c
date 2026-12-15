@@ -25,10 +25,16 @@
 
 #include "ao.h"
 #include "qp_probe.h"
+#include "ao_flash.h"
 #include "ao_i2cbus.h"
+#include "ao_storage.h"
+#include "app.h"
 #include "bus_bridge.h"
 #include "log_sink.h"
 #include "platform.h"
+#include "smartlock_hooks.h"
+#include "storage.h"
+#include "storage_bridge.h"
 
 #include <stdint.h>
 
@@ -56,10 +62,10 @@ static QEvtPtr     l_probeQSto[TBD_QP_PROBE_QUEUE_LEN];
 static StackType_t l_probeStk[TBD_QP_PROBE_STACK_WORDS];
 
 /* Пули подій (docs/qp-design.md §5.3), за зростанням блоку. Кількість — стартова, за вимірами */
-#define TBD_POOL_SMALL_BLOCKS  16U
+#define TBD_POOL_SMALL_BLOCKS  32U   /* 16 відкладених LOG + запити й відповіді */
 #define TBD_POOL_LOG_BLOCKS    8U
 
-typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; } small_evt_t;
+typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; } small_evt_t;
 
 static QF_MPOOL_EL(small_evt_t) l_smallPool[TBD_POOL_SMALL_BLOCKS];
 static QF_MPOOL_EL(LogLineEvt)  l_logPool[TBD_POOL_LOG_BLOCKS];
@@ -74,6 +80,20 @@ static StackType_t l_busStk[TBD_I2CBUS_STACK_WORDS];
 static const i2cbus_port_t l_busPort = { Platform_BusWrite, Platform_BusReadReg, Platform_BusSccbRead,
                                          Platform_BusProbe, Platform_BusRecover };
 
+/* Flash і Storage (H03) */
+#define TBD_FLASH_QUEUE_LEN      8U
+#define TBD_FLASH_STACK_WORDS    256U
+#define TBD_STORAGE_QUEUE_LEN    16U
+#define TBD_STORAGE_STACK_WORDS  352U   /* як задача storage ЛР4 */
+_Static_assert(TBD_STORAGE_QUEUE_LEN > STORAGE_QUEUE_RESERVE, "черга Storage — лише службові місця");
+_Static_assert(TBD_POOL_SMALL_BLOCKS >= (STORAGE_DEFER_LEN + STORAGE_POOL_MARGIN), "пул не вміщає чергу відкладених LOG");
+
+static QEvtPtr     l_flashQSto[TBD_FLASH_QUEUE_LEN];
+static StackType_t l_flashStk[TBD_FLASH_STACK_WORDS];
+static QEvtPtr     l_storageQSto[TBD_STORAGE_QUEUE_LEN];
+static StackType_t l_storageStk[TBD_STORAGE_STACK_WORDS];
+static w25q64_t    l_flashDev;   /* пристрій власника: шина без м'ютекса, без exec */
+
 /* LogSink на місці Console (до H04). Черга більша за AO_LOG_QUEUE_MARGIN */
 #define TBD_LOGSINK_QUEUE_LEN    12U
 #define TBD_LOGSINK_STACK_WORDS  320U   /* як logger ЛР4: printf */
@@ -83,6 +103,11 @@ static StackType_t l_sinkStk[TBD_LOGSINK_STACK_WORDS];
 
 void BSP_Run(void)
 {
+    /* Записи, зроблені в App_Init(), — ще старим шляхом: журнал монтовано, ядро не працює */
+    while (SmartLock_StoragePoll(Platform_Millis()))
+    {
+    }
+
     QF_init();   /* перший виклик QP: після HAL і App_Init (методичка §6.1) */
 
     /* Задачі й таймери ЛР4, які ще не стали AO; планувальник не стартує (K02) */
@@ -104,6 +129,20 @@ void BSP_Run(void)
     QActive_start(AO_I2cBus, (QPrioSpec)AO_PRIO_I2CBUS, l_busQSto, Q_DIM(l_busQSto),
                   l_busStk, sizeof(l_busStk), (void *)0);
     BusBridge_Init();
+
+    l_flashDev = app_devices.flash;
+    l_flashDev.bus = Platform_FlashSpiOwner();
+    l_flashDev.exec = NULL;
+    Flash_ctor(&l_flashDev);
+    QActive_setAttr(AO_Flash, TASK_NAME_ATTR, "Flash");
+    QActive_start(AO_Flash, (QPrioSpec)AO_PRIO_FLASH, l_flashQSto, Q_DIM(l_flashQSto),
+                  l_flashStk, sizeof(l_flashStk), (void *)0);
+
+    Storage_AoCtor(Storage_Journal(), Storage_Ready(), SmartLock_JournalLastSeq() + 1U);
+    QActive_setAttr(AO_Storage, TASK_NAME_ATTR, "Storage");
+    QActive_start(AO_Storage, (QPrioSpec)AO_PRIO_STORAGE, l_storageQSto, Q_DIM(l_storageQSto),
+                  l_storageStk, sizeof(l_storageStk), (void *)0);
+    StorageBridge_Init();
 
     QpProbe_ctor();
     QActive_setAttr(AO_QpProbe, TASK_NAME_ATTR, "QpProbe");
@@ -141,6 +180,16 @@ Q_NORETURN Q_onError(char const * const module, int_t const id)
     for (;;)
     {
     }
+}
+
+/* ---- Вікно зйомки --------------------------------------------------------------- */
+
+void BSP_CaptureWindow(bool open)
+{
+    static QEvt const open_evt = QEVT_INITIALIZER(CAPTURE_WIN_OPEN_SIG);
+    static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
+
+    QACTIVE_PUBLISH(open ? &open_evt : &close_evt, (void *)0);
 }
 
 /* ---- Хук тіку: часові події -------------------------------------------------- */

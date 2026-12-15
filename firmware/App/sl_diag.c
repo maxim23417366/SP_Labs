@@ -30,6 +30,11 @@
   *            DIAG name=i2cbus req=<n> err=<n> nack=<n> rejected=<n> faults=<n> wait_avg_us=<n> wait_max_us=<n>
   *              lock_timeouts=<n>   (ЛР5, H02: AO I2cBus; wait — у клієнта від BUS_REQ до BUS_DONE,
   *              для порівняння з mI2c ЛР4; друкує Core/Src/bus_bridge.c, у тестах на ПК рядка немає)
+  *            DIAG name=flash req=<n> busy=<n> err=<n> rejected=<n> faults=<n> wait_avg_us=<n> wait_max_us=<n>
+  *              lock_timeouts=<n> capture_held=<n> storage_held=<n>   (H03: AO Flash; wait — у задачі-
+  *              клієнті від FLASH_REQ до FLASH_DONE; capture_held — запитів будь-якого клієнта, які
+  *              Flash відклала до кінця вікна зйомки; storage_held — запитів, які Storage сама не
+  *              надіслала у вікні)
   *          Нормальний стенд: усі dropped / lost / unsaved / post_failed = 0.
   ******************************************************************************
   */
@@ -37,6 +42,7 @@
 
 #include <stdio.h>
 
+#include "ao_flash.h"
 #include "ao_i2cbus.h"
 #include "camera.h"
 #include "platform.h"
@@ -54,8 +60,12 @@ __attribute__((weak)) void Camera_PrintDiag(void)
     printf("DIAG name=camera present=0\r\n");
 }
 
-/* Сильна версія — Core/Src/bus_bridge.c (лише прошивка) */
+/* Сильні версії — Core/Src/bus_bridge.c і storage_bridge.c (лише прошивка) */
 __attribute__((weak)) void I2cBus_PrintDiag(void)
+{
+}
+
+__attribute__((weak)) void Flash_PrintDiag(void)
 {
 }
 
@@ -90,4 +100,5 @@ void SmartLock_PrintDiag(void)
            (unsigned long)cl->skipped_no_id, SmartLock_CameraLinkPending());
     Camera_PrintDiag();
     I2cBus_PrintDiag();
+    Flash_PrintDiag();
 }

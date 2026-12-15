@@ -11,6 +11,8 @@
 #ifndef W25Q64_H
 #define W25Q64_H
 
+#include <stdbool.h>
+
 #include "dev_bus.h"
 
 #define W25Q64_CMD_WRITE_ENABLE   0x06U
@@ -35,11 +37,26 @@
 #define W25Q64_PROGRAM_TIMEOUT_MS 3U
 #define W25Q64_ERASE_TIMEOUT_MS   400U
 
+/* ЛР5 (H03): один обмін, який замість шини виконує власник — AO Flash. *busy = true: мікросхема
+ * ще пише або стирає, операцію НЕ виконано. PROGRAM і ERASE повертаються, коли внутрішній цикл
+ * розпочато; чи закінчився — показує STATUS. */
+typedef enum
+{
+  W25Q64_OP_READ = 0,    /* len ≤ W25Q64_PAGE_SIZE */
+  W25Q64_OP_PROGRAM,
+  W25Q64_OP_ERASE,
+  W25Q64_OP_STATUS,
+  W25Q64_OP_JEDEC        /* buf[0..2] */
+} w25q64_op_t;
+
+typedef dev_status_t (*w25q64_exec_fn)(w25q64_op_t op, uint32_t addr, uint8_t *buf, size_t len, bool *busy);
+
 typedef struct
 {
   const dev_spi_bus_t *bus;
   dev_delay_ms_fn      delay_ms;
   uint8_t              jedec_id[3];
+  w25q64_exec_fn exec;       /* NULL — драйвер сам працює з шиною; w25q64_init() скидає в NULL */
 } w25q64_t;
 
 /* Читає JEDEC ID і перевіряє, що це саме W25Q64 (EF 40 17). */
@@ -56,5 +73,11 @@ dev_status_t w25q64_write_page(w25q64_t *dev, uint32_t addr, const uint8_t *data
 
 /* Стирання сектора 4 КБ; addr має бути вирівняний на 4096. */
 dev_status_t w25q64_erase_sector(w25q64_t *dev, uint32_t addr);
+
+/* ЛР5: те саме без очікування BUSY — лише запускають внутрішній цикл мікросхеми. Коли він
+ * закінчиться, показує w25q64_read_status() (біт BUSY); до того інші команди ігноруються.
+ * Для AO Flash: чекати в обробнику події не можна. */
+dev_status_t w25q64_start_page(w25q64_t *dev, uint32_t addr, const uint8_t *data, size_t len);
+dev_status_t w25q64_start_erase(w25q64_t *dev, uint32_t addr);
 
 #endif /* W25Q64_H */

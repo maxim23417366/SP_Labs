@@ -77,6 +77,11 @@ uint32_t SmartLock_LogEventRef(sl_log_type_t type, uint32_t arg, uint32_t ref)
     {
         return SL_LOG_ID_NONE;
     }
+    /* ЛР5 (H03): номер видає і запис робить AO Storage */
+    if (App_JournalOwnerLog((uint8_t)type, arg, ref, &seq))
+    {
+        return seq;
+    }
     /* ЛР4: seq і FIFO — одна секція, щоб ID не дублювались і не мали «дірок»
      * між задачами (rtos-design.md §3.1, qJournal; §3.2, seq) */
     App_CriticalEnter();
@@ -160,32 +165,44 @@ bool SmartLock_StoragePoll(uint32_t now_ms)
 /* ---- діагностика ---------------------------------------------------------------- */
 unsigned SmartLock_JournalPending(void)
 {
-    return s_count;
+    app_journal_stats_t o;
+
+    return App_JournalOwnerStats(&o) ? o.pending : s_count;
 }
 
 unsigned SmartLock_JournalMaxDepth(void)
 {
-    return s_max_depth;
+    app_journal_stats_t o;
+
+    return App_JournalOwnerStats(&o) ? o.max_depth : s_max_depth;
 }
 
 uint32_t SmartLock_JournalLastSeq(void)
 {
-    return s_last_seq;
+    app_journal_stats_t o;
+
+    return App_JournalOwnerStats(&o) ? o.last_id : s_last_seq;
 }
 
 uint32_t SmartLock_JournalDropped(void)
 {
-    return s_dropped;
+    app_journal_stats_t o;
+
+    return App_JournalOwnerStats(&o) ? o.dropped : s_dropped;
 }
 
 uint32_t SmartLock_JournalStored(void)
 {
-    return s_stored;
+    app_journal_stats_t o;
+
+    return App_JournalOwnerStats(&o) ? o.stored : s_stored;
 }
 
 uint32_t SmartLock_JournalUnsaved(void)
 {
-    return s_unsaved;
+    app_journal_stats_t o;
+
+    return App_JournalOwnerStats(&o) ? o.unsaved : s_unsaved;
 }
 
 bool SmartLock_JournalPeek(unsigned i, sl_log_rec_t *out)
@@ -212,6 +229,7 @@ const char *SmartLock_LogTypeName(sl_log_type_t type)
     {
         "NONE", "LOCK_ACTIVATED", "LOCKED", "UNLOCKED", "ACCESS_GRANTED", "WRONG_CODE",
         "MOTION", "TAMPER", "FORCED_OPEN", "ENV_WARNING", "DOOR_OPEN", "DOOR_CLOSED", "PHOTO", "PHOTO_ERR",
+        "TEST",
     };
 
     return ((unsigned)type < (unsigned)SL_LOG_COUNT) ? names[type] : "?";

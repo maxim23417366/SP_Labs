@@ -133,6 +133,7 @@ uint8_t Storage_FlashType(sl_log_type_t type)
     case SL_LOG_DOOR_CLOSED:    return FLASH_LOG_DOOR_CLOSED;
     case SL_LOG_PHOTO:          return FLASH_LOG_PHOTO_SAVED;
     case SL_LOG_PHOTO_ERR:      return FLASH_LOG_PHOTO_FAILED;
+    case SL_LOG_TEST:           return FLASH_LOG_TEST;
     default:                    return 0U;
   }
 }
@@ -349,6 +350,33 @@ dev_status_t Storage_WriteRecord(uint8_t type, uint32_t arg, uint32_t arg2, uint
                                  uint32_t *seq)
 {
   dev_status_t st;
+  uint32_t id = 0U;
+  sl_log_type_t sl = SL_LOG_TEST;
+  uint32_t a = arg;
+  uint32_t ref = 0U;
+
+  /* ЛР5 (H03): через AO Storage. Поля PHOTO / PHOTO_ERR розкладає він сам (flash-layout.md, 3.2);
+   * у лозі замість «LOG,seq=…» — рядок EVT */
+  if (type == FLASH_LOG_PHOTO_SAVED)
+  {
+    sl = SL_LOG_PHOTO;
+    a = frame_id;
+    ref = arg;
+  }
+  else if (type == FLASH_LOG_PHOTO_FAILED)
+  {
+    sl = SL_LOG_PHOTO_ERR;
+    a = arg2;
+    ref = arg;
+  }
+  if (App_JournalOwnerLog((uint8_t)sl, a, ref, &id))
+  {
+    if (seq != NULL)
+    {
+      *seq = id;
+    }
+    return (id != SL_LOG_ID_NONE) ? DEV_OK : DEV_ERR_STATE;
+  }
 
   App_LogLock();
   st = write_record_locked(type, arg, arg2, frame_id, seq);
@@ -416,6 +444,10 @@ static void dump_locked(void)
 
 void Storage_Dump(void)
 {
+  if (App_JournalOwnerCmd(APP_JOURNAL_DUMP))
+  {
+    return;
+  }
   App_LogLock();
   dump_locked();
   App_LogUnlock();
@@ -553,6 +585,10 @@ bool Storage_BenchCommand(int c)
   {
     return false;
   }
+  if (App_JournalOwnerCmd((c == 'd') ? APP_JOURNAL_DUMP : (c == 'e') ? APP_JOURNAL_BENCH : APP_JOURNAL_CORRUPT))
+  {
+    return true;
+  }
   App_LogLock();
   if (!s_ready)
   {
@@ -587,6 +623,10 @@ bool Storage_LineCommand(const char *line)
   if (app_devices.flash_status != DEV_OK)
   {
     printf("FLOG,cmd=LOG ERASE,err=state\r\n");
+    return true;
+  }
+  if (App_JournalOwnerCmd(APP_JOURNAL_ERASE))
+  {
     return true;
   }
   App_LogLock();

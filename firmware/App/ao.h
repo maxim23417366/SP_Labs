@@ -61,9 +61,9 @@ enum Signals
     FLASH_RECOVER_SIG,                  /* часова: перевірка JEDEC ID (fault) */
     FLASH_POLL_SIG,                     /* часова клієнта Flash: повторити запит, поки BUSY */
 
-    STORE_REQ_SIG,                      /* → Storage: StoreReqEvt, запис журналу */
-    STORE_DONE_SIG,                     /* Storage → replyTo: StoreDoneEvt */
-    JOURNAL_CMD_SIG,                    /* Console → Storage: JournalCmdEvt */
+    LOG_SIG,                            /* → Storage: LogEvt, запис журналу */
+    LOG_ID_SIG,                         /* Storage → replyTo: LogIdEvt, номер запису */
+    LOG_CMD_SIG,                        /* Console → Storage: LogCmdEvt */
 
     LOG_LINE_SIG,                       /* → Console: LogLineEvt, готовий рядок логу */
     LINE_SIG,                           /* ISR USART2 → Console: LineEvt */

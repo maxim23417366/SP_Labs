@@ -7,7 +7,6 @@
 #include "board.h"
 #include "periph_check.h"
 #include "platform.h"
-#include "platform_os.h"
 
 /* Platform_DelayMs і Platform_Millis — у platform_os.c (ЛР4, H02) */
 
@@ -30,12 +29,7 @@ void Platform_Poll(void)
    * аналізатором, але інакше заважав би читати вивід команд стенда. */
   if (loop_traffic)
   {
-    /* periph_check звертається до hspi2 напряму через HAL — під м'ютексом; I2C1 — через
-     * Platform_I2cProbe(), тобто через AO I2cBus */
-    if (platform_os_lock(PLATFORM_LOCK_SPI, TBD_SPI_MUTEX_MS))
-    {
-      PeriphCheck_Loop();
-      platform_os_unlock(PLATFORM_LOCK_SPI);
-    }
+    /* I2C1 і SPI2 — через AO I2cBus і Flash (periph_check.c) */
+    PeriphCheck_Loop();
   }
 }

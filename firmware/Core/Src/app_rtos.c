@@ -53,7 +53,6 @@ static StaticTask_t s_tcb_buttons;
 static StaticTask_t s_tcb_security;
 static StaticTask_t s_tcb_fsm;
 static StaticTask_t s_tcb_cmd;
-static StaticTask_t s_tcb_storage;
 static StaticTask_t s_tcb_env;
 static StaticTask_t s_tcb_logger;
 static StaticTask_t s_tcb_camera;
@@ -62,7 +61,6 @@ static StackType_t s_stk_buttons[TBD_STACK_BUTTONS_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_security[TBD_STACK_SECURITY_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_fsm[TBD_STACK_FSM_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
-static StackType_t s_stk_storage[TBD_STACK_STORAGE_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_env[TBD_STACK_ENV_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_logger[TBD_STACK_LOGGER_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
@@ -309,6 +307,7 @@ void App_CaptureBegin(void)
   {
     vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
   }
+  BSP_CaptureWindow(true);   /* ЛР5 (H05): уже з піднятим пріоритетом — читання ліній не чекає Env */
 }
 
 /* Проміжок між лініями (K04, С4 + С5). Спершу тіки: після кожної лінії відставання HAL і ОС не
@@ -389,6 +388,7 @@ void App_CaptureEnd(void)
 #else
   (void)cyc1;
 #endif
+  BSP_CaptureWindow(false);
 }
 
 /* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */
@@ -649,21 +649,6 @@ static void env_task(void *arg)
   }
 }
 
-/* storage: запис у FIFO журналу (App_OsWake) або страхувальний тайм-аут. Поки FIFO
- * не порожня — без очікування: одна порція за прохід, як у ЛР3 */
-static void storage_task(void *arg)
-{
-  (void)arg;
-  for (;;)
-  {
-    (void)AppTasks_StoragePass();
-    if (!AppTasks_StoragePending())
-    {
-      (void)ulTaskNotifyTake(pdTRUE, ms_ticks(TBD_STORAGE_POLL_MS));
-    }
-  }
-}
-
 /* cmd: DMA / IDLE UART будять її в Platform_UartRxWait() (H03). Прохід бере до
  * UART_RX_PER_PASS символів, тож, поки є байти, проходи йдуть підряд — але не більше
  * TBD_CMD_PASSES_PER_WAKE за одне прокидання (D6): потік швидший за розбір не повинен лишати
@@ -751,7 +736,6 @@ void AppRtos_Start(void)
   CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
   CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
-  CREATE(storage_task,  "storage",  TBD_STACK_STORAGE_WORDS,  PRIO_STORAGE,  s_stk_storage,  &s_tcb_storage,  &s_wake_task[APP_TASK_STORAGE]);
   CREATE(env_task,      "env",      TBD_STACK_ENV_WORDS,      PRIO_ENV,      s_stk_env,      &s_tcb_env,      &s_wake_task[APP_TASK_ENV]);
   CREATE(logger_task,   "logger",   TBD_STACK_LOGGER_WORDS,   PRIO_LOGGER,   s_stk_logger,   &s_tcb_logger,   &s_wake_task[APP_TASK_LOGGER]);
   CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
@@ -760,7 +744,8 @@ void AppRtos_Start(void)
    * означав би мовчки втрачені пробудження */
   for (unsigned i = 0U; i < (unsigned)APP_TASK_COUNT; i++)
   {
-    configASSERT(s_wake_task[i] != NULL);
+    /* ЛР5 (H03): задачі storage немає — журнал пише AO Storage */
+    configASSERT((s_wake_task[i] != NULL) || (i == (unsigned)APP_TASK_STORAGE));
   }
   configASSERT(s_cmd_task != NULL);
   configASSERT(s_irq_buttons != NULL);
