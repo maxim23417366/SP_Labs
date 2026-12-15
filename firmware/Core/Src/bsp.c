@@ -29,6 +29,7 @@
 #include "ao_env.h"
 #include "ao_flash.h"
 #include "ao_i2cbus.h"
+#include "ao_lock.h"
 #include "ao_log.h"
 #include "ao_storage.h"
 #include "app.h"
@@ -66,14 +67,15 @@ static StackType_t l_probeStk[TBD_QP_PROBE_STACK_WORDS];
 
 /* Пули подій (docs/qp-design.md §5.3), за зростанням блоку. Кількість — стартова, за вимірами */
 #ifndef TBD_POOL_SMALL_BLOCKS
-#define TBD_POOL_SMALL_BLOCKS  32U   /* 16 відкладених LOG + запити й відповіді */
+#define TBD_POOL_SMALL_BLOCKS  48U   /* 16 відкладених LOG + запити й відповіді; K03: + черга Lock 12 і LOG_ID тривог */
 #endif
 #ifndef TBD_POOL_LINE_BLOCKS
 #define TBD_POOL_LINE_BLOCKS   8U    /* LINE: решта команд чекає в DMA-кільці */
 #endif
 #define TBD_POOL_LOG_BLOCKS    12U
 
-typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; } small_evt_t;
+typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; LockEvt lock;
+                CaptureDoneEvt cap; } small_evt_t;
 
 static QF_MPOOL_EL(small_evt_t) l_smallPool[TBD_POOL_SMALL_BLOCKS];
 static QF_MPOOL_EL(LineEvt)     l_linePool[TBD_POOL_LINE_BLOCKS];
@@ -105,6 +107,13 @@ _Static_assert((TBD_POOL_SMALL_BLOCKS >= (STORAGE_DEFER_LEN + STORAGE_POOL_MARGI
 static QEvtPtr     l_flashQSto[TBD_FLASH_QUEUE_LEN];
 static StackType_t l_flashStk[TBD_FLASH_STACK_WORDS];
 static QEvtPtr     l_storageQSto[TBD_STORAGE_QUEUE_LEN];
+
+/* Lock (K03): події задач ЛР4 як qFsm ЛР4 (TBD_EVQ_LEN 8) + LOG_ID, CAPTURE_DONE, дві часові */
+#define TBD_LOCK_QUEUE_LEN    12U
+#define TBD_LOCK_STACK_WORDS  256U   /* ЛР4 fsm — 160; тут ще Storage_post і запит кадру; уточнює STACK */
+
+static QEvtPtr     l_lockQSto[TBD_LOCK_QUEUE_LEN];
+static StackType_t l_lockStk[TBD_LOCK_STACK_WORDS];
 static StackType_t l_storageStk[TBD_STORAGE_STACK_WORDS];
 static w25q64_t    l_flashDev;   /* пристрій власника: шина без м'ютекса, без exec */
 
@@ -175,6 +184,13 @@ void BSP_Run(void)
     QActive_start(AO_Storage, (QPrioSpec)AO_PRIO_STORAGE, l_storageQSto, Q_DIM(l_storageQSto),
                   l_storageStk, sizeof(l_storageStk), (void *)0);
     StorageBridge_Init();
+
+    /* Клієнт Storage: після неї. Початковий перехід забирає події, які задачі ЛР4 поклали в
+     * кільце до старту (event_queue.c), і далі вони йдуть до Lock подіями */
+    Lock_ctor();
+    QActive_setAttr(AO_Lock, TASK_NAME_ATTR, "Lock");
+    QActive_start(AO_Lock, (QPrioSpec)AO_PRIO_LOCK, l_lockQSto, Q_DIM(l_lockQSto),
+                  l_lockStk, sizeof(l_lockStk), (void *)0);
 
     Env_ctor(&l_envPort, (app_devices.baro_status == DEV_OK) ? &app_devices.baro : (bmp180_t const *)0);
     QActive_setAttr(AO_Env, TASK_NAME_ATTR, "Env");

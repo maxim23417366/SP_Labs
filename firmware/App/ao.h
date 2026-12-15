@@ -76,6 +76,19 @@ enum Signals
     ENV_STEP_SIG,                       /* часова Env: кінець старту DHT11 / перетворення BMP180 */
     ENV_PROBE_SIG,                      /* часова Env: чи з'явився BMP180 (fault) */
 
+    /* Lock (K03); типи подій — ao/ao_lock.h. До K04 / K05 події шлють задачі ЛР4 через міст */
+    LOCK_REQ_SIG,                       /* Buttons → Lock: B1, запит блокування (LockEvt) */
+    CODE_OK_SIG,                        /* Buttons → Lock: правильний код */
+    CODE_WRONG_SIG,                     /* Buttons → Lock: неправильний код */
+    MOTION_SIG,                         /* Security → Lock: PIR */
+    TAMPER_SIG,                         /* Security → Lock: удар MPU-6050 */
+    DOOR_OPEN_SIG,                      /* Security → Lock: геркон, відчинено */
+    DOOR_CLOSED_SIG,                    /* Security → Lock: геркон, зачинено */
+    ENV_WARNING_SIG,                    /* Env → Lock: DHT11 тривало поза межами */
+    CAPTURE_DONE_SIG,                   /* Camera → Lock: результат кадру (CaptureDoneEvt) */
+    EXIT_TIMEOUT_SIG,                   /* часова Lock: кінець відліку 15 с (FR-03) */
+    CAM_TIMEOUT_SIG,                    /* часова Lock: тайм-аут кадру 10 с / повтор запису результату */
+
     MAX_SIG
 };
 
@@ -98,5 +111,6 @@ extern QActive * const AO_Flash;
 extern QActive * const AO_Storage;
 extern QActive * const AO_Console;
 extern QActive * const AO_Env;
+extern QActive * const AO_Lock;
 
 #endif /* AO_H */

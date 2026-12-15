@@ -4,7 +4,7 @@
   * @brief   ЛР4 (K03): задачі FreeRTOS, шов App ↔ ОС, хуки ядра, run-time stats.
   *
   *          Задачі (статичні, docs/rtos-design.md §2; пріоритети й стеки —
-  *          app_rtos_cfg.h): buttons 6, security 5, fsm 4, cmd 3, storage 3, env 2,
+  *          app_rtos_cfg.h): buttons 6, security 5, cmd 3, env 2, (ЛР5: fsm і storage — AO Lock і Storage),
   *          logger 2, camera 1. Тіло кожної — цикл «чекати подію або тайм-аут →
   *          прохід AppTasks_*Pass()»; уся логіка лишається в App/.
   *
@@ -52,18 +52,14 @@
 
 static StaticTask_t s_tcb_buttons;
 static StaticTask_t s_tcb_security;
-static StaticTask_t s_tcb_fsm;
 static StaticTask_t s_tcb_cmd;
 static StaticTask_t s_tcb_camera;
 
 static StackType_t s_stk_buttons[TBD_STACK_BUTTONS_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_security[TBD_STACK_SECURITY_WORDS] STACK_ALIGNED;
-static StackType_t s_stk_fsm[TBD_STACK_FSM_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
 
-static StaticTimer_t s_tmr_exit_buf;
-static TimerHandle_t s_tmr_exit;
 
 static StaticTimer_t s_tmr_keydeb_buf;
 static TimerHandle_t s_tmr_keydeb;
@@ -439,28 +435,12 @@ __attribute__((weak)) void AppRtos_TickExtra(void)
 {
 }
 
-/* ---- Таймер EXIT_DELAY (§3.3) ----------------------------------------------------- */
-
-/* Колбек лише будить fsm: рішення, чи відлік завершено, приймає SmartLock_FsmStep().
- * Таймер перезапускається за залишком, який знає FSM, тож зсув на 1 мс між тіком
- * HAL (TIM11) і тіком ОС (SysTick) нічого не ламає: недочекану мілісекунду FSM
- * відрахує новим залишком. */
-static void exit_delay_cb(TimerHandle_t t)
-{
-  (void)t;
-  App_OsWake(APP_TASK_FSM);
-}
-
-static TickType_t s_exit_target;   /* тік ОС, на який поставлено таймер */
-
 /* D2: команди таймерам йдуть у чергу Tmr Svc (configTIMER_QUEUE_LENGTH); якщо вона повна,
- * xTimer*() повертає pdFAIL. Невдачі лічаться (AppRtos_TimerCommandFailures). Для fsm це не страшно:
- * s_exit_target лишається старим, тож наступний прохід повторить команду, а тим часом
- * fsm_task спить не довше за AppTasks_FsmWaitMs() — це залишок EXIT_DELAY, коли він менший за
- * страхувальний запас, тож FR-03 не вироджується в опитування. */
+ * xTimer*() повертає pdFAIL. Невдачі лічаться (AppRtos_TimerCommandFailures). ЛР5 (K03): таймера
+ * EXIT_DELAY і задачі fsm немає — відлік FR-03 веде AO Lock часовою подією. */
 static volatile uint32_t s_timer_failures;
 
-/* Лічать і fsm, і buttons — атомарно */
+/* Лічить buttons (tmrKeyDeb) — атомарно */
 static void timer_failed(void)
 {
   (void)__atomic_fetch_add(&s_timer_failures, 1U, __ATOMIC_RELAXED);
@@ -471,54 +451,9 @@ uint32_t AppRtos_TimerCommandFailures(void)
   return s_timer_failures;
 }
 
-static void exit_delay_sync(void)
-{
-  uint32_t rem = AppTasks_ExitDelayRemainingMs(Platform_Millis());
-
-  if (rem != 0U)
-  {
-    TickType_t ticks  = ms_ticks(rem);
-    TickType_t target = xTaskGetTickCount() + ticks;
-    int32_t    diff   = (int32_t)(target - s_exit_target);
-
-    /* Перезапуск лише коли таймер стоїть або залишок зсунувся більш ніж на 2 тіки:
-     * кожна команда — перемикання на Tmr Svc (пр. 7) */
-    if ((xTimerIsTimerActive(s_tmr_exit) == pdFALSE) || (diff > 2) || (diff < -2))
-    {
-      if (xTimerChangePeriod(s_tmr_exit, ticks, 0U) == pdPASS)
-      {
-        s_exit_target = target;
-      }
-      else
-      {
-        timer_failed();   /* s_exit_target не змінено: повтор у наступному проході */
-      }
-    }
-  }
-  else if (xTimerIsTimerActive(s_tmr_exit) != pdFALSE)
-  {
-    if (xTimerStop(s_tmr_exit, 0U) != pdPASS)
-    {
-      timer_failed();   /* застарілий таймер лише розбудить fsm: прохід нічого не змінить */
-    }
-  }
-}
-
 /* ---- Задачі ------------------------------------------------------------------------ */
 
-/* fsm: подія в черзі (App_OsWake з SmartLock_PostEvent), таймер EXIT_DELAY або тайм-аут, який
- * обчислює App (AppTasks_FsmWaitMs): залишок EXIT_DELAY, дедлайни camera link, інакше довгий
- * страхувальний запас. Рішення тут не приймаються — лише виконуються. */
-static void fsm_task(void *arg)
-{
-  (void)arg;
-  for (;;)
-  {
-    (void)AppTasks_FsmPass();
-    exit_delay_sync();
-    (void)ulTaskNotifyTake(pdTRUE, ms_ticks(AppTasks_FsmWaitMs(Platform_Millis())));
-  }
-}
+/* ЛР5 (K03): задачі fsm немає — машину станів замка виконує AO Lock (App/ao/ao_lock.c) */
 
 /* ---- Таймер антидребезгу кнопок (K06, issue #54) --------------------------------- */
 
@@ -539,7 +474,7 @@ static void keydeb_cb(TimerHandle_t t)
 static TickType_t s_keydeb_target;   /* тік ОС, на який поставлено таймер */
 
 /* Один таймер на найближчий дедлайн з AppTasks_ButtonsNextDueMs (антидребезг п'яти кнопок і
- * тайм-аут коду), так само, як exit_delay_sync для FSM. Недочекану мілісекунду (розбіжність
+ * тайм-аут коду). Недочекану мілісекунду (розбіжність
  * тіків HAL і ОС) наступний прохід відрахує новим залишком. Повертає, скільки buttons чекати
  * сповіщення: portMAX_DELAY, коли дедлайн веде таймер (або дедлайнів немає), і сам дедлайн,
  * коли команду таймеру не прийнято (D2): інакше антидребезг, що дозріває, зависнув би до наступного
@@ -686,18 +621,14 @@ void AppRtos_Start(void)
   s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
   configASSERT(s_log_mutex != NULL);
 
-  /* Початковий період таймерів лише для створення (має бути ≠ 0): перед кожним запуском
+  /* Початковий період таймера лише для створення (має бути ≠ 0): перед кожним запуском
    * його задає xTimerChangePeriod() за залишком, який знає App */
-  s_tmr_exit = xTimerCreateStatic("tmrExitDelay", ms_ticks(TBD_FSM_POLL_MS), pdFALSE, NULL,
-                                  exit_delay_cb, &s_tmr_exit_buf);
-  configASSERT(s_tmr_exit != NULL);
   s_tmr_keydeb = xTimerCreateStatic("tmrKeyDeb", ms_ticks(TBD_FSM_POLL_MS), pdFALSE, NULL,
                                     keydeb_cb, &s_tmr_keydeb_buf);
   configASSERT(s_tmr_keydeb != NULL);
 
   CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  &s_irq_buttons);
   CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
-  CREATE(fsm_task,      "fsm",      TBD_STACK_FSM_WORDS,      PRIO_FSM,      s_stk_fsm,      &s_tcb_fsm,      &s_wake_task[APP_TASK_FSM]);
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
   CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
 
@@ -705,9 +636,10 @@ void AppRtos_Start(void)
    * означав би мовчки втрачені пробудження */
   for (unsigned i = 0U; i < (unsigned)APP_TASK_COUNT; i++)
   {
-    /* ЛР5 (H03–H05): задач storage, logger і env немає — їхню роботу роблять AO */
+    /* ЛР5 (H03–H05, K03): задач storage, logger, env і fsm немає — їхню роботу роблять AO */
     configASSERT((s_wake_task[i] != NULL) || (i == (unsigned)APP_TASK_STORAGE) ||
-                 (i == (unsigned)APP_TASK_LOGGER) || (i == (unsigned)APP_TASK_ENV));
+                 (i == (unsigned)APP_TASK_LOGGER) || (i == (unsigned)APP_TASK_ENV) ||
+                 (i == (unsigned)APP_TASK_FSM));
   }
   configASSERT(s_cmd_task != NULL);
   configASSERT(s_irq_buttons != NULL);

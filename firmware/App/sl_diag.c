@@ -72,10 +72,22 @@ __attribute__((weak)) void Flash_PrintDiag(void)
 void SmartLock_PrintDiag(void)
 {
     const sl_camlink_stats_t *cl = SmartLock_CameraLinkStats();
+    sl_camlink_stats_t lock_cam;
+    uint8_t  lock_state;
+    uint32_t ignored = SmartLock_FsmIgnored();
+    uint32_t cam_rejected = SmartLock_FsmCameraRejected();
+    sl_state_t state = SmartLock_FsmState();
+    unsigned pending = SmartLock_CameraLinkPending();
 
+    /* ЛР5 (K03): FSM — AO Lock; рядки ті самі */
+    if (SmartLock_LockDiag(&lock_state, &ignored, &cam_rejected, &lock_cam, &pending))
+    {
+        state = (sl_state_t)lock_state;
+        cl = &lock_cam;
+    }
     printf("DIAG name=fsm state=%s ignored=%lu cam_rejected=%lu\r\n",
-           SmartLock_FsmStateName(SmartLock_FsmState()),
-           (unsigned long)SmartLock_FsmIgnored(), (unsigned long)SmartLock_FsmCameraRejected());
+           SmartLock_FsmStateName(state),
+           (unsigned long)ignored, (unsigned long)cam_rejected);
     printf("DIAG name=buttons dropped=%lu late=%lu key_lost=%lu key_burst=%lu edges=%lu/%lu/%lu/%lu\r\n",
            (unsigned long)SmartLock_ButtonsDropped(), (unsigned long)SmartLock_ButtonsLate(),
            (unsigned long)Platform_KeyLost(), (unsigned long)Platform_KeyBurst(),
@@ -97,7 +109,7 @@ void SmartLock_PrintDiag(void)
            "unknown=%lu no_id=%lu pending=%u\r\n",
            (unsigned long)cl->requested, (unsigned long)cl->rejected, (unsigned long)cl->ok,
            (unsigned long)cl->failed, (unsigned long)cl->timeouts, (unsigned long)cl->unknown,
-           (unsigned long)cl->skipped_no_id, SmartLock_CameraLinkPending());
+           (unsigned long)cl->skipped_no_id, pending);
     Camera_PrintDiag();
     I2cBus_PrintDiag();
     Flash_PrintDiag();
