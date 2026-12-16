@@ -7,7 +7,8 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from parse_uart_logs import main, parse_log_file, render_comparison_table, render_side_by_side
+from parse_uart_logs import (approach, git_of, main, parse_log_file, render_comparison_table,
+                             render_side_by_side)
 
 # ЛР4: рядки з docs/baseline-lab4.md §5 і методички ЛР4 §6.2–6.5; запис почався до скидання МК
 LAB4_LOG = """\
@@ -42,6 +43,38 @@ STACK task=env free_min_words=40
 STACK task=env free_min_words=44
 HEAP arena=1468 used=1468 free=0
 OSHEAP free=3000 min_ever_free=2500 total=4096
+"""
+
+# ЛР5 (QP/C): банер той самий, що в ЛР4 (loop=freertos); задачі — AO; блок QSTAT (I02); LOAD у ЛР5
+# завжди 0, а JITTER env — нулі, бо таблицю sched ніхто не оновлює (з логу S1-qp, 745c88a)
+LAB5_LOG = """\
+BUILD,fw=SmartLock,lab=LR3,git=745c88a,cpu_hz=96000000,loop=freertos
+LOAD pct=0
+LOAD pct=0
+STATS_BEGIN git=745c88a t_us=657863348 loops=0
+STAT name=security n=32892 min_us=8 avg_us=8 max_us=21
+STAT name=env n=0 min_us=0 avg_us=0 max_us=0
+JITTER name=security period_us=20000 min_us=-89 max_us=106 missed=0
+JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0
+DIAG name=i2cbus req=34982 err=0 nack=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 wait_n=0
+STATS_END
+TASKS_BEGIN total=63390000000
+TASK name=Buttons prio=9 runtime=164019078 pct=0.3
+TASK name=I2cBus prio=8 runtime=5108619257 pct=8.1
+TASK name=Console prio=3 runtime=229607513 pct=0.4
+TASK name=IDLE prio=0 runtime=57486801164 pct=90.7
+TASKS_END
+STACK task=I2cBus reserved=1020 used=324 free=696
+STACK task=MSP reserved=4096 used=720 free=3376
+QUEUE Buttons max_used=1/8
+QUEUE Console max_used=2/32
+QUEUE Storage max_used=12/16
+DEFER Storage min_free=16/17
+DEFER Console_log min_free=3/33
+POOL 1 min_free=44/48
+POOL 2 min_free=7/8
+POOL 3 min_free=11/12
+LOST lines=2 logs=0
 """
 
 SAMPLE_LOG = """\
@@ -202,7 +235,7 @@ class TestLab4Lines(unittest.TestCase):
         lab3.write_text(SAMPLE_LOG, encoding="utf-8")
         reports = {"S3_lab3": parse_log_file(lab3), "S3_lab4": self.rep}
         md = render_side_by_side(reports)
-        self.assertIn("| Прошивка (`loop`, `git`) | `superloop` `a1b2c3d` | `freertos` `abc1234` |", md)
+        self.assertIn("| Прошивка: підхід, `git` | super loop, `a1b2c3d` | FreeRTOS, `abc1234` |", md)
         self.assertIn("задачі 1220 / 2304 Б; MSP 512 / 4096 Б", md)
         self.assertIn("`uart` → `cmd`, `logger`", md)
 
@@ -219,5 +252,69 @@ class TestLab4Lines(unittest.TestCase):
         self.assertIn("### 5. Метрики ОС (ЛР4)", text)
 
 
+class TestLab5Lines(unittest.TestCase):
+    """I04: обидва старі формати і ЛР5 одним запуском (--log ЛР3=… --log ЛР4=… --log ЛР5=…)."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        d = Path(self._tmp.name)
+        self.p3, self.p4, self.p5 = d / "S1_lab3.txt", d / "S1_lab4.txt", d / "S1_lab5.txt"
+        self.p3.write_text(SAMPLE_LOG, encoding="utf-8")
+        self.p4.write_text(LAB4_LOG, encoding="utf-8")
+        self.p5.write_text(LAB5_LOG, encoding="utf-8")
+        self.rep = parse_log_file(self.p5, scenario="S1")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_qstat_block(self) -> None:
+        self.assertEqual(self.rep.qp_queues["Console"], (2, 32))
+        self.assertEqual(self.rep.qp_defer["Storage"], (16, 17))
+        self.assertEqual(self.rep.qp_pools[3], (11, 12))
+        self.assertEqual(self.rep.qp_lost, {"lines": 2, "logs": 0})
+        self.assertEqual(self.rep.diag["i2cbus"]["req"], "34982")
+
+    def test_approach_from_log_not_banner(self) -> None:
+        # банер ЛР5 каже loop=freertos — підхід видно за QSTAT і задачами AO
+        self.assertEqual(self.rep.build["loop"], "freertos")
+        self.assertEqual(approach(self.rep), "QP/C")
+        self.assertEqual(approach(parse_log_file(self.p4)), "FreeRTOS")
+        self.assertEqual(approach(parse_log_file(self.p3)), "super loop")
+
+    def test_git_from_stats_begin_when_build_cut(self) -> None:
+        p = Path(self._tmp.name) / "cut.txt"
+        p.write_text("STATS_BEGIN git=fa33f85 t_us=1 loops=17596455\nSTATS_END\n", encoding="utf-8")
+        rep = parse_log_file(p)
+        self.assertEqual(git_of(rep), "fa33f85")
+        self.assertEqual(approach(rep), "super loop")   # loops > 0 — прохід циклу
+
+    def test_three_firmwares_side_by_side(self) -> None:
+        md = render_side_by_side({"ЛР3": parse_log_file(self.p3), "ЛР4": parse_log_file(self.p4),
+                                  "ЛР5": self.rep})
+        self.assertIn("| Прошивка: підхід, `git` | super loop, `a1b2c3d` | FreeRTOS, `abc1234` | QP/C, `745c88a` |", md)
+        self.assertIn("| Джитер `env`, max | — | — | — (не оновлюється) |", md)
+        self.assertIn("— (див. IDLE)", md)                       # LOAD у ЛР5 не рахується
+        self.assertIn("| `Storage` 12 / 16 |", md)               # найгірша черга — за часткою
+        self.assertIn("`Console_log` 3 / 33", md)
+        self.assertIn("1: 44 / 48, 2: 7 / 8, 3: 11 / 12", md)
+        self.assertIn("| Втрати QP: `LOST lines` / `logs` | — | — | 2 / 0 |", md)
+
+    def test_stat_with_zero_count_is_dash(self) -> None:
+        md = render_side_by_side({"ЛР5": self.rep})
+        self.assertIn("| `env` | — |", md)
+        self.assertIn("| `security` | 21 |", md)
+
+    def test_cli_three_logs_one_run(self) -> None:
+        out_md = Path(self._tmp.name) / "cmp3.md"
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = main(["--log", f"ЛР3={self.p3}", "--log", f"ЛР4={self.p4}", "--log", f"ЛР5={self.p5}",
+                       "--md", str(out_md)])
+        self.assertEqual(rc, 0)
+        text = out_md.read_text(encoding="utf-8")
+        self.assertIn("Черги, пули, втрати QP/C (`QSTAT`", text)
+        self.assertIn("| `QUEUE` max_used | `Storage` | 12 / 16 | 25 |", text)
+
+
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main()
