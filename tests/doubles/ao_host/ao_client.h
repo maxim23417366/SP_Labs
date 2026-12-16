@@ -22,6 +22,7 @@ typedef struct
         BusDoneEvt   bus;
         FlashDoneEvt flash;
         LogIdEvt store;
+        CaptureDoneEvt cam;
     } got[AO_CLIENT_LOG];
 } ao_client_t;
 

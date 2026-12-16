@@ -1,4 +1,4 @@
-# Специфікація метрик, форматів логів та шаблонів результатів (SmartLock — ЛР3, ЛР4)
+# Специфікація метрик, форматів логів та шаблонів результатів (SmartLock — ЛР3, ЛР4, ЛР5)
 
 ## 1. Апаратна та системна база вимірювань
 
@@ -208,6 +208,126 @@ TRACE t_us=<64-бітний час DWT> task=<ім'я>
 **Імена `STAT` у ЛР3 і ЛР4.** `STAT name=<задача>` друкується з іменами задач FreeRTOS. Для
 порівняння парсер зіставляє імена ЛР3 так: `uart` → `cmd` + `logger`, `mem` → `logger`,
 `loop` → немає відповідника (у ЛР4 немає головного циклу). Решта імен збігаються.
+
+
+### 3.8. Нові рядки ЛР5 (QP/C): `QSTAT`, `TASKS` і `STACK` задач AO
+
+Рядки §3.1–3.7 не змінюються. Кожен AO — задача FreeRTOS з ім'ям із `QActive_setAttr(…, TASK_NAME_ATTR, …)`,
+тому `TASKS` і `STACK task=` (§3.7) без змін показують кожен AO під його ім'ям (методичка ЛР5 §8.2, §8.3).
+
+**Черги, пули, втрати** — за командою `QSTAT` (I02, методичка ЛР5 §8.4; `firmware/Core/Src/qp_metrics.c`).
+`QSTAT RESET` (відповідь `QSTAT,reset`) скидає черги AO і черги відкладених подій; мінімум пулів QF
+скинути не дає — він рахується від старту МК, тож для прогону пули дивляться після `RESET` плати.
+```text
+QUEUE <AO> max_used=<n>/<довжина черги>
+DEFER <AO> min_free=<n>/<місткість>
+POOL <номер> min_free=<n>/<блоків>
+LOST lines=<n> logs=<n>
+```
+*Приклад* (плата, збірка `2f868a8` — гілка I02 до H04 / H05, тож задачі ЛР4 `logger`, `env` ще є, а `QSTAT`
+обробляє `cmd`; простій 1 хв після `RESET`, команди `TASKS`, `MEM`, `QSTAT`; в `MEM` показано лише рядки AO):
+```text
+TASK name=I2cBus prio=8 runtime=372687520 pct=14.2
+TASK name=Flash prio=5 runtime=37899 pct=0.0
+TASK name=Storage prio=4 runtime=21030 pct=0.0
+TASK name=LogSink prio=3 runtime=19345 pct=0.0
+TASK name=QpProbe prio=1 runtime=53396 pct=0.0
+TASK name=IDLE prio=0 runtime=2230878240 pct=84.8
+STACK task=I2cBus reserved=1020 used=324 free=696
+STACK task=Flash reserved=1020 used=440 free=580
+STACK task=Storage reserved=1404 used=628 free=776
+STACK task=LogSink reserved=1276 used=548 free=728
+STACK task=QpProbe reserved=636 used=156 free=480
+QUEUE I2cBus max_used=1/8
+QUEUE Flash max_used=1/8
+QUEUE Storage max_used=1/16
+QUEUE LogSink max_used=1/12
+QUEUE QpProbe max_used=1/4
+DEFER Storage min_free=16/17
+DEFER Storage_cmd min_free=5/5
+POOL 1 min_free=28/32
+POOL 2 min_free=7/8
+LOST lines=0 logs=0
+```
+У простої кожна черга AO мала щонайбільше одну подію, у пулах лишалось 28 / 32 і 7 / 8 блоків. Повний вивід
+`TASKS` / `MEM` містить і задачі ЛР4 (`buttons`, `security`, `fsm`, `cmd`, `env`, `logger`, `camera`, `Tmr_Svc`).
+`I2cBus` з 14,2 % CPU у простої — це обміни з MPU-6050 кожні 20 мс, які в ЛР4 виконувала сама задача `security`
+(7,7 % у `S1-rtos-r2`); тепер `security` лише чекає `BUS_DONE` (0,4 %). Чому разом виходить більше, ніж у ЛР4, — розбір у S1 ЛР5. Після H04 `QSTAT` переходить у таблицю
+команд `Console` (`console_bridge.c`) без зміни формату.
+* `QUEUE` — найбільша кількість подій у черзі AO. Порт `ports/freertos` не підтримує `QActive_getQueueMin()`,
+  тому її ловить `traceQUEUE_RECEIVE` (`FreeRTOSConfig.h`, `SL_QP_QUEUE_TRACE = 1`): кількість росте, поки задача
+  AO не працює, і зменшується, лише коли вона забирає подію, тож максимум у момент забирання й є найбільшою
+  заповненістю (разом із подією, яку забирають). Рядки — від вищого пріоритету AO до нижчого; черга з'являється
+  після `BSP_traceAo()` у `bsp.c`.
+* `DEFER` — мінімальний запас черги відкладених подій (`deferQ.nMin`); місткість = довжина + 1 (`frontEvt`).
+  Чергу реєструє її AO через `BSP_traceDefer()` (`ao.h`): `Storage` — `DEFER Storage` (записи журналу, `recs`)
+  і `DEFER Storage_cmd` (команди журналу, `cmds`).
+* `POOL` — `QF_getPoolMin()`, номер пулу — порядок `QF_poolInit()` (за зростанням блоку, `qp-design.md` §5.3).
+* `LOST lines=` — рядки логу, які AO не змогли передати (`AoLog_Rejected()`: немає блоку в пулі або місця в черзі
+  `Console`); `logs=` — записи журналу, відкинуті через повну чергу (`SmartLock_JournalDropped()`).
+* `max_used` = довжина або `min_free = 0` означає: наступна подія дала б `Q_onError` або втрату.
+
+*Регулярні вирази:* `^QUEUE (\S+) max_used=(\d+)/(\d+)$`, `^DEFER (\S+) min_free=(\d+)/(\d+)$`,
+`^POOL (\d+) min_free=(\d+)/(\d+)$`, `^LOST lines=(\d+) logs=(\d+)$`.
+
+Наприкінці прогонів ЛР5: `--end "STATS,MEM,TASKS,QSTAT"` (`docs/lab_5/qp-scenarios.md`).
+
+### 3.9. Метрики часу ЛР5: очікування ресурсу, джитер, реакція, хронологія AO (I03)
+
+Ті самі методи, що в ЛР3–ЛР4 (DWT, `EVT`, службові піни; методичка ЛР5 §8.1–8.2). Рядки й імена не змінюються —
+міняється лише місце виміру в AO.
+
+**Очікування доступу до шини** — у клієнті від надсилання `BUS_REQ` / `FLASH_REQ` до отримання `BUS_DONE` /
+`FLASH_DONE` (`App/ao/ao_meter.h`; аналог очікування м'ютекса `mI2c` / `mSpi` у ЛР4). Підсумок — у `STATS`:
+```text
+DIAG name=i2cbus … wait_avg_us=<мкс> wait_max_us=<мкс> lock_timeouts=<n> wait_n=<n>
+DIAG name=flash … wait_avg_us=<мкс> wait_max_us=<мкс> … storage_held=<n> wait_n=<n>
+```
+`wait_n` — кількість запитів у підсумку (без нього середнє не порівняти з `lab4`). `DIAG name=flash` — очікування
+задач ЛР4 через місток; очікування самого `Storage` — `flash_wait_max_us` у `Storage_stats()`.
+Пара `EVT` на кожен запит — лише у вимірювальній збірці `EXTRA_DEFS="-DSL_WAIT_EVT=1"`: у S3 це сотні рядків
+за секунду (MPU-6050 кожні 20 мс, сторінки кадру), і в звичайній прошивці вони навантажили б UART, чого немає
+в `lab4` (там очікування `mI2c` — теж лише підсумком, `comparison.md`). Мітки часу беруться з DWT у момент
+запиту й відповіді, а друкуються після відповіді, тож друк вимір не зсуває:
+```text
+EVT t_us=<запит> name=bus_req            EVT t_us=<відповідь> name=bus_done             # задачі ЛР4 через I2cBus
+EVT t_us=<запит> name=flash_req          EVT t_us=<відповідь> name=flash_done           # задачі ЛР4 через Flash
+EVT t_us=<запит> name=flash_req_storage  EVT t_us=<відповідь> name=flash_done_storage   # AO Storage
+```
+Обробка: `python3 scripts/parse_uart_logs.py <лог> --pair bus_req:bus_done` (і так само для інших пар).
+Задачі ЛР4 ходять до шини по черзі (м'ютекс містка), тому їхні пари не перекриваються; AO-клієнт, чиї запити
+можуть іти одночасно з іншими, отримує власні імена (`<ресурс>_req_<клієнт>`), як `Storage`.
+
+**Джитер `security`** — рядок `JITTER name=security …` (§3.4) без змін. Рахує `Sched_RunTask()` на початку
+проходу періоду: у задачі ЛР4 — одразу після `vTaskDelayUntil()`, в AO `Security` (K04) — на початку обробки
+`TICK_SIG` (методичка ЛР5 §8.1). Те саме для `env` (`ENV_TICK_SIG`).
+
+**Реакція на B1** — як у ЛР4 (§3.3): t0 — мітка DWT в EXTI ISR (`ev_mark`, `platform_io.c`; незалежно — фронт
+PC13 на аналізаторі), t1 — в обробнику: імпульс на PB1 `PROBE_REACT` і пара `EVT … btn_b1_press` /
+`btn_b1_handled`, підсумок `STAT name=btn_b1_lat`. Так само `pir_trig` / `pir_handled`. В AO `Buttons` /
+`Security` (K03, K04) це той самий виклик, що в `take()` (`app_tasks.c`), — в обробнику події від ISR.
+
+**Хронологія AO** (для діаграми послідовності, §8.2) — збірка `EXTRA_DEFS="-DSL_QP_PRIO_TRACE=1"`:
+`traceTASK_SWITCHED_IN` виводить пріоритет задачі, що отримала CPU, двійковим кодом на 4 піни (`bsp.c`,
+`BSP_TracePrio`). Рівнів 0…10 (`IDLE` = 0, AO 1…9, вікно зйомки Camera = 10), тому 4 біти, а не 3, як у прикладі
+методички. Несумісна із `SL_RTOS_TRACE`, `SL_OS_COST` і збірками сценаріїв ОС (`#error`). Канали аналізатора
+(пропозиція I03, погодити з Собковичем):
+
+| Біт | Пін | Роз'єм | Канал (пропозиція) |
+|---|---|---|---|
+| 0 | PB0 | A3 (CN7-34) | D0 |
+| 1 | PB7 | CN7-21 | D1 |
+| 2 | PB3 | CN10-31 (D3; SWO не використовується) | D2 |
+| 3 | PA15 | CN7-17 (JTDI; SWD — PA13 / PA14) | D3 |
+
+Решта каналів — як у S3 (`baseline-lab4.md` §1.2): B1 PC13, PB1 `PROBE_REACT`, PB2 `PROBE_CAMERA`, PIR PA0 або
+UART TX. У PulseView — декодер **Parallel** (D0…D3, без такту, `wordsize` 4): значення шини = пріоритет задачі,
+пріоритети AO — `firmware/App/ao.h` (`enum AoPrio`), задач ЛР4, що ще не стали AO, — `app_rtos_cfg.h`. `uxPriority` —
+поточний пріоритет: під успадкуванням м'ютекса видно піднятий рівень. Вартість — два записи BSRR на перемикання
+(≈ 0,1 мкс), але збірка вимірювальна: у S1–S3 і порівняльній таблиці її не використовують.
+
+*Приклади з плати* — після прогону (I03): `DIAG name=i2cbus` / `flash` зі `STATS`, пари з `SL_WAIT_EVT=1`, запис
+`SL_QP_PRIO_TRACE=1` у `docs/captures/qp/`.
 
 ---
 

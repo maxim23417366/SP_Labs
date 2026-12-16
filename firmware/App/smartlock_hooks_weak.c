@@ -19,6 +19,7 @@
 #include "dht11.h"
 #include "event_queue.h"
 #include "platform.h"
+#include "sl_security.h"
 
 #define DHT_THRESHOLD_US 48U   /* як у stand_test.c: HIGH > 48 мкс = 1 */
 
@@ -40,6 +41,16 @@ __attribute__((weak)) bool SmartLock_FsmStep(uint32_t now_ms)
 __attribute__((weak)) void SmartLock_ServoMoved(uint32_t now_ms)
 {
     (void)now_ms;
+}
+
+__attribute__((weak)) uint32_t SmartLock_IrqWakeLost(void)
+{
+    return 0U;
+}
+
+__attribute__((weak)) void SmartLock_IrqEdgeTaken(uint8_t which)
+{
+    (void)which;
 }
 
 __attribute__((weak)) bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
@@ -69,6 +80,26 @@ __attribute__((weak)) bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge
         (void)mpu6050_read_raw(&app_devices.mpu, &raw);   /* 14 байт по I2C ≈ 1,7 мс при 100 кГц */
     }
     return true;
+}
+
+/* ЛР5 (K04): частини проходу security для AO (sl_security.h). Без модуля — як слабка
+ * SmartLock_SecurityEdgePoll(): PIR → MOTION, MPU не читається */
+__attribute__((weak)) bool SlSecurity_PollInputs(uint32_t now_ms, bool pir_edge)
+{
+    return SmartLock_SecurityEdgePoll(now_ms, pir_edge, false);
+}
+
+__attribute__((weak)) bool SlSecurity_MpuDue(uint32_t now_ms)
+{
+    (void)now_ms;
+    return false;
+}
+
+__attribute__((weak)) void SlSecurity_MpuSample(uint32_t now_ms, dev_status_t st, const mpu6050_raw_t *raw)
+{
+    (void)now_ms;
+    (void)st;
+    (void)raw;
 }
 
 __attribute__((weak)) bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)

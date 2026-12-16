@@ -1,0 +1,38 @@
+@startuml console
+' code: firmware/App/ao/ao_console.c Console
+title AO Console — власник USART2
+hide empty description
+
+state ready
+state printing
+state delegated
+
+ready : entry / recall команди, що чекала
+ready : LINE [відповідь не потрібна: d, e, z,\nLOG ERASE] / LOG_CMD до Storage
+ready : LOG_LINE / надрукувати; немає місця —\nзапам'ятати, новіші відкласти
+ready : TX_SPACE / додрукувати рядок, recall наступного
+ready : LOG_POLL (щоразу через 10 мс) / фонові\nрядки (EVT, LOAD, кадр)
+ready : PRINT (запізнілий)
+
+printing : entry / надіслати собі PRINT
+printing : exit / мітка uart_cmd_tx
+printing : PRINT [є ще рядки] / до 4 рядків\nвідповіді, знову PRINT
+printing : LOG_LINE / надрукувати між рядками\nабо відкласти
+printing : TX_SPACE, LOG_POLL / продовжити
+printing : LINE / defer
+
+delegated : LOG_LINE / надрукувати або відкласти
+delegated : TX_SPACE, LOG_POLL / продовжити
+delegated : LINE / defer
+delegated : PRINT (запізнілий)
+
+[*] --> ready
+ready --> printing : LINE [команда Console] /\nмітка uart_cmd_rx
+printing --> ready : PRINT [відповідь закінчено]
+ready --> delegated : LINE [STATS, CAM …,\nклавіша] / доручити задачі cmd
+delegated --> ready : CMD_DONE
+
+note right of ready : ігнорує: CMD_DONE
+note right of printing : ігнорує: CMD_DONE
+note right of delegated : ігнорує: нічого.\nСтан існує до K06
+@enduml

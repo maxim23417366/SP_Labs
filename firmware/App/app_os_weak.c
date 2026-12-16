@@ -44,6 +44,10 @@ __attribute__((weak)) void App_CaptureEnd(void)
 {
 }
 
+__attribute__((weak)) void App_CaptureLineDone(void)
+{
+}
+
 __attribute__((weak)) void App_CaptureLineGap(uint32_t next_line_us)
 {
     (void)next_line_us;
@@ -59,6 +63,12 @@ __attribute__((weak)) void App_OsPrintMem(void)
 }
 
 __attribute__((weak)) bool App_OsTasksCommand(const char *line)
+{
+    (void)line;
+    return false;
+}
+
+__attribute__((weak)) bool App_OsQstatCommand(const char *line)
 {
     (void)line;
     return false;

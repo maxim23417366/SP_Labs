@@ -73,6 +73,8 @@ flash_res_t FlashClient_done(flash_client_t *c, FlashDoneEvt const *e, dev_statu
         return FLASH_RES_STALE;
     }
     AoMeter_stop(&c->wait);
+    /* I03: лише SL_WAIT_EVT=1; власне ім'я — запити Storage перекриваються з запитами задач ЛР4 */
+    AoMeter_logPair(&c->wait, "flash_req_storage", "flash_done_storage");
     *st = e->st;
     if (e->busy)
     {

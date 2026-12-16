@@ -12,11 +12,13 @@
 fake_dvp_t fake_dvp;
 
 static int pclk_dead;   /* PCLK завмер і більше не тактує (до fake_dvp_reset) */
+static int32_t s_isr_line = -1;   /* лінія, на фронті якої ISR уже була */
 
 void fake_dvp_reset(uint32_t line_bytes, uint32_t height)
 {
   memset(&fake_dvp, 0, sizeof(fake_dvp));
   pclk_dead = 0;
+  s_isr_line = -1;
   fake_dvp.line_bytes      = line_bytes;
   fake_dvp.height          = height;
   fake_dvp.half_period     = 2U;
@@ -136,6 +138,22 @@ static dvp_state_t step(void)
   if (pclk_dead)
   {
     st.pclk = 0U;
+  }
+
+  /* ISR на фронті HREF: лише без маски і лише раз на лінію */
+  if ((fake_dvp.isr_steps != 0U) && (fake_dvp.irq_depth == 0U) && (st.href != 0U) &&
+      (st.line != s_isr_line))
+  {
+    s_isr_line = st.line;
+    fake_dvp.isr_hits++;
+    fake_dvp.step += fake_dvp.isr_steps;
+    fake_platform.cycles += fake_dvp.isr_steps * fake_dvp.cycles_per_read;
+    s = fake_dvp.start_step + fake_dvp.step;
+    st = state_at(s);
+  }
+  else if (st.href != 0U)
+  {
+    s_isr_line = st.line;   /* фронт цієї лінії пройшов під маскою */
   }
 
   fake_dvp.step++;

@@ -90,6 +90,8 @@ void Console_ctor(const console_port_t *port, const console_cmd_t *cmds, size_t 
     QTimeEvt_ctorX(&me->log_poll, &me->super, LOG_POLL_SIG, 0U);
     QEQueue_init(&me->lines, me->lines_sto, Q_DIM(me->lines_sto));
     QEQueue_init(&me->logs, me->logs_sto, Q_DIM(me->logs_sto));
+    BSP_traceDefer("Console", &me->lines);       /* I02: DEFER у QSTAT — рядки команд */
+    BSP_traceDefer("Console_log", &me->logs);    /* рядки логу, поки друкується відповідь команди */
     me->port = port;
     me->cmds = cmds;
     me->n_cmds = n_cmds;

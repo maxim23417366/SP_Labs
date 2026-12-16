@@ -23,6 +23,12 @@ typedef struct
   platform_cam_cfg_t    last_cfg;
   size_t                last_cap;
   void                (*on_capture)(void);   /* ЛР4: «витіснення» посеред захоплення (команда CAM … з cmd) */
+  /* ЛР5 (K05): кадр по кроках (Platform_CameraStart / Search / Line / Finish) */
+  uint32_t              search_polls;    /* скільки викликів Search до знайденого VSYNC */
+  uint32_t              searches;        /* викликів Search від reset */
+  uint32_t              lines_read;      /* викликів Line від reset */
+  uint16_t              fail_at_line;    /* 1… — на цій лінії Line повертає помилку status; 0 — ні */
+  int                   window;          /* вікно між Search == 1 і Finish */
 } fake_camera_t;
 
 extern fake_camera_t fake_camera;

@@ -71,6 +71,14 @@ void CaptureGate_LineGap(uint32_t next_line_us)
     }
 }
 
+void CaptureGate_LineDone(void)
+{
+    if (s_depth != 0U)
+    {
+        App_CaptureLineDone();
+    }
+}
+
 void CaptureGate_NoteLateLines(uint32_t n)
 {
     s_stats.late_lines += n;

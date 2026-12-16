@@ -41,6 +41,7 @@ void Flash_ctor(w25q64_t *dev)
     QActive_ctor(&me->super, Q_STATE_CAST(&Flash_initial));
     QTimeEvt_ctorX(&me->recover, &me->super, FLASH_RECOVER_SIG, 0U);
     QEQueue_init(&me->held, me->held_sto, Q_DIM(me->held_sto));
+    BSP_traceDefer("Flash", &me->held);          /* I02: DEFER у QSTAT — запити, відкладені у вікні зйомки */
     me->dev = dev;
 }
 

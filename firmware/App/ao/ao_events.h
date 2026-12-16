@@ -130,6 +130,24 @@ typedef struct
     uint8_t cmd;           /* journal_cmd_t */
 } LogCmdEvt;
 
+/* ---- Camera (K05) ------------------------------------------------------------------ */
+
+/* CAPTURE_REQ і CANCEL: кадр для запису тривоги alarm_id (номер у журналі) */
+typedef struct
+{
+    QEvt     super;
+    uint32_t alarm_id;
+} CaptureReqEvt;
+
+/* Результат кадру: рівно один на прийнятий CAPTURE_REQ, якщо його не скасовано (CANCEL) */
+typedef struct
+{
+    QEvt     super;
+    uint32_t event_id;   /* ID запису тривоги в журналі */
+    uint32_t frame_id;   /* ID кадру у FrameStore; лише для SL_CAM_OK */
+    uint8_t  status;     /* sl_cam_status_t */
+} CaptureDoneEvt;
+
 /* ---- Console --------------------------------------------------------------------- */
 
 #define AO_LOG_TEXT   160U   /* найдовший рядок логу з "\r\n" і нулем */

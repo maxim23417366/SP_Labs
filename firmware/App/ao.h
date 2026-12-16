@@ -30,11 +30,7 @@ enum AoPrio
     AO_PRIO_LOCK     = 6U,
     AO_PRIO_SECURITY = 7U,
     AO_PRIO_I2CBUS   = 8U,
-    AO_PRIO_BUTTONS  = 9U,
-
-    /* K02: тестовий AO з часовою подією. Займає рівень Camera, доки її немає (K05);
-     * K05 прибирає QpProbe разом із цим рядком. */
-    AO_PRIO_PROBE    = AO_PRIO_CAMERA
+    AO_PRIO_BUTTONS  = 9U
 };
 
 /* Рівень FreeRTOS вікна зйомки (qp-design.md §6.1): вище за всі AO, жодному AO не належить */
@@ -46,13 +42,12 @@ enum Signals
     /* публіковані (QACTIVE_PUBLISH / QActive_subscribe) */
     CAPTURE_WIN_OPEN_SIG = Q_USER_SIG,   /* Camera → Env: почалося читання ліній */
     CAPTURE_WIN_CLOSE_SIG,               /* Camera → Env: вікно закрито */
+    SERVO_MOVED_SIG,                     /* Lock → Security (K04): засувка рушила, геркону на час руху не вірити */
     MAX_PUB_SIG,
 
     /* пряме надсилання */
-    PROBE_TICK_SIG = MAX_PUB_SIG,        /* K02: часова подія QpProbe */
-
     /* AO-власники й Env (H02–H05); типи подій — ao/ao_events.h */
-    BUS_REQ_SIG,                        /* → I2cBus: BusReqEvt */
+    BUS_REQ_SIG = MAX_PUB_SIG,          /* → I2cBus: BusReqEvt */
     BUS_DONE_SIG,                       /* I2cBus → клієнт: BusDoneEvt */
     BUS_RECOVER_SIG,                    /* часова: спроба відновити шину (fault) */
 
@@ -89,6 +84,21 @@ enum Signals
     EXIT_TIMEOUT_SIG,                   /* часова Lock: кінець відліку 15 с (FR-03) */
     CAM_TIMEOUT_SIG,                    /* часова Lock: тайм-аут кадру 10 с / повтор запису результату */
 
+    /* Buttons і Security (K04) */
+    BTN_EDGE_SIG,                       /* EXTI B1 / кнопок коду → Buttons: фронт (статична) */
+    BTN_TIMEOUT_SIG,                    /* часова Buttons: дедлайн антидребезгу / тайм-аут коду */
+    PIR_EDGE_SIG,                       /* EXTI PIR / MPU_INT → Security: фронт (статична) */
+    SEC_TICK_SIG,                       /* часова Security: період 20 мс */
+
+    /* Camera (K05) */
+    CAPTURE_REQ_SIG,                    /* Lock → Camera: кадр для тривоги (CaptureReqEvt) */
+    CANCEL_SIG,                         /* Lock → Camera: результату вже не чекають (CaptureReqEvt) */
+    CAM_CMD_SIG,                        /* Console → Camera: команда CAM … (LineEvt) */
+    CHUNK_SIG,                          /* Camera → собі: наступний крок кадру (статична) */
+    LINE_DUE_SIG,                       /* часова Camera: скоро наступна лінія кадру */
+    OP_TIMEOUT_SIG,                     /* часова Camera: операція триває задовго */
+    CAM_WAIT_SIG,                       /* часова Camera: пауза після скидання OV7670, сходження AEC, повтор */
+
     MAX_SIG
 };
 
@@ -105,12 +115,20 @@ enum Signals
 #define MS(ms_)           ((uint32_t)((((uint32_t)(ms_)) * AO_TICKS_PER_SEC + 999U) / 1000U))
 
 /* ---- Активні об'єкти ------------------------------------------------------------ */
-extern QActive * const AO_QpProbe;
 extern QActive * const AO_I2cBus;
 extern QActive * const AO_Flash;
 extern QActive * const AO_Storage;
 extern QActive * const AO_Console;
 extern QActive * const AO_Env;
 extern QActive * const AO_Lock;
+extern QActive * const AO_Buttons;
+extern QActive * const AO_Security;
+extern QActive * const AO_Camera;
+
+/* ---- Метрики QSTAT (I02, методичка §8.4) ------------------------------------------ */
+/* AO з чергою відкладених подій (Storage; Console, якщо H04 обере defer) реєструє її один раз
+ * після QEQueue_init() — рядок «DEFER <name> min_free=<deferQ.nMin>/<місткість>» у QSTAT.
+ * Черги самих AO і пули реєструє bsp.c (BSP_traceAo / BSP_tracePool, Core/Inc/qp_metrics.h). */
+void BSP_traceDefer(char const * const name, QEQueue const * const q);
 
 #endif /* AO_H */

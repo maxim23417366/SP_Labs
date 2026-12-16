@@ -162,6 +162,8 @@ void Storage_AoCtor(flash_log_t *log, bool ready, uint32_t next_id)
     QTimeEvt_ctorX(&me->poll, &me->super, FLASH_POLL_SIG, 0U);
     QEQueue_init(&me->recs, me->recs_sto, Q_DIM(me->recs_sto));
     QEQueue_init(&me->cmds, me->cmds_sto, Q_DIM(me->cmds_sto));
+    BSP_traceDefer("Storage", &me->recs);        /* I02: DEFER у QSTAT — записи журналу */
+    BSP_traceDefer("Storage_cmd", &me->cmds);    /* команди журналу (LOG ERASE, дамп) */
     FlashClient_init(&me->flash, &me->super);
     me->log = log;
     me->ready = ready;

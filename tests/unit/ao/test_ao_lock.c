@@ -4,10 +4,11 @@
   *          FR-11, FR-13, кадр тривоги, ті самі записи журналу, що в ЛР4 (test_sl_fsm.c).
   *
   *          Storage тут — дубль: Storage_post() записує запис і, якщо є replyTo, одразу
-  *          відповідає LOG_ID з наступним номером. Камера — слабка заглушка sl_camera_link.c
-  *          (SmartLock_CameraStubSetAccept), її результат — SmartLock_OnCameraResult(), як
-  *          у задачі camera ЛР4.
+  *          відповідає LOG_ID з наступним номером. Камера (K05) — дубль AO Camera: запам'ятовує
+  *          CAPTURE_REQ / CANCEL, а зайнята (cam_accept(false)) одразу відповідає CAPTURE_DONE з
+  *          REJECTED; результат кадру тест надсилає сам (cam_result).
   */
+#include <stddef.h>
 #include <string.h>
 #include "unity.h"
 #include "ao_events.h"
@@ -53,6 +54,75 @@ bool Storage_post(QActive *replyTo, uint16_t tag, const sl_log_rec_t *rec)
         QACTIVE_POST(replyTo, &d->super, NULL);
     }
     return true;
+}
+
+/* ---- дубль AO Camera (K05) ------------------------------------------------------- */
+
+static struct
+{
+    QActive  super;
+    bool     accept;
+    unsigned calls;      /* CAPTURE_REQ */
+    unsigned cancels;    /* CANCEL */
+    uint32_t last_id;
+} cam;
+
+QActive * const AO_Camera = &cam.super;
+
+static QState cam_run(void *me, QEvt const *e)
+{
+    (void)me;
+    if (e->sig == CAPTURE_REQ_SIG)
+    {
+        cam.calls++;
+        cam.last_id = Q_EVT_CAST(CaptureReqEvt)->alarm_id;
+        if (!cam.accept)
+        {
+            CaptureDoneEvt *d = Q_NEW(CaptureDoneEvt, CAPTURE_DONE_SIG);
+
+            d->event_id = cam.last_id;
+            d->frame_id = 0U;
+            d->status = (uint8_t)SL_CAM_ERR_REJECTED;
+            QACTIVE_POST(AO_Lock, &d->super, NULL);
+        }
+        return Q_HANDLED();
+    }
+    if (e->sig == CANCEL_SIG)
+    {
+        cam.cancels++;
+        return Q_HANDLED();
+    }
+    return Q_SUPER(&QHsm_top);
+}
+
+static QState cam_initial(void *me, void const *par)
+{
+    (void)me;
+    (void)par;
+    return Q_TRAN(&cam_run);
+}
+
+static void cam_start(void)
+{
+    memset(&cam.accept, 0, sizeof(cam) - offsetof(__typeof__(cam), accept));
+    QActive_ctor(&cam.super, Q_STATE_CAST(&cam_initial));
+    ao_host_start(&cam.super, AO_PRIO_CAMERA, 8U);
+}
+
+static void cam_accept(bool on)
+{
+    cam.accept = on;
+}
+
+/* Результат кадру від Camera */
+static void cam_result(uint32_t id, uint32_t frame_id, sl_cam_status_t status)
+{
+    CaptureDoneEvt *d = Q_NEW(CaptureDoneEvt, CAPTURE_DONE_SIG);
+
+    d->event_id = id;
+    d->frame_id = frame_id;
+    d->status = (uint8_t)status;
+    QACTIVE_POST(AO_Lock, &d->super, NULL);
 }
 
 /* ---- допоміжне ------------------------------------------------------------------ */
@@ -133,9 +203,9 @@ void setUp(void)
     s_next_seq = 1U;
     s_refuse = 0U;
     s_no_id = false;
-    SmartLock_CameraStubReset();
     SmartLock_EventsInit();
     ao_host_reset(32U, 4U);
+    cam_start();
     Lock_ctor();
     ao_host_start(AO_Lock, AO_PRIO_LOCK, 12U);
     (void)ao_host_run();
@@ -160,6 +230,7 @@ static void test_events_posted_before_start_are_not_lost(void)
 {
     /* задачі ЛР4 поклали подію в кільце до старту Lock (міст ще не працював) */
     ao_host_reset(32U, 4U);
+    cam_start();
     Lock_ctor();
     TEST_ASSERT_FALSE(SmartLock_LockRunning());
     TEST_ASSERT_TRUE(SmartLock_PostEvent(SL_EV_DOOR_CLOSED, 0U));
@@ -276,7 +347,7 @@ static void test_codes_and_alarms_ignored_outside_locked(void)
     post(SL_EV_TAMPER, 1U);
     TEST_ASSERT_EQUAL_UINT(0U, s_n);
     TEST_ASSERT_EQUAL_UINT32(4U, stats().ignored);
-    TEST_ASSERT_EQUAL_UINT(0U, SmartLock_CameraStubCalls());
+    TEST_ASSERT_EQUAL_UINT(0U, cam.calls);
 }
 
 static void test_forced_open_in_locked_without_photo(void)
@@ -286,7 +357,7 @@ static void test_forced_open_in_locked_without_photo(void)
     TEST_ASSERT_EQUAL_UINT8(SL_STATE_LOCKED, state());
     TEST_ASSERT_EQUAL_UINT(1U, count(SL_LOG_FORCED_OPEN));
     TEST_ASSERT_EQUAL_UINT(0U, count(SL_LOG_DOOR_OPEN));
-    TEST_ASSERT_EQUAL_UINT(0U, SmartLock_CameraStubCalls());
+    TEST_ASSERT_EQUAL_UINT(0U, cam.calls);
 
     post(SL_EV_DOOR_OPEN, 0U);   /* повтор того самого стану */
     TEST_ASSERT_EQUAL_UINT(1U, count(SL_LOG_FORCED_OPEN));
@@ -306,15 +377,15 @@ static void test_env_warning_logged_in_any_state(void)
 static void test_motion_logs_and_requests_one_frame_then_photo(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 5U);
     {
         uint32_t id = last(SL_LOG_MOTION)->seq;
 
-        TEST_ASSERT_EQUAL_UINT(1U, SmartLock_CameraStubCalls());
-        TEST_ASSERT_EQUAL_UINT32(id, SmartLock_CameraStubLastId());
+        TEST_ASSERT_EQUAL_UINT(1U, cam.calls);
+        TEST_ASSERT_EQUAL_UINT32(id, cam.last_id);
 
-        SmartLock_OnCameraResult(id, 9U, SL_CAM_OK);   /* задача camera ЛР4 */
+        cam_result(id, 9U, SL_CAM_OK);   /* задача camera ЛР4 */
         (void)ao_host_run();
         TEST_ASSERT_EQUAL_UINT32(9U, last(SL_LOG_PHOTO)->arg);
         TEST_ASSERT_EQUAL_UINT32(id, last(SL_LOG_PHOTO)->ref);
@@ -325,15 +396,15 @@ static void test_motion_logs_and_requests_one_frame_then_photo(void)
 static void test_tamper_also_takes_photo(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_TAMPER, 3U);
-    TEST_ASSERT_EQUAL_UINT32(last(SL_LOG_TAMPER)->seq, SmartLock_CameraStubLastId());
+    TEST_ASSERT_EQUAL_UINT32(last(SL_LOG_TAMPER)->seq, cam.last_id);
 }
 
 static void test_camera_rejects_photo_err_rejected(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(false);
+    cam_accept(false);
     post(SL_EV_MOTION, 1U);
     TEST_ASSERT_EQUAL_UINT32(SL_CAM_ERR_REJECTED, last(SL_LOG_PHOTO_ERR)->arg);
     TEST_ASSERT_EQUAL_UINT32(last(SL_LOG_MOTION)->seq, last(SL_LOG_PHOTO_ERR)->ref);
@@ -343,10 +414,10 @@ static void test_camera_rejects_photo_err_rejected(void)
 static void test_second_alarm_while_frame_in_flight_gets_photo_err(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
     post(SL_EV_TAMPER, 2U);
-    TEST_ASSERT_EQUAL_UINT(1U, SmartLock_CameraStubCalls());   /* камера одна: запит не дублюється */
+    TEST_ASSERT_EQUAL_UINT(1U, cam.calls);   /* камера одна: запит не дублюється */
     TEST_ASSERT_EQUAL_UINT(1U, count(SL_LOG_TAMPER));
     TEST_ASSERT_EQUAL_UINT32(last(SL_LOG_TAMPER)->seq, last(SL_LOG_PHOTO_ERR)->ref);
     TEST_ASSERT_EQUAL_UINT32(SL_CAM_ERR_REJECTED, last(SL_LOG_PHOTO_ERR)->arg);
@@ -359,7 +430,7 @@ static void test_photo_timeout_then_late_result_ignored(void)
     uint32_t id;
 
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
     id = last(SL_LOG_MOTION)->seq;
     wait_ms(TBD_CAM_RESULT_TIMEOUT_MS);
@@ -367,22 +438,22 @@ static void test_photo_timeout_then_late_result_ignored(void)
     wait_ms(1U);
     TEST_ASSERT_EQUAL_UINT32(SL_CAM_ERR_TIMEOUT, last(SL_LOG_PHOTO_ERR)->arg);
 
-    SmartLock_OnCameraResult(id, 4U, SL_CAM_OK);   /* запізнілий (сценарій 9.3.6) */
+    cam_result(id, 4U, SL_CAM_OK);   /* запізнілий (сценарій 9.3.6) */
     (void)ao_host_run();
     TEST_ASSERT_EQUAL_UINT(0U, count(SL_LOG_PHOTO));
     TEST_ASSERT_EQUAL_UINT32(1U, stats().cam.unknown);
 
     /* після тайм-ауту нова тривога знову отримує кадр */
     post(SL_EV_MOTION, 2U);
-    TEST_ASSERT_EQUAL_UINT(2U, SmartLock_CameraStubCalls());
+    TEST_ASSERT_EQUAL_UINT(2U, cam.calls);
 }
 
 static void test_camera_failure_photo_err_with_status(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
-    SmartLock_OnCameraResult(SmartLock_CameraStubLastId(), 0U, SL_CAM_ERR_STORE);
+    cam_result(cam.last_id, 0U, SL_CAM_ERR_STORE);
     (void)ao_host_run();
     TEST_ASSERT_EQUAL_UINT32(SL_CAM_ERR_STORE, last(SL_LOG_PHOTO_ERR)->arg);
     TEST_ASSERT_EQUAL_UINT32(1U, stats().cam.failed);
@@ -391,20 +462,20 @@ static void test_camera_failure_photo_err_with_status(void)
 static void test_no_log_id_no_photo(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     s_no_id = true;   /* Storage: черга відкладених повна */
     post(SL_EV_MOTION, 1U);
-    TEST_ASSERT_EQUAL_UINT(0U, SmartLock_CameraStubCalls());
+    TEST_ASSERT_EQUAL_UINT(0U, cam.calls);
     TEST_ASSERT_EQUAL_UINT32(1U, stats().cam.skipped_no_id);
 }
 
 static void test_storage_refuses_alarm_no_photo(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     s_refuse = 1U;
     post(SL_EV_MOTION, 1U);
-    TEST_ASSERT_EQUAL_UINT(0U, SmartLock_CameraStubCalls());
+    TEST_ASSERT_EQUAL_UINT(0U, cam.calls);
     TEST_ASSERT_EQUAL_UINT32(1U, stats().cam.skipped_no_id);
 }
 
@@ -414,12 +485,12 @@ static void test_photo_logged_after_unlock(void)
     uint32_t id;
 
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
     id = last(SL_LOG_MOTION)->seq;
     post(SL_EV_CODE_OK, 1U);
     TEST_ASSERT_EQUAL_UINT8(SL_STATE_UNLOCKED, state());
-    SmartLock_OnCameraResult(id, 6U, SL_CAM_OK);
+    cam_result(id, 6U, SL_CAM_OK);
     (void)ao_host_run();
     TEST_ASSERT_EQUAL_UINT32(id, last(SL_LOG_PHOTO)->ref);
 }
@@ -428,10 +499,10 @@ static void test_photo_logged_after_unlock(void)
 static void test_photo_record_retried_when_storage_refuses(void)
 {
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
     s_refuse = 1U;
-    SmartLock_OnCameraResult(SmartLock_CameraStubLastId(), 8U, SL_CAM_OK);
+    cam_result(cam.last_id, 8U, SL_CAM_OK);
     (void)ao_host_run();
     TEST_ASSERT_EQUAL_UINT(0U, count(SL_LOG_PHOTO));
     wait_ms(TBD_CAMLINK_RETRY_MS + 1U);
@@ -441,22 +512,25 @@ static void test_photo_record_retried_when_storage_refuses(void)
     TEST_ASSERT_EQUAL_UINT(0U, count(SL_LOG_PHOTO_ERR));
 
     post(SL_EV_MOTION, 2U);   /* alarm закрито: новий кадр */
-    TEST_ASSERT_EQUAL_UINT(2U, SmartLock_CameraStubCalls());
+    TEST_ASSERT_EQUAL_UINT(2U, cam.calls);
 }
 
-/* Камера ЛР4 питає перед записом кадру у Flash: чужий і запізнілий кадр не пишеться (9.3.6) */
-static void test_awaiting_only_for_frame_in_flight(void)
+/* K05: тайм-аут кадру — CANCEL до Camera (щоб вона не писала кадр без посилання); результат
+ * у польоті — ні */
+static void test_timeout_cancels_frame_in_camera(void)
 {
     uint32_t id;
 
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
-    id = SmartLock_CameraStubLastId();
-    TEST_ASSERT_TRUE(SmartLock_CameraLinkAwaiting(id));
-    TEST_ASSERT_FALSE(SmartLock_CameraLinkAwaiting(id + 1U));
-    wait_ms(TBD_CAM_RESULT_TIMEOUT_MS + 1U);
-    TEST_ASSERT_FALSE(SmartLock_CameraLinkAwaiting(id));
+    id = cam.last_id;
+    wait_ms(TBD_CAM_RESULT_TIMEOUT_MS - 1U);
+    TEST_ASSERT_EQUAL_UINT(0U, cam.cancels);
+    wait_ms(2U);
+    TEST_ASSERT_EQUAL_UINT(1U, cam.cancels);
+    TEST_ASSERT_EQUAL_UINT32(id, cam.last_id);
+    TEST_ASSERT_EQUAL_UINT32(SL_CAM_ERR_TIMEOUT, last(SL_LOG_PHOTO_ERR)->arg);
 }
 
 /* Ті самі виміри, що в ЛР4: STAT evq_wait і EVT name=fsm_<подія> при обробці */
@@ -480,7 +554,7 @@ static void test_diag_matches_lock(void)
     unsigned pending;
 
     to_locked();
-    SmartLock_CameraStubSetAccept(true);
+    cam_accept(true);
     post(SL_EV_MOTION, 1U);
     TEST_ASSERT_TRUE(SmartLock_LockDiag(&st, &ig, &cr, &cam, &pending));
     TEST_ASSERT_EQUAL_UINT8(SL_STATE_LOCKED, st);
@@ -533,7 +607,7 @@ int main(void)
     RUN_TEST(test_storage_refuses_alarm_no_photo);
     RUN_TEST(test_photo_logged_after_unlock);
     RUN_TEST(test_photo_record_retried_when_storage_refuses);
-    RUN_TEST(test_awaiting_only_for_frame_in_flight);
+    RUN_TEST(test_timeout_cancels_frame_in_camera);
     RUN_TEST(test_taken_event_measured_like_lr4);
     RUN_TEST(test_diag_matches_lock);
     RUN_TEST(test_bridge_drops_when_queue_full);

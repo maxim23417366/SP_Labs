@@ -573,6 +573,145 @@ static void test_window_flag_is_set_only_while_reading_lines(void)
   TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
 }
 
+/* short_frame (K04, стенд): переривання на самому фронті HREF затримувало його виявлення, перші байти
+ * лінії губились, а лінія не позначалась late. Тепер фронт лінії з передбаченням ловиться під маскою:
+ * ISR на фронті лишається можливою лише для перших двох ліній кадру (кроку ще немає) */
+static void isr_count_from_frame_start(void)
+{
+  fake_dvp.isr_hits = 0U;   /* до VSYNC модель пройшла попередній кадр — його фронти не рахуємо */
+}
+
+static void test_isr_at_href_rise_does_not_cut_predicted_lines(void)
+{
+  platform_cam_result_t r;
+  platform_cam_status_t st;
+
+  fake_dvp.blank_steps = 20000U;   /* гасіння ≈ 2 мс при 96 МГц: є час до маски без неї */
+  fake_dvp.isr_steps = 9U;         /* «ISR» ≈ 2 байти лінії */
+  cfg.href_timeout_us = 5000U;
+  cfg.vsync_timeout_us = 200000U;
+  cfg.on_frame_start = isr_count_from_frame_start;
+  st = Platform_CameraCapture(&cfg, buf, sizeof(buf), &r);
+  TEST_ASSERT_EQUAL_UINT32(2U, fake_dvp.isr_hits);      /* лише лінії 0 і 1 */
+  TEST_ASSERT_EQUAL_UINT16(2U, r.short_lines);
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_SHORT_FRAME, st);
+  for (uint32_t y = 2U; y < H; y++)
+  {
+    for (uint32_t x = 0U; x < LINE; x++)
+    {
+      TEST_ASSERT_EQUAL_HEX8(fake_dvp_byte(y, x), buf[y * LINE + x]);
+    }
+  }
+  TEST_ASSERT_EQUAL_UINT32(fake_dvp.irq_saves, fake_dvp.irq_restores);
+  TEST_ASSERT_EQUAL_UINT32(1U, fake_dvp.irq_depth_max);
+}
+
+/* ---- ЛР5 (K05): кадр по кроках (AO Camera) ------------------------------------------- */
+
+static void test_steps_give_the_same_frame_as_blocking_capture(void)
+{
+  platform_cam_capture_t c;
+  platform_cam_result_t  r;
+  unsigned polls = 0U;
+  unsigned reads = 0U;
+  int found;
+
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraStart(&c, &cfg, buf, sizeof(buf)));
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+  do
+  {
+    found = Platform_CameraSearch(&c);   /* одне читання VSYNC за виклик */
+    polls++;
+  } while (found == 0);
+  TEST_ASSERT_EQUAL_INT(1, found);
+  TEST_ASSERT_TRUE(polls > 1U);
+  TEST_ASSERT_EQUAL_INT(1, Platform_CameraWindowActive());
+  while (Platform_CameraMoreLines(&c))
+  {
+    TEST_ASSERT_EQUAL_INT(PLATFORM_CAM_LINE_READ, Platform_CameraLine(&c, NULL));
+    reads++;
+  }
+  TEST_ASSERT_EQUAL_UINT(H, reads);
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraFinish(&c, &r));
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+  TEST_ASSERT_EQUAL_UINT32(LINE * H, r.bytes);
+  TEST_ASSERT_EQUAL_UINT16(H, r.lines);
+  assert_frame_ok();
+}
+
+static void test_step_line_reports_skipped_lines(void)
+{
+  platform_cam_capture_t c;
+  platform_cam_result_t  r;
+  unsigned read = 0U;
+  unsigned skipped = 0U;
+
+  cfg.skip = 1U;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraStart(&c, &cfg, buf, sizeof(buf)));
+  while (Platform_CameraSearch(&c) == 0)
+  {
+  }
+  while (Platform_CameraMoreLines(&c))
+  {
+    int k = Platform_CameraLine(&c, NULL);
+
+    read += (k == PLATFORM_CAM_LINE_READ) ? 1U : 0U;
+    skipped += (k == PLATFORM_CAM_LINE_SKIPPED) ? 1U : 0U;
+  }
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraFinish(&c, &r));
+  TEST_ASSERT_EQUAL_UINT((H + 1U) / 2U, read);
+  TEST_ASSERT_EQUAL_UINT(H / 2U, skipped);
+}
+
+static void test_finish_before_frame_or_mid_frame_closes_window(void)
+{
+  platform_cam_capture_t c;
+  platform_cam_result_t  r;
+
+  /* Пошук перервано (CANCEL): кадру немає, вікно й не відкривалось */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraStart(&c, &cfg, buf, sizeof(buf)));
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraSearch(&c));
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_VSYNC_TIMEOUT, Platform_CameraFinish(&c, &r));
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+
+  /* Посеред кадру: вікно закривається, решта ліній не прочитана — кадр неповний */
+  fake_dvp_reset(LINE, H);
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraStart(&c, &cfg, buf, sizeof(buf)));
+  while (Platform_CameraSearch(&c) == 0)
+  {
+  }
+  TEST_ASSERT_EQUAL_INT(PLATFORM_CAM_LINE_READ, Platform_CameraLine(&c, NULL));
+  TEST_ASSERT_EQUAL_INT(1, Platform_CameraWindowActive());
+  (void)Platform_CameraFinish(&c, &r);
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraWindowActive());
+  TEST_ASSERT_EQUAL_UINT16(1U, r.lines);
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraMoreLines(&c));
+  TEST_ASSERT_EQUAL_INT(PLATFORM_CAM_LINE_ERR, Platform_CameraLine(&c, NULL));
+}
+
+static void test_step_search_times_out_without_vsync_and_bad_args(void)
+{
+  platform_cam_capture_t c;
+  int found;
+
+  fake_dvp.no_vsync = 1;
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_OK, Platform_CameraStart(&c, &cfg, buf, sizeof(buf)));
+  do
+  {
+    found = Platform_CameraSearch(&c);
+  } while (found == 0);
+  TEST_ASSERT_EQUAL_INT(-1, found);
+  TEST_ASSERT_EQUAL_INT(-1, Platform_CameraSearch(&c));   /* далі — та сама помилка */
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_VSYNC_TIMEOUT, Platform_CameraFinish(&c, NULL));
+
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_ARG, Platform_CameraStart(NULL, &cfg, buf, sizeof(buf)));
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_OVERFLOW, Platform_CameraStart(&c, &cfg, buf, 4U));
+  TEST_ASSERT_EQUAL_INT(-1, Platform_CameraSearch(&c));
+  TEST_ASSERT_EQUAL_INT(-1, Platform_CameraSearch(NULL));
+  TEST_ASSERT_EQUAL_INT(0, Platform_CameraMoreLines(NULL));
+  TEST_ASSERT_EQUAL(PLATFORM_CAM_ERR_ARG, Platform_CameraFinish(NULL, NULL));
+}
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -598,5 +737,10 @@ int main(void)
   RUN_TEST(test_sleeping_until_next_line_keeps_frame_whole);
   RUN_TEST(test_return_in_the_middle_of_line_is_counted_late);
   RUN_TEST(test_window_flag_is_set_only_while_reading_lines);
+  RUN_TEST(test_isr_at_href_rise_does_not_cut_predicted_lines);
+  RUN_TEST(test_steps_give_the_same_frame_as_blocking_capture);
+  RUN_TEST(test_step_line_reports_skipped_lines);
+  RUN_TEST(test_finish_before_frame_or_mid_frame_closes_window);
+  RUN_TEST(test_step_search_times_out_without_vsync_and_bad_args);
   return UNITY_END();
 }

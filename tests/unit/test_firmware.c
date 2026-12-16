@@ -171,8 +171,8 @@ static void test_boot_banner_tasks_and_strong_modules(void)
   TEST_ASSERT_EQUAL_STRING_LEN(banner, o, strlen(banner));
   TEST_ASSERT_EQUAL(DEV_OK, app_devices.flash_status);       /* модель W25Q64 змонтовано */
   TEST_ASSERT_NOT_NULL(strstr(o, "STACK reserved="));        /* I06: пам'ять після старту */
-  /* камера налаштовується при старті — AEC/AWB сходяться до першої тривоги (camera.md §8) */
-  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,init,status=ok,pid=0x76,ver=0x73,"));
+  /* ЛР5 (K05): OV7670 при старті налаштовує AO Camera (через I2cBus), а не App_Init */
+  TEST_ASSERT_NULL(strstr(o, "CAM,init"));
 
   TEST_ASSERT_TRUE(Sched_Started());
   TEST_ASSERT_EQUAL_INT(8, Sched_Count());
@@ -256,7 +256,7 @@ static void test_locked_motion_gives_photo_in_flash_and_clean_stats(void)
   TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=capgate windows=1 deferred_logger="));   /* одна зйомка — одне вікно */
   TEST_ASSERT_NOT_NULL(strstr(o, " unguarded=0 late_lines=0\r\n"));                  /* усі зйомки під BusyEnter, без пізніх ліній */
   TEST_ASSERT_NOT_NULL(strstr(o, " unsaved=0 dropped=0 "));    /* журнал: усі записи у Flash */
-  TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0\r\n"));
+  TEST_ASSERT_NOT_NULL(strstr(o, "DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0 irq_lost=0\r\n"));
   TEST_ASSERT_NOT_NULL(strstr(o, " dropped=0\r\nUART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 "));   /* EVQ */
   TEST_ASSERT_NOT_NULL(strstr(o, "STATS_END\r\n"));
 }

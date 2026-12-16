@@ -86,6 +86,12 @@ static bool task_buttons(void)
  * сітки 20 мс. Прапорець ставить і знімає та сама задача security, спільного доступу немає. */
 static bool s_security_edge_only;
 
+/* ЛР5 (K04): прохід AO Security — геркон і PIR; MPU-6050 читає сам AO подією до I2cBus. Ставить і
+ * знімає той самий AO в одному кроці */
+static bool s_security_ao;
+static bool s_security_mpu_check;
+static bool s_security_mpu_due;
+
 static bool task_security(void)
 {
     bool     pir = take(LAT_PIR);
@@ -95,6 +101,13 @@ static bool task_security(void)
     if (s_security_edge_only)
     {
         return SmartLock_SecurityEdgePoll(now, pir, mpu) || pir || mpu;
+    }
+    if (s_security_ao)
+    {
+        bool did = SlSecurity_PollInputs(now, pir);
+
+        s_security_mpu_due = s_security_mpu_check && SlSecurity_MpuDue(now);
+        return did || s_security_mpu_due || pir || mpu;
     }
     return SmartLock_SecurityPoll(now, pir, mpu) || pir || mpu;
 }
@@ -318,6 +331,19 @@ enum
 bool AppTasks_FsmPass(void)      { return Sched_RunTask(IDX_FSM); }
 bool AppTasks_ButtonsPass(void)  { return Sched_RunTask(IDX_BUTTONS); }
 bool AppTasks_SecurityPass(void) { return Sched_RunTask(IDX_SECURITY); }
+
+bool AppTasks_SecurityAoPass(bool mpu_check, bool *mpu_due)
+{
+    bool did;
+
+    s_security_ao = true;
+    s_security_mpu_check = mpu_check;
+    s_security_mpu_due = false;
+    did = Sched_RunTask(IDX_SECURITY);   /* JITTER security — на початку обробки TICK (методичка §8.1) */
+    s_security_ao = false;
+    *mpu_due = s_security_mpu_due;
+    return did;
+}
 
 bool AppTasks_SecurityEdgePass(void)
 {

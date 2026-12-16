@@ -63,9 +63,6 @@ QActive * const AO_Lock = &l_lock.super;
 static volatile lock_stats_t s_stats;
 static volatile sl_state_t   s_diag_state = SL_STATE_UNLOCKED;
 static volatile bool         s_running;
-/* Дзеркало кадру в польоті для SmartLock_LockAwaiting() (задача camera ЛР4, до K05): пише лише Lock,
- * одне 32-бітне слово — читання атомарне */
-static volatile uint32_t     s_awaiting_id;
 
 static QState Lock_initial(Lock * const me, void const * const par);
 static QState Lock_lock(Lock * const me, QEvt const * const e);
@@ -79,10 +76,14 @@ static QState Lock_alarm(Lock * const me, QEvt const * const e);
 
 /* ---- вихідні дії ----------------------------------------------------------------- */
 
-static void servo_move(uint32_t pulse_us)
+static QEvt const l_servoMovedEvt = QEVT_INITIALIZER(SERVO_MOVED_SIG);
+
+static void servo_move(Lock * const me, uint32_t pulse_us)
 {
     Platform_ServoSetPulseUs(pulse_us);
-    SmartLock_ServoMoved(Platform_Millis());   /* до K04: security ЛР4 на час руху не вірить геркону */
+    /* K04: Security на час руху засувки не вірить геркону — подія, а не запис у чужі дані */
+    QACTIVE_PUBLISH(&l_servoMovedEvt, &me->super);
+    (void)me;   /* sender потрібен лише з QS */
 }
 
 /* Запис журналу; replyTo — лише коли потрібен ID. false — Storage не прийняла (рахує сама) */
@@ -106,7 +107,6 @@ static void log_simple(Lock * const me, sl_log_type_t type, uint32_t arg)
  * рівно один PHOTO / PHOTO_ERR на подію) */
 static void photo_flush(Lock * const me)
 {
-    s_awaiting_id = SL_LOG_ID_NONE;   /* результат є: камера більше нічого не чекає */
     if (log_rec(me, (sl_log_type_t)me->res_type, me->res_arg, me->photo_id, false))
     {
         me->photo_id = SL_LOG_ID_NONE;
@@ -124,6 +124,32 @@ static void photo_resolve(Lock * const me, sl_log_type_t type, uint32_t arg)
     me->res_type = (uint8_t)type;
     me->res_arg = arg;
     photo_flush(me);
+}
+
+/* K05: запит кадру до AO Camera. Відповідь — CAPTURE_DONE (зайнята — зі статусом REJECTED). false —
+ * подію не створено чи не поставлено (пул / черга Camera): як відмова камери в ЛР4 */
+static bool camera_request(uint32_t seq)
+{
+    CaptureReqEvt *r = Q_NEW_X(CaptureReqEvt, LOCK_POST_MARGIN, CAPTURE_REQ_SIG);
+
+    if (r == (CaptureReqEvt *)0)
+    {
+        return false;
+    }
+    r->alarm_id = seq;
+    return QACTIVE_POST_X(AO_Camera, &r->super, LOCK_POST_MARGIN, (void *)0);
+}
+
+/* K05: результату вже не чекаємо (тайм-аут) — камера кидає кадр, щоб не займати Flash дарма */
+static void camera_cancel(uint32_t seq)
+{
+    CaptureReqEvt *r = Q_NEW_X(CaptureReqEvt, LOCK_POST_MARGIN, CANCEL_SIG);
+
+    if (r != (CaptureReqEvt *)0)
+    {
+        r->alarm_id = seq;
+        (void)QACTIVE_POST_X(AO_Camera, &r->super, LOCK_POST_MARGIN, (void *)0);   /* не дійшло — камера закінчить сама, Lock результат відкине */
+    }
 }
 
 /* Кадр для записаної тривоги seq. true — камера прийняла запит, кадр у польоті */
@@ -146,7 +172,7 @@ static bool photo_request(Lock * const me, uint32_t seq)
         return false;
     }
     s_stats.cam.requested++;
-    if (!SmartLock_CameraRequest(seq))
+    if (!camera_request(seq))
     {
         s_stats.cam.rejected++;
         s_stats.cam_rejected++;
@@ -156,7 +182,6 @@ static bool photo_request(Lock * const me, uint32_t seq)
     me->photo_id = seq;
     me->resolved = false;
     me->t_req_ms = Platform_Millis();
-    s_awaiting_id = seq;
     (void)QTimeEvt_disarm(&me->camTimeout);   /* застаріла подія повтору могла лишитися взведеною */
     QTimeEvt_armX(&me->camTimeout, TICKS_MIN(TBD_CAM_RESULT_TIMEOUT_MS), 0U);
     return true;
@@ -174,6 +199,13 @@ static bool photo_done(Lock * const me, CaptureDoneEvt const * const d)
     {
         s_stats.cam.ok++;
         photo_resolve(me, SL_LOG_PHOTO, d->frame_id);
+    }
+    else if (d->status == (uint8_t)SL_CAM_ERR_REJECTED)
+    {
+        /* K05: камера відмовила вже після запиту (зайнята) — ті самі лічильники, що відмова в ЛР4 */
+        s_stats.cam.rejected++;
+        s_stats.cam_rejected++;
+        photo_resolve(me, SL_LOG_PHOTO_ERR, SL_CAM_ERR_REJECTED);
     }
     else
     {
@@ -201,6 +233,7 @@ static void photo_timeout(Lock * const me)
         return;   /* застаріла CAM_TIMEOUT попереднього кадру вже стояла в черзі, коли disarm не встиг */
     }
     s_stats.cam.timeouts++;
+    camera_cancel(me->photo_id);
     photo_resolve(me, SL_LOG_PHOTO_ERR, SL_CAM_ERR_TIMEOUT);
 }
 
@@ -249,7 +282,6 @@ void Lock_ctor(void)
     s_stats = (lock_stats_t){ 0U };
     me->t_req_ms = 0U;
     s_diag_state = SL_STATE_UNLOCKED;
-    s_awaiting_id = SL_LOG_ID_NONE;
     s_running = false;
 }
 
@@ -294,36 +326,9 @@ bool SmartLock_LockPost(sl_event_type_t type, uint32_t arg, uint32_t t_cycles)
     return QACTIVE_POST_X(AO_Lock, &le->super, LOCK_POST_MARGIN, (void *)0);   /* false — подію QP повернула в пул */
 }
 
-/* SmartLock_OnCameraResult() задачі camera ЛР4: результат кадру — подією CAPTURE_DONE */
-bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t status)
-{
-    CaptureDoneEvt *d;
-
-    if (!s_running)
-    {
-        return false;
-    }
-    /* Без Q_onError з чужої задачі: немає місця — false, і результат піде старим шляхом
-     * (рахується як unknown у списку ЛР3–ЛР4); у QSTAT видно запас пулу */
-    d = Q_NEW_X(CaptureDoneEvt, 0U, CAPTURE_DONE_SIG);
-    if (d == (CaptureDoneEvt *)0)
-    {
-        return false;
-    }
-    d->event_id = event_id;
-    d->frame_id = frame_id;
-    d->status = status;
-    return QACTIVE_POST_X(AO_Lock, &d->super, 0U, (void *)0);
-}
-
 bool SmartLock_LockRunning(void)
 {
     return s_running;
-}
-
-bool SmartLock_LockAwaiting(uint32_t event_id)
-{
-    return (event_id != SL_LOG_ID_NONE) && (s_awaiting_id == event_id);
 }
 
 /* DIAG name=fsm і name=camlink тими самими рядками, що в ЛР4 (sl_diag.c) */
@@ -544,7 +549,7 @@ static QState Lock_locked(Lock * const me, QEvt const * const e)
         case Q_ENTRY_SIG:
         {
             s_diag_state = SL_STATE_LOCKED;
-            servo_move(TBD_SERVO_LOCK_US);
+            servo_move(me, TBD_SERVO_LOCK_US);
             log_simple(me, SL_LOG_LOCKED, Platform_Millis() - me->t_start_ms);
             return Q_HANDLED();
         }
@@ -554,7 +559,7 @@ static QState Lock_locked(Lock * const me, QEvt const * const e)
         }
         case CODE_OK_SIG:
         {
-            servo_move(TBD_SERVO_UNLOCK_US);
+            servo_move(me, TBD_SERVO_UNLOCK_US);
             log_simple(me, SL_LOG_ACCESS_GRANTED, Q_EVT_CAST(LockEvt)->arg);
             log_simple(me, SL_LOG_UNLOCKED, 0U);
             return Q_TRAN(&Lock_unlocked);   /* автоблокування немає (FR-11) */
