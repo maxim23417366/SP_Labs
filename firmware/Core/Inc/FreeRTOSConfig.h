@@ -23,7 +23,7 @@ void     AppRtos_AssertFailed(const char *file, int line);
 
 /* ---- Планувальник --------------------------------------------------------- */
 #define configUSE_PREEMPTION                     1
-#define configUSE_TIME_SLICING                   1   /* cmd = storage, env = logger (§2.1) */
+#define configUSE_TIME_SLICING                   1   /* рівні пріоритети в задачах сценаріїв ОС; AO — усі різні */
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION  1   /* CLZ Cortex-M4; до 32 пріоритетів */
 #define configCPU_CLOCK_HZ                       ( SystemCoreClock )
 /* Тік, heap і контроль стеку можна перевизначити з make (-D…) для збірок сценаріїв
@@ -46,7 +46,7 @@ void     AppRtos_AssertFailed(const char *file, int line);
 
 /* ---- Синхронізація --------------------------------------------------------- */
 #define configUSE_TASK_NOTIFICATIONS             1
-#define configTASK_NOTIFICATION_ARRAY_ENTRIES    2   /* 0 — лічильні сповіщення задач, 1 — camera: ID тривоги (CAMERA_NOTIFY_INDEX, §3.1) */
+#define configTASK_NOTIFICATION_ARRAY_ENTRIES    1   /* ЛР5 (K06): індексу camera (ЛР4) немає — кадр знімає AO Camera */
 #define configUSE_MUTEXES                        1   /* mI2c, mSpi, mUartTx (§3.2) */
 #define configUSE_RECURSIVE_MUTEXES              0
 #define configUSE_COUNTING_SEMAPHORES            1
@@ -54,8 +54,14 @@ void     AppRtos_AssertFailed(const char *file, int line);
 #define configQUEUE_REGISTRY_SIZE                8   /* імена черг і м'ютексів для налагодження */
 
 /* ---- Програмні таймери (§3.3) --------------------------------------------- */
+/* ЛР5 (K06): у прошивці таймерів FreeRTOS немає — дедлайни ведуть часові події QP (QTimeEvt),
+ * тож задачі Tmr Svc теж немає. Лише сценарії ОС (H05, OS_SCENARIO) створюють tmrBusy. */
+#if defined(OS_SCENARIO)
 #define configUSE_TIMERS                         1
-#define configTIMER_TASK_PRIORITY                7   /* Tmr Svc — найвищий серед задач ЛР4; ЛР5: AO 8–9 і вікно зйомки 10 — вище */
+#else
+#define configUSE_TIMERS                         0
+#endif
+#define configTIMER_TASK_PRIORITY                7   /* Tmr Svc (лише OS_SCENARIO); AO 8–9 і вікно зйомки 10 — вище */
 #define configTIMER_QUEUE_LENGTH                 10
 #define configTIMER_TASK_STACK_DEPTH             256 /* слів */
 
@@ -170,7 +176,7 @@ void QpMetrics_QueueRx(void const *q, unsigned long waiting);
 #define INCLUDE_uxTaskGetStackHighWaterMark      1
 #define INCLUDE_xTaskGetIdleTaskHandle           1
 #define INCLUDE_eTaskGetState                    1
-#define INCLUDE_xTimerPendFunctionCall           1
+#define INCLUDE_xTimerPendFunctionCall           configUSE_TIMERS   /* ЛР5 (K06): лише зі сценаріями ОС */
 #define INCLUDE_xTaskAbortDelay                  0
 #define INCLUDE_xTaskGetHandle                   1
 #define INCLUDE_xSemaphoreGetMutexHolder         1
