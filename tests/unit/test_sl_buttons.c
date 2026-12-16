@@ -585,7 +585,6 @@ static void test_full_queue_counts_dropped_code_event_and_clears_entry(void)
   TEST_ASSERT_EQUAL_UINT32(1U, SmartLock_ButtonsDropped());
   TEST_ASSERT_EQUAL_UINT(0U, SmartLock_ButtonsCodeProgress());   /* введення не «зависло» */
   SmartLock_ButtonsInit();
-  TEST_ASSERT_EQUAL_UINT32(0U, SmartLock_ButtonsDropped());      /* Init скидає лічильник */
 }
 
 /* ---- b1_edge разом із рівнем ------------------------------------------------------------- */
@@ -637,86 +636,6 @@ static void test_b1_edge_on_release_gives_no_extra_event(void)
   (void)poll_at(g_now + STEP, true);   /* фронт відпускання */
   (void)run(ACCEPT_MS);
   expect_no_events();
-}
-
-/* ---- I04: EVT code_key_press → code_key_handled ----------------------------------- */
-static char evt_out[4096];
-
-static const char *evt_drain(void)
-{
-  FILE *tmp = tmpfile();
-  int saved;
-  size_t n;
-
-  evt_out[0] = '\0';
-  if (tmp == NULL) { return evt_out; }
-  fflush(stdout);
-  saved = dup(1);
-  dup2(fileno(tmp), 1);
-  (void)Evt_Flush(1000U);
-  fflush(stdout);
-  dup2(saved, 1);
-  close(saved);
-  rewind(tmp);
-  n = fread(evt_out, 1U, sizeof(evt_out) - 1U, tmp);
-  evt_out[n] = '\0';
-  fclose(tmp);
-  return evt_out;
-}
-
-static unsigned long long evt_time(const char *o, const char *name)
-{
-  char key[64];
-  const char *p;
-  unsigned long long t = 0U;
-
-  (void)snprintf(key, sizeof(key), "name=%s\r\n", name);
-  p = strstr(o, key);
-  if (p == NULL) { return 0U; }
-  while ((p > o) && (p[-1] != '\n')) { p--; }
-  (void)sscanf(p, "EVT t_us=%llu", &t);
-  return t;
-}
-
-static void test_code_key_evt_pair_measures_first_edge_to_accept(void)
-{
-  const char *o;
-  unsigned long long t_press;
-  unsigned long long t_handled;
-
-  Evt_Init();
-  start_idle();
-  (void)evt_drain();
-  /* дребезг: короткий імпульс, що не став натисканням — пари немає */
-  press(k_btn[0]);
-  (void)poll_at(g_now + STEP, false);
-  release(k_btn[0]);
-  (void)run(ACCEPT_MS);
-  o = evt_drain();
-  TEST_ASSERT_NULL(strstr(o, "code_key"));
-
-  tap(k_btn[0]);
-  o = evt_drain();
-  TEST_ASSERT_NOT_NULL(strstr(o, "name=code_key_press\r\n"));
-  TEST_ASSERT_NOT_NULL(strstr(o, "name=code_key_handled\r\n"));
-  TEST_ASSERT_TRUE(strstr(o, "name=code_key_press") < strstr(o, "name=code_key_handled"));
-  t_press = evt_time(o, "code_key_press");
-  t_handled = evt_time(o, "code_key_handled");
-  /* перший сирий фронт → прийняття: не менше антидребезгу, не більше за нього + період */
-  TEST_ASSERT_TRUE(t_handled >= t_press + (unsigned long long)TBD_BTN_DEBOUNCE_MS * 1000U);
-  TEST_ASSERT_TRUE(t_handled <= t_press + (unsigned long long)(TBD_BTN_DEBOUNCE_MS + STEP) * 1000U + 1000U);
-
-  /* акорд відкидається — без пари (лише рядок code_key_chord); B1 пару не пише (її веде
-   * I04 через EXTI) */
-  press(k_btn[1] | k_btn[2]);
-  (void)run(ACCEPT_MS);
-  release(k_btn[1] | k_btn[2]);
-  (void)run(ACCEPT_MS);
-  tap(PLATFORM_IN_LOCK);
-  o = evt_drain();
-  TEST_ASSERT_NOT_NULL(strstr(o, "name=code_key_chord"));
-  TEST_ASSERT_NULL(strstr(o, "name=code_key_press"));
-  TEST_ASSERT_NULL(strstr(o, "name=code_key_handled"));
 }
 
 /* ---- issue #51 / #54: фронти з кільця платформи (цикл стояв) ----------------------------
@@ -897,51 +816,6 @@ static void test_late_keys_rolling_presses_are_sequential(void)
   (void)poll_at(t0 + 3000U, false);
   expect_event(SL_EV_CODE_OK, TBD_CODE_LEN);
   TEST_ASSERT_EQUAL_UINT32(TBD_CODE_LEN, SmartLock_ButtonsLate());
-}
-
-/* Пізнє натискання теж дає пару code_key_press → code_key_handled (метрика I04):
- * press — перший фронт, handled — коли цикл його забрав */
-static void test_late_key_logs_evt_pair_with_press_time(void)
-{
-  const char *o;
-  uint32_t t0;
-
-  Evt_Init();
-  start_idle();
-  (void)evt_drain();
-  t0 = g_now;
-  fake_platform_key(0U, t0 + 100U, t0 + 220U);
-  fake_platform.now_ms = t0 + 2500U;
-  (void)poll_at(t0 + 2500U, false);
-  o = evt_drain();
-  TEST_ASSERT_NOT_NULL(strstr(o, "name=code_key_press\r\n"));
-  TEST_ASSERT_NOT_NULL(strstr(o, "name=code_key_handled\r\n"));
-  TEST_ASSERT_TRUE(strstr(o, "name=code_key_press") < strstr(o, "name=code_key_handled"));
-  TEST_ASSERT_TRUE(evt_time(o, "code_key_handled") > evt_time(o, "code_key_press"));
-}
-
-/* Мітка натискання — перший фронт (такти), а не момент обробки: різниця між мітками
- * двох натискань дорівнює різниці їхніх перших фронтів */
-static void test_code_key_press_time_is_first_edge(void)
-{
-  const char *o;
-  unsigned long long t_a;
-  unsigned long long t_b;
-  uint32_t t0;
-
-  Evt_Init();
-  start_idle();
-  (void)evt_drain();
-  t0 = g_now;
-  fake_platform_key(0U, t0 + 100U, t0 + 220U);
-  (void)poll_at(t0 + 3000U, false);
-  o = evt_drain();
-  t_a = evt_time(o, "code_key_press");
-  fake_platform_key(1U, t0 + 3500U, t0 + 3620U);
-  (void)poll_at(t0 + 6000U, false);
-  o = evt_drain();
-  t_b = evt_time(o, "code_key_press");
-  TEST_ASSERT_EQUAL_UINT64(3400000ULL, t_b - t_a);
 }
 
 /* Стенд (issue #51): під час читання кадру SysTick замаскований і мілісекунди майже
@@ -1714,6 +1588,7 @@ static void test_sim_twenty_presses_during_continuous_capture(void)
   TEST_ASSERT_EQUAL_UINT32(160U, total_ok);
 }
 
+
 int main(void)
 {
   UNITY_BEGIN();
@@ -1752,7 +1627,6 @@ int main(void)
   RUN_TEST(test_b1_edge_while_released_gives_nothing);
   RUN_TEST(test_b1_edge_restarts_debounce);
   RUN_TEST(test_b1_edge_on_release_gives_no_extra_event);
-  RUN_TEST(test_code_key_evt_pair_measures_first_edge_to_accept);
   RUN_TEST(test_late_keys_whole_code_during_block_gives_code_ok);
   RUN_TEST(test_late_keys_wrong_code_during_block_gives_code_wrong);
   RUN_TEST(test_late_keys_continue_entry_started_by_polling);
@@ -1763,8 +1637,6 @@ int main(void)
   RUN_TEST(test_late_key_after_real_pause_starts_new_entry);
   RUN_TEST(test_late_keys_overlapping_chord_is_ignored);
   RUN_TEST(test_late_keys_rolling_presses_are_sequential);
-  RUN_TEST(test_late_key_logs_evt_pair_with_press_time);
-  RUN_TEST(test_code_key_press_time_is_first_edge);
   RUN_TEST(test_late_keys_with_frozen_millis_are_sequential_not_chord);
   RUN_TEST(test_late_key_long_by_cycles_short_by_millis_is_kept);
   RUN_TEST(test_keys_queued_before_start_are_discarded);

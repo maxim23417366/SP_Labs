@@ -30,8 +30,6 @@ void     Evt_LogArg(const char *name, uint32_t arg);
 /* Подія з відомим моментом у минулому (наприклад, фронт, зафіксований в ISR) */
 void     Evt_LogAt(uint64_t t_us, const char *name, uint32_t arg);
 
-/* Друкує до max_lines записів; повертає скільки надруковано. */
-unsigned Evt_Flush(unsigned max_lines);
 /* ЛР5 (H04): те саме по рядку, без друку і без "\r\n" — для AO Console */
 bool     Evt_NextLine(char *out, size_t size);
 unsigned Evt_Pending(void);

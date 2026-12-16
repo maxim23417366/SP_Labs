@@ -340,36 +340,7 @@ void SlSecurity_MpuSample(uint32_t now_ms, dev_status_t st, const mpu6050_raw_t 
     s.have_prev = true;
 }
 
-/* ЛР3–ЛР4: синхронне читання. Повертає true, якщо виконано транзакцію I2C */
-static bool mpu_poll(uint32_t now_ms)
-{
-    mpu6050_raw_t raw;
-    dev_status_t  st;
-
-    if (!SlSecurity_MpuDue(now_ms))
-    {
-        return false;
-    }
-    st = mpu6050_read_raw(&app_devices.mpu, &raw);
-    SlSecurity_MpuSample(now_ms, st, &raw);
-    return true;
-}
-
 /* ---- хук ----------------------------------------------------------------------- */
-
-bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
-{
-    uint32_t inputs = Platform_ReadInputs();
-    bool     did;
-
-    (void)mpu_edge;   /* MPU читається в кожному виклику; INT у датчику не ввімкнено */
-
-    /* Порядок подій у черзі: двері, рух, удар. Відмова MPU геркон і PIR не торкається. */
-    did  = door_poll(now_ms, inputs);
-    did |= pir_poll(now_ms, inputs, pir_edge);
-    did |= mpu_poll(now_ms);
-    return did;
-}
 
 /* ЛР4 (K03, C3): ранній прохід за фронтом EXTI (PIR / MPU_INT) між кроками сітки. Тільки PIR →
  * MOTION (та сама перевірка інтервалу, що й на сітці). MPU не читається: метрика TAMPER — |Δ|

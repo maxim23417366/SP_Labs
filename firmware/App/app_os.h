@@ -25,7 +25,7 @@ typedef enum
     APP_TASK_FSM = 0,   /* подія в черзі FSM (event_queue.c) */
     APP_TASK_STORAGE,   /* запис у FIFO журналу (sl_journal.c) */
     APP_TASK_LOGGER,    /* запис у кільці EVT (evt.c) */
-    APP_TASK_CAMERA,    /* запит кадру з ID тривоги (camera.c), кінець команди CAM / експорту */
+    APP_TASK_CAMERA,    /* ЛР4: запит кадру (camera); ЛР5 — кадр знімає AO Camera */
     APP_TASK_ENV,       /* K04 (С3): вікно зйомки закрилось — наздогнати відкладений прохід env */
     APP_TASK_COUNT
 } app_os_task_t;
@@ -34,7 +34,8 @@ typedef enum
 void App_CriticalEnter(void);
 void App_CriticalExit(void);
 
-/* Довга взаємна блокування журналу у Flash (storage.c): задачі storage і cmd пишуть у той самий
+/* ЛР5 (K06): у прошивці лише слабка порожня (app_os_weak.c) — журнал веде AO Storage.
+ * ЛР4: довга взаємна блокування журналу у Flash (storage.c): задачі storage і cmd пишуть у той самий
  * s_log кількома SPI-транзакціями з очікуванням, тож критичної секції замало. НЕ рекурсивна: той,
  * хто тримає, її повторно не бере. З ISR не викликати. До старту планувальника і в тестах — нічого
  * не робить. Порядок захоплення з іншими блокуваннями: LogLock → mSpi → mUartTx. */
@@ -72,14 +73,8 @@ bool App_JournalOwnerStats(app_journal_stats_t *out);
  * викликати і до створення задач (тоді нічого не робить). */
 void App_OsWake(app_os_task_t t);
 
-#include <stdint.h>   /* uint32_t для App_OsWakeArg; <stdbool.h> угорі — як у M01 */
+#include <stdint.h>   /* uint32_t; <stdbool.h> угорі — як у M01 */
 
-/* K04: те саме, але з числом для задачі. Для APP_TASK_CAMERA — ID тривоги: сильна реалізація
- * кладе його у власний індекс сповіщень (eSetValueWithoutOverwrite), окремий від лічильних
- * сповіщень решти задач. Число лише супроводжує пробудження: єдине джерело правди про запит —
- * слот у camera.c (App_CriticalEnter), тож зайняте сповіщення нічого не губить. Для решти задач
- * збігається з App_OsWake(). */
-void App_OsWakeArg(app_os_task_t t, uint32_t arg);
 
 /* K04: вікно зйомки кадру — час, коли процесор читає лінії з датчика (camera_dvp.c) і будь-яка
  * затримка між лініями псує кадр. capture_gate.c викликає ці дві функції на межах вікна (лише
@@ -90,12 +85,6 @@ void App_OsWakeArg(app_os_task_t t, uint32_t arg);
 void App_CaptureBegin(void);
 void App_CaptureEnd(void);
 
-/* K04 (С4, С5): початок проміжку між двома лініями кадру (≈ 6,7 мс), переривання розмасковано.
- * Викликається з вікна, після кожної прочитаної лінії. Сильна (app_rtos.c): 1) догнати тіки HAL
- * і ОС, втрачені під маскою цієї лінії, — так відставання годинників у вікні не росте до ≈ 85 мс,
- * а лишається ≲ 2 мс; 2) taskYIELD(): fsm (пріоритет 4, рівний піднятому camera) виконується
- * тут, у проміжку, а не відбирає CPU за round-robin посеред HREF наступної лінії. Слабка — порожня. */
-void App_CaptureLineGap(uint32_t next_line_us);
 
 /* ЛР5 (K05): AO Camera після кожної лінії — лише догнати тіки ОС і HAL, втрачені під маскою.
  * Чекає до наступної лінії вона сама (часова подія LINE_DUE), а не тут. */

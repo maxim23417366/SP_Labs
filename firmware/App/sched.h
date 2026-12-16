@@ -69,8 +69,6 @@ int  Sched_Add(const char *name, sched_fn_t fn, uint32_t period_us, int probe);
 void Sched_Start(void);
 bool Sched_Started(void);
 
-/* Один прохід Super Loop: усі задачі по черзі. Викликається з App_Loop(). */
-void Sched_RunOnce(void);
 
 /* ЛР4: один прохід однієї задачі таблиці, коли її запустило ядро, — та сама
  * статистика, що й у Sched_RunOnce(): час виконання (лише прохід з корисною

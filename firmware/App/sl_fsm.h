@@ -7,13 +7,8 @@
   *          внутрішні умови (PRD, «Уточнення поведінки»): відлік 15 с триває /
   *          відлік завершено, чекаємо DOOR_CLOSED — це не окремі стани.
   *
-  *          Сильна SmartLock_FsmStep() (smartlock_hooks.h): забирає всі події з
-  *          черги (event_queue.h) у порядку надходження, потім перевіряє час
-  *          відліку. Логіка не торкається GPIO: виходи — лише через вузькі
-  *          функції Platform_ServoSetPulseUs() (засувка), SmartLock_LogEvent()
-  *          (журнал, sl_journal.h) і SmartLock_CameraLinkStart() (фото,
-  *          sl_camera_link.h). Кожен прохід також викликає SmartLock_CameraLinkPoll()
-  *          (тайм-аут результату камери, повтор запису в журнал).
+  *          ЛР5 (K03, K06): поведінку нижче виконує AO Lock (App/ao/ao_lock.c); у ЛР3–ЛР4 це
+  *          була SmartLock_FsmStep() у sl_fsm.c. Тут лишилися типи, параметри і назви станів.
   *
   *          Реакція на події:
   *            UNLOCKED   LOCK_REQUEST → EXIT_DELAY, журнал LOCK_ACTIVATED, старт 15 с
@@ -82,22 +77,8 @@ typedef enum
     SL_DOOR_CLOSED
 } sl_door_t;
 
-/* UNLOCKED, двері невідомі, команда серво UNLOCK. Без журналу. Викликається
- * сама при першому SmartLock_FsmStep(); тести викликають явно для скидання. */
-void SmartLock_FsmInit(void);
 
-/* ---- геттери для тестів і діагностики (UART STATS / I10) --------------------- */
-sl_state_t  SmartLock_FsmState(void);
+/* Назва стану для DIAG name=fsm і LOCK,… */
 const char *SmartLock_FsmStateName(sl_state_t state);
-sl_door_t   SmartLock_FsmDoor(void);
-
-/* Скільки мс лишилось до кінця відліку; 0 — поза EXIT_DELAY або відлік завершено */
-uint32_t    SmartLock_FsmExitDelayRemainingMs(uint32_t now_ms);
-
-/* EXIT_DELAY, відлік завершено, двері відчинені — чекаємо DOOR_CLOSED */
-bool        SmartLock_FsmWaitingDoor(void);
-
-uint32_t    SmartLock_FsmIgnored(void);          /* події, що в поточному стані не мають сенсу */
-uint32_t    SmartLock_FsmCameraRejected(void);   /* камера не прийняла запит (подія в журналі була) */
 
 #endif /* SL_FSM_H */

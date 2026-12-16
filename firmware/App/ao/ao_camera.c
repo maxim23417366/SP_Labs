@@ -152,12 +152,29 @@ void Camera_AoStats(camera_ao_stats_t *out)
     *out = s_ao;
 }
 
-/* camera.c (DIAG name=camera): у прошивці ЛР5 лічильники — тут, формат рядка той самий */
-bool SmartLock_CameraAoDiag(camera_stats_t *out, bool *pending)
+void Camera_AlarmStats(camera_stats_t *out)
 {
     *out = s_stats;
-    *pending = (l_camera.job == (uint8_t)JOB_ALARM);
-    return true;
+}
+
+/* DIAG name=camera і name=capgate — формат ЛР3–ЛР4 (camera.h); друкує STATS */
+void Camera_PrintDiag(void)
+{
+    capture_gate_stats_t const *g = CaptureGate_Stats();
+
+    printf("DIAG name=camera accepted=%lu rejected=%lu stored=%lu capture_err=%lu store_err=%lu "
+           "pending=%u\r\n",
+           (unsigned long)s_stats.accepted, (unsigned long)s_stats.rejected,
+           (unsigned long)s_stats.stored, (unsigned long)s_stats.capture_err,
+           (unsigned long)s_stats.store_err, (l_camera.job == (uint8_t)JOB_ALARM) ? 1U : 0U);
+    /* K04: вікно зйомки — скільки відкрито і скільки проходів відкладено; unguarded — кадри повз
+     * буфер (у ЛР5 завжди 0: кадр знімає лише Camera) */
+    printf("DIAG name=capgate windows=%lu deferred_logger=%lu deferred_env=%lu "
+           "deferred_storage=%lu deferred_cmd=%lu unguarded=%lu late_lines=%lu\r\n",
+           (unsigned long)g->windows, (unsigned long)g->deferred[CAPG_LOGGER],
+           (unsigned long)g->deferred[CAPG_ENV], (unsigned long)g->deferred[CAPG_STORAGE],
+           (unsigned long)g->deferred[CAPG_CMD], 0UL,
+           (unsigned long)g->late_lines);
 }
 
 /* ---- допоміжне ------------------------------------------------------------------- */

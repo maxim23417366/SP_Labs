@@ -27,18 +27,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Почати експорт; друкує FRAME_BEGIN. Буфер не можна змінювати до FRAME_END
- * (CAM TEST / CAM PATTERN перевіряють FrameExport_Busy()).
- * false — немає даних або експорт уже йде. */
-bool FrameExport_Start(const uint8_t *pixels, uint32_t len, uint32_t event_id);
 
-/* K04: те саме для кадру іншого розміру. skip = 1 — кадр знятий із пропуском (w, h вже
- * зменшені): FRAME_BEGIN дописує « skip=2» після chunk; без пропуску рядок байт у байт як у ЛР3. */
-bool FrameExport_StartEx(const uint8_t *pixels, uint32_t len, uint32_t event_id, uint16_t w,
-                         uint16_t h, bool skip);
 
-/* Один рядок FRM (або FRAME_END) за виклик. true — щось надруковано. */
-bool FrameExport_Step(void);
 /* ЛР5 (H04): той самий рядок без друку і "\r\n" — для AO Console */
 bool FrameExport_NextLine(char *out, size_t size);
 bool FrameExport_Busy(void);

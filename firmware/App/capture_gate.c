@@ -63,14 +63,6 @@ void CaptureGate_End(void)
     }
 }
 
-void CaptureGate_LineGap(uint32_t next_line_us)
-{
-    if (s_depth != 0U)
-    {
-        App_CaptureLineGap(next_line_us);
-    }
-}
-
 void CaptureGate_LineDone(void)
 {
     if (s_depth != 0U)

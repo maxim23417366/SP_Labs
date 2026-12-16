@@ -169,7 +169,7 @@ static StackType_t l_lockStk[TBD_LOCK_STACK_WORDS];
 #define IRQ_POST_MARGIN           4U   /* ≥ службових подій, що можуть стояти одночасно (3) + 1 */
 _Static_assert(TBD_BUTTONS_QUEUE_LEN > IRQ_POST_MARGIN, "черга Buttons — лише службові місця");
 _Static_assert(TBD_SECURITY_QUEUE_LEN > IRQ_POST_MARGIN, "черга Security — лише службові місця");
-#define TBD_SECURITY_STACK_WORDS  TBD_STACK_SECURITY_WORDS   /* як задача security ЛР4 */
+#define TBD_SECURITY_STACK_WORDS  TBD_STACK_SECURITY_WORDS   /* app_rtos_cfg.h; уточнює STACK */
 
 static QEvtPtr     l_buttonsQSto[TBD_BUTTONS_QUEUE_LEN];
 static StackType_t l_buttonsStk[TBD_BUTTONS_STACK_WORDS];

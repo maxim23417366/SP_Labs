@@ -106,7 +106,7 @@ void Stats_Print(bool raw)
     snapshot(&st, CamTest_Stat(), sizeof(st));
     print_stat(&st, raw);   /* I07: тривалість захоплення кадру (CAM TEST) */
     snapshot(&st, CamTest_StoreStat(), sizeof(st));
-    print_stat(&st, raw);   /* I09: запис кадру у W25Q64 (camera.c) */
+    print_stat(&st, raw);   /* I09: запис кадру у W25Q64 (ЛР5 — AO Camera) */
     snapshot(&st, SmartLock_EventsWaitStat(), sizeof(st));
     print_stat(&st, raw);
     printf("EVQ len=%u pending=%u max_depth=%u posted=%lu dropped=%lu\r\n", (unsigned)TBD_EVQ_LEN,
@@ -148,17 +148,5 @@ bool Stats_LoadLine(char *out, size_t size)
     }
     s_load_seen = windows;
     (void)snprintf(out, size, "LOAD pct=%lu", (unsigned long)((Sched_CpuLastPm() + 5U) / 10U));
-    return true;
-}
-
-bool Stats_PollLoad(void)
-{
-    char line[24];
-
-    if (!Stats_LoadLine(line, sizeof(line)))
-    {
-        return false;
-    }
-    printf("%s\r\n", line);
     return true;
 }

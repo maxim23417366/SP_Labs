@@ -29,8 +29,8 @@
 #include <stdio.h>
 #include <string.h>
 
-/* 8 задач застосунку + IDLE + Tmr Svc = 10; запас — для задач сценаріїв ОС (H05).
- * ЛР5 (K02): + задачі AO (до 9) поки задачі ЛР4 ще є — 24, інакше uxTaskGetSystemState поверне 0 */
+/* ЛР5 (K06): 9 задач AO + IDLE + ctxhi (OSCOST CTX) = 11; запас — для Tmr Svc і задач сценаріїв ОС
+ * (H05). Менше, ніж задач, — uxTaskGetSystemState поверне 0 */
 #define OS_METRICS_MAX_TASKS  24U
 
 static TaskStatus_t s_st[OS_METRICS_MAX_TASKS];

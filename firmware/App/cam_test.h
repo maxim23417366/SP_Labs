@@ -1,34 +1,14 @@
 /**
   ******************************************************************************
   * @file    cam_test.h
-  * @brief   ЛР3 (I07): команда запуску камери на платі — CAM TEST.
+  * @brief   Спільний буфер кадру OV7670 і допоміжне для AO Camera.
   *
-  *          CAM TEST ініціалізує OV7670 по SCCB (PID/VER, скидання, CLKRC,
-  *          таблиця QQVGA RGB565) і знімає один кадр через
-  *          Platform_CameraCapture() у статичний буфер CAMERA_FRAME_BYTES.
-  *          Друкує (docs/camera.md §1, інструкція — §7):
-  *            CAM,init,status=..,pid=0x..,ver=0x..,clkrc=0x..,failed_reg=0x..
-  *            CAM,result,status=..,bytes=..,lines=..,short=..,vglitch=..,
-  *                       capture_us=..,crc=0x........
-  *          і подієві мітки EVT capture_start / capture_done (metrics-spec §3.3).
-  *          Тривалість захоплення — у STATS рядком STAT name=camera.
-  *
-  *          I09: CAM LOAD <frame_id> — кадр із W25Q64 назад у буфер (CAM,load,...,
-  *          event=<event_seq>); CAM EXPORT передає його з id = ID події.
-  *
-  *          K04: CAM SKIP [0|1] — режим читання з пропуском кожного 2-го пікселя і лінії
-  *          (80 × 60); за замовчуванням 0, як у ЛР3. У режимі 1 рядки CAM,result і
-  *          CAM,photo мають у кінці «,skip=2», FRAME_BEGIN — « skip=2».
-  *
-  *          I08: CAM PATTERN — синтетичний кадр у той самий буфер (без камери);
-  *          CAM EXPORT — передача останнього кадру на ПК (frame_export.c,
-  *          tools/frame_decode.py). Поки йде експорт, CAM TEST / CAM PATTERN
-  *          відповідають CAM,busy і буфер не змінюють. Те саме, поки його заповнює
-  *          задача camera (ЛР4): CAM,busy,op=<тест|pattern|load|reg|export>,reason=capture.
-  *
-  *          Команда блокує цикл на час кадру (до ~1 с при CLKRC = 0x0F) — це
-  *          стендова перевірка для H14. Задача камери в Super Loop і передача
-  *          кадру на ПК — картки I08–I09; вони використовують той самий буфер.
+  *          ЛР3 (I07–I09) і ЛР4 знімали кадр блокувальною командою CAM TEST у задачі
+  *          cmd. У ЛР5 (K05–K06) усі команди CAM … виконує AO Camera кроками
+  *          (ao_camera.c), а тут лишилися: статичний буфер CAMERA_FRAME_BYTES з
+  *          геометрією кадру, синтетичний кадр CAM PATTERN, режим CAM SKIP,
+  *          статистика STAT name=camera / flash_frame і назви статусів для рядків
+  *          CAM,… (формат — docs/camera.md §1).
   ******************************************************************************
   */
 #ifndef CAM_TEST_H
@@ -41,13 +21,6 @@
 #include "perf.h"
 #include "platform.h"
 
-/* true — рядок оброблено (CAM TEST); false — це не команда камери */
-bool CamTest_LineCommand(const char *line);
-
-/* ЛР3: налаштувати камеру при старті (App_Init), щоб AEC/AWB встигли зійтися до
- * першої тривоги. Друкує CAM,init; якщо камери немає — повтор при першому кадрі. */
-void CamTest_Init(void);
-
 /* true — камера налаштована щонайменше TBD_CAMERA_AEC_SETTLE_MS тому: AEC/AWB зійшлися.
  * Шлях тривоги не чекає сходження, а лише позначає кадр (CAM,photo,...,aec=) */
 bool CamTest_AecSettled(void);
@@ -56,7 +29,7 @@ bool CamTest_AecSettled(void);
 const perf_stat_t *CamTest_Stat(void);
 void CamTest_ResetStats(void);
 
-/* I09: тривалість запису кадру у W25Q64 (STAT name=flash_frame; оновлює camera.c) */
+/* I09: тривалість запису кадру у W25Q64 (STAT name=flash_frame; оновлює AO Camera) */
 perf_stat_t *CamTest_StoreStat(void);
 
 /* Останній знятий кадр (bytes — скільки байтів прийнято) */
@@ -65,14 +38,7 @@ const uint8_t *CamTest_Frame(size_t *bytes);
 /* I08: синтетичний кадр RGB565 (смуги + градієнт), як tools/frame_decode.py::test_pattern() */
 void CamTest_FillTestPattern(uint8_t *buf, uint16_t width, uint16_t height);
 
-/* I09: один кадр у спільний буфер (init камери при першому виклику, EVT capture_*,
- * STAT camera). true — кадр повний; *status — статус Platform_CameraCapture(), а якщо
- * камера не відповіла по SCCB — PLATFORM_CAM_ERR_ARG (причина в рядку CAM,init). */
-bool CamTest_Capture(platform_cam_status_t *status, platform_cam_result_t *res);
 
-/* K04: скільки разів CamTest_Capture викликали без CamTest_BusyEnter() (порушення інваріанта:
- * буфер кадру і стан вікна зйомки — один ресурс). У нормальній роботі 0; друкується в DIAG. */
-uint32_t CamTest_UnguardedCaptures(void);
 
 /* K04: розміри кадру в буфері і його формат для запису у Flash (FRAME_FORMAT_RGB565 або
  * FRAME_FORMAT_RGB565_SKIP2, якщо кадр знятий із пропуском пікселів). Для CAM LOAD — з заголовка. */
@@ -81,23 +47,8 @@ void CamTest_FrameGeometry(uint16_t *w, uint16_t *h, uint8_t *format);
 /* K04: режим читання наступних кадрів (CAM SKIP 0|1); початково TBD_CAM_SKIP (0). */
 bool CamTest_SkipMode(void);
 
-/* I09: кадр у буфері належить події event_id — CAM EXPORT передасть id=event_id */
-void CamTest_SetFrameEvent(uint32_t event_id);
 
-/* true — буфер кадру зайнятий експортом (I08), знімати в нього не можна */
-bool CamTest_FrameLocked(void);
 
-/* ЛР4 (K03): буфер кадру, DVP і SCCB — один ресурс для задачі camera і команд CAM … (cmd).
- * BusyEnter() — true: ресурс вільний, тепер зайнятий вами (потім обов'язково BusyExit());
- * false: зайнято іншою задачею — команда відповідає CAM,busy,op=…,reason=capture, прохід
- * camera відкладає кадр до наступного проходу. Прапорець ставиться під App_CriticalEnter. */
-bool CamTest_BusyEnter(void);
-void CamTest_BusyExit(void);
-/* K04: звільнити ресурс БЕЗ пробудження camera — для самої camera, яка його лише що взяла і
- * віддає назад (буфер зайнятий експортом): пробудження самої себе крутило б цикл без блокування
- * весь експорт (С2). Повтор дає TBD_CAMERA_RETRY_MS, кінець експорту будить у frame_export.c. */
-void CamTest_BusyRelease(void);
-bool CamTest_Busy(void);
 
 const char *CamTest_StatusName(platform_cam_status_t s);
 

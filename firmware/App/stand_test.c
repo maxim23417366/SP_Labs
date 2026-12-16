@@ -602,31 +602,6 @@ void StandTest_I2cScan(void)
     (void)SelfTest_Emit(line);
 }
 
-/* Виводить рядок одного пристрою */
-bool StandTest_PrintOne(const self_test_device_t *device)
-{
-    char line[LINE_SIZE];
-
-    if (!SelfTest_FormatLine(line, sizeof(line), device))
-    {
-        return false;
-    }
-
-    return SelfTest_Emit(line);
-}
-
-/* Виконує одну перевірку і виводить її рядок */
-self_test_state_t StandTest_RunOne(stand_test_check_fn check)
-{
-    self_test_device_t device;
-    char fields[STAND_TEST_FIELDS_MAX];
-
-    check(&device, fields, sizeof(fields));
-    (void)StandTest_PrintOne(&device);
-
-    return device.state;
-}
-
 /* ============================================================================
  * Повний прогін
  * ========================================================================== */

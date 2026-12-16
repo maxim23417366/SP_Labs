@@ -13,7 +13,7 @@
   *          PB0 = 0 у хуку тіку (AppRtos_TickExtra). На аналізаторі: період імпульсів — частота тіку,
   *          ширина — робота ядра на кожен тік.
   *
-  *          OSCOST CTX (SL_OS_COST): задача cmd (пріоритет 3) будить xTaskNotifyGive задачу ctxhi
+  *          OSCOST CTX (SL_OS_COST): задача AO Console (пріоритет 3) будить xTaskNotifyGive задачу ctxhi
   *          (пріоритет 6), яка чекає в ulTaskNotifyTake. Час від DWT перед xTaskNotifyGive до DWT
   *          одразу після ulTaskNotifyTake — перемикання контексту; 100 повторів, min / avg / max:
   *            OSCOST name=ctx_switch n=<n> min_cyc=… avg_cyc=… max_cyc=… min_ns=… avg_ns=… max_ns=…
@@ -49,7 +49,7 @@ static inline bool sched_running(void)
 
 #if SL_OS_COST
 
-#define CTX_PRIO     6U     /* вища за cmd (3); нижча за Tmr Svc (7) */
+#define CTX_PRIO     6U     /* вища за Console (3), як у ЛР4: ctxhi витісняє Console одразу */
 #define CTX_WORDS    128U
 #define CTX_REPEATS  100U
 
@@ -105,7 +105,7 @@ static void ctx_measure(void)
     for (uint32_t i = 0U; i < CTX_REPEATS; i++)
     {
         s_ctx_t0 = DWT_CYCCNT;
-        xTaskNotifyGive(s_ctx_task);   /* ctxhi вища — перемикання тут же, cmd продовжить після */
+        xTaskNotifyGive(s_ctx_task);   /* ctxhi вища — перемикання тут же, Console продовжить після */
 
         uint32_t dt = s_ctx_dt;
         if (dt < mn) { mn = dt; }

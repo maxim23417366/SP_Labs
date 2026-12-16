@@ -33,6 +33,7 @@
 #include <stdint.h>
 
 #include "ao_events.h"
+#include "camera.h"
 
 #ifndef TBD_CAMERA_SEARCH_SLICE_US
 #define TBD_CAMERA_SEARCH_SLICE_US  500U    /* найдовший крок пошуку VSYNC */
@@ -63,7 +64,8 @@ typedef struct
 
 void Camera_ctor(void);
 
-/* Лише для діагностики (QSTAT, тести) */
+/* Лише для діагностики (тести): кроки AO і лічильники кадрів тривоги (DIAG name=camera) */
 void Camera_AoStats(camera_ao_stats_t *out);
+void Camera_AlarmStats(camera_stats_t *out);
 
 #endif /* AO_CAMERA_H */

@@ -60,13 +60,6 @@ uint8_t Storage_FlashType(sl_log_type_t type);
  * Flash або seq менший за вже записаний. */
 dev_status_t Storage_Append(const sl_log_rec_t *rec);
 
-/* Записати запис прямо у Flash, поза чергою журналу застосунку (стендові
- * команди: тестова подія і PHOTO_SAVED / PHOTO_FAILED для кадру, команда p).
- * type — код Flash (flash_log_type_t). seq (може бути NULL) — номер запису,
- * 0, якщо журнал вимкнений. Друкує LOG,seq=... або LOG,ERR,...; нумерація
- * sl_journal після запису йде далі. */
-dev_status_t Storage_WriteRecord(uint8_t type, uint32_t arg, uint32_t arg2, uint32_t frame_id,
-                                 uint32_t *seq);
 
 /* Помилок стирання / запису у Flash від старту */
 uint32_t Storage_Errors(void);
@@ -79,12 +72,8 @@ void Storage_Dump(void);
  * нього з іншої задачі не можна. */
 flash_log_t *Storage_Journal(void);
 
-/* Однолітерні стендові команди журналу (d, e, z). true — команду оброблено. */
-bool Storage_BenchCommand(int c);
 void Storage_BenchHelp(void);
 
-/* Рядкові команди (cmd.c): "LOG ERASE". true — команду оброблено. */
-bool Storage_LineCommand(const char *line);
 
 /* Перші 8 шістнадцяткових цифр git-хешу збірки як число (для запису BOOT) */
 uint32_t Storage_HashWord(const char *git_hash);

@@ -281,11 +281,9 @@ static void test_fields_truncate_safely(void)
 
 static void test_output_errors(void)
 {
-  const self_test_device_t ok  = { "UART", SELF_TEST_OK, DEV_OK, NULL };
   const self_test_device_t bad = { "", SELF_TEST_OK, DEV_OK, NULL };
 
   /* Пристрій без назви: рядок не формується, звіт перериває ST,REPORT,FAIL */
-  TEST_ASSERT_FALSE(StandTest_PrintOne(&bad));
   TEST_ASSERT_FALSE(SelfTest_Report(&bad, 1U));
   TEST_ASSERT_EQUAL_STRING("ST,START", line(0));
   TEST_ASSERT_EQUAL_STRING("ST,REPORT,FAIL,err=format", line(1));
@@ -294,7 +292,6 @@ static void test_output_errors(void)
   /* Вивід не налаштовано: нічого не друкується */
   SelfTest_SetOutput(NULL, NULL);
   TEST_ASSERT_FALSE(SelfTest_Emit("x"));
-  TEST_ASSERT_FALSE(StandTest_PrintOne(&ok));
   TEST_ASSERT_EQUAL_size_t(2U, n_lines);
 }
 
@@ -432,15 +429,6 @@ static void test_run_camera_and_servo_faults(void)
 
   TEST_ASSERT_EQUAL_STRING("ST,OV7670,FAIL,err=nack,vsync_hz=30,hint=check_MCLK_D7_PWDN0_RST1", find_line("ST,OV7670,"));
   TEST_ASSERT_EQUAL_STRING("ST,SERVO_PWM,FAIL,err=state,freq_hz=0,pulse_us=1500,note=no_feedback", find_line("ST,SERVO_PWM,"));
-}
-
-static void test_camera_without_vsync_is_warn(void)
-{
-  good_bench();
-  fake_platform.vsync_hz = 0U;   /* ID читається, але кадрів немає (немає XCLK / PWDN) */
-  TEST_ASSERT_EQUAL(SELF_TEST_WARN, StandTest_RunOne(StandTest_CheckCamera));
-  TEST_ASSERT_EQUAL_size_t(1U, n_lines);
-  TEST_ASSERT_EQUAL_STRING("ST,OV7670,WARN,pid=0x76,ver=0x73,vsync_hz=0", line(0));
 }
 
 static void test_accel_falls_back_to_alt_address(void)
@@ -595,7 +583,6 @@ int main(void)
   RUN_TEST(test_run_dht11_bad_checksum);
   RUN_TEST(test_run_mpu_absent_is_skip_not_fail);
   RUN_TEST(test_run_camera_and_servo_faults);
-  RUN_TEST(test_camera_without_vsync_is_warn);
   RUN_TEST(test_accel_falls_back_to_alt_address);
   RUN_TEST(test_mpu_moving_is_warn);
   RUN_TEST(test_mpu_gyro_axes_and_bmp_out_of_range);

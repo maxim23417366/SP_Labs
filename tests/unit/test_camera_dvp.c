@@ -23,6 +23,52 @@
 static uint8_t buf[LINE * H + 16U];
 static platform_cam_cfg_t cfg;
 
+/* Блокувальний кадр — ті самі кроки підряд, які в прошивці виконує AO Camera
+ * (Platform_CameraStart / Search / Line / Finish) */
+static platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *c_cfg, uint8_t *c_buf,
+                                                    size_t cap, platform_cam_result_t *res)
+{
+  platform_cam_capture_t c;
+  platform_cam_status_t st;
+  int found;
+
+  if (res != NULL)
+  {
+    memset(res, 0, sizeof(*res));
+  }
+  st = Platform_CameraStart(&c, c_cfg, c_buf, cap);
+  if (st != PLATFORM_CAM_OK)
+  {
+    return st;
+  }
+  do
+  {
+    found = Platform_CameraSearch(&c);
+  } while (found == 0);
+  if (found == 1)
+  {
+    if (c_cfg->on_frame_start != NULL)
+    {
+      c_cfg->on_frame_start();
+    }
+    while (Platform_CameraMoreLines(&c))
+    {
+      uint32_t next_us = 0U;
+
+      if ((Platform_CameraLine(&c, &next_us) == PLATFORM_CAM_LINE_READ) && (c_cfg->on_line_end != NULL))
+      {
+        c_cfg->on_line_end(next_us);
+      }
+    }
+  }
+  st = Platform_CameraFinish(&c, res);
+  if ((found == 1) && (c_cfg->on_frame_end != NULL))
+  {
+    c_cfg->on_frame_end();
+  }
+  return st;
+}
+
 void setUp(void)
 {
   fake_platform_reset();
