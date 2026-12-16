@@ -41,63 +41,6 @@ void tearDown(void)
 {
 }
 
-static void test_weak_hooks(void)
-{
-  TEST_ASSERT_TRUE(SmartLock_ButtonsPoll(0U, true));         /* фронт B1 = LOCK_REQUEST без антидребезгу */
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(0U, true, false)); /* фронт PIR = MOTION */
-  TEST_ASSERT_EQUAL_UINT(2U, SmartLock_EventsPending());
-  TEST_ASSERT_FALSE(SmartLock_SecurityEdgePoll(0U, false, true));   /* ЛР4: ранній прохід — лише фронти PIR */
-  TEST_ASSERT_EQUAL_UINT(2U, SmartLock_EventsPending());
-  TEST_ASSERT_TRUE(SmartLock_SecurityEdgePoll(0U, true, false));
-  TEST_ASSERT_EQUAL_UINT(3U, SmartLock_EventsPending());
-  TEST_ASSERT_TRUE(SmartLock_FsmStep(0U));
-  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());
-  TEST_ASSERT_TRUE(SmartLock_ButtonsPoll(0U, true));
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(0U, true, false));
-  TEST_ASSERT_EQUAL_UINT(2U, SmartLock_EventsPending());
-  TEST_ASSERT_TRUE(SmartLock_FsmStep(0U));                   /* слабка FSM лише вибирає чергу */
-  TEST_ASSERT_FALSE(SmartLock_FsmStep(0U));
-  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());
-  TEST_ASSERT_FALSE(SmartLock_StoragePoll(0U));
-  TEST_ASSERT_TRUE(SmartLock_ButtonsPoll(0U, false));        /* без фронту — лише читання входів */
-  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());
-
-  /* MPU-6050 «є» — security звертається до шини (14 байт) */
-  app_devices.mpu_status = DEV_OK;
-  app_devices.mpu.bus = Platform_SensorI2c();
-  app_devices.mpu.addr7 = MPU6050_I2C_ADDR;
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(0U, false, false));
-  TEST_ASSERT_TRUE(fake_i2c_log_count() > 0U);
-
-  /* DHT11 відповідає — ENV,dht=ok; BMP180 «є», але не відповідає — bmp=err */
-  fake_platform.dht_status = DEV_OK;
-  for (unsigned i = 0U; i < 40U; i++)
-  {
-    fake_platform.dht_high_us[i] = 24U;   /* усі біти 0: контрольна сума 0 збігається */
-  }
-  app_devices.baro_status = DEV_OK;
-  app_devices.baro.bus = Platform_SensorI2c();
-  app_devices.baro.delay_ms = Platform_DelayMs;
-  TEST_ASSERT_TRUE(SmartLock_EnvPoll(0U));
-  fake_platform.dht_status = DEV_ERR_TIMEOUT;
-  app_devices.baro_status = DEV_ERR_NACK;
-  TEST_ASSERT_TRUE(SmartLock_EnvPoll(0U));
-}
-
-/* Через справжній планувальник: B1 → черга → слабка FSM у наступному проході */
-static void test_weak_hooks_through_super_loop(void)
-{
-  AppTasks_Init();
-  TEST_ASSERT_TRUE(SmartLock_PostEvent(SL_EV_LOCK_REQUEST, 0U));
-  Sched_RunOnce();
-  TEST_ASSERT_EQUAL_UINT(0U, SmartLock_EventsPending());
-  TEST_ASSERT_EQUAL_UINT32(1U, Sched_Task(0)->exec.count);   /* fsm мала роботу */
-  TEST_ASSERT_EQUAL_UINT32(0U, fake_platform.dht_calls);     /* env — лише коли настане період */
-  fake_platform_advance_ms(TBD_PERIOD_ENV_US / 1000U);
-  Sched_RunOnce();
-  TEST_ASSERT_EQUAL_UINT32(1U, fake_platform.dht_calls);     /* env (слабкий) читав DHT11 */
-}
-
 /* I10: без модулів sl_* STATS повідомляє «DIAG name=modules present=0» */
 static void test_weak_diag(void)
 {
@@ -124,8 +67,6 @@ static void test_weak_diag(void)
 int main(void)
 {
   UNITY_BEGIN();
-  RUN_TEST(test_weak_hooks);
-  RUN_TEST(test_weak_hooks_through_super_loop);
   RUN_TEST(test_weak_diag);
   return UNITY_END();
 }

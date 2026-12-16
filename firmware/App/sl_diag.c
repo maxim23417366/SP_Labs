@@ -27,7 +27,7 @@
   *            DIAG name=camera accepted=<n> rejected=<n> stored=<n> capture_err=<n> store_err=<n> pending=0|1
   *            DIAG name=capgate windows=<n> deferred_logger=<n> deferred_env=<n> deferred_storage=<n>
   *              deferred_cmd=<n> unguarded=<n>   (K04: вікно зйомки; друкує Camera_PrintDiag одразу
-  *              після рядка camera; відсутній у збірці без camera.c; unguarded мусить бути 0)
+  *              після рядка camera; ЛР5 — AO Camera, у збірках без AO рядків немає; unguarded = 0)
   *            DIAG name=i2cbus req=<n> err=<n> nack=<n> rejected=<n> faults=<n> wait_avg_us=<n> wait_max_us=<n>
   *              lock_timeouts=<n> wait_n=<n>   (ЛР5, H02: AO I2cBus; wait — у клієнта від BUS_REQ до BUS_DONE,
   *              для порівняння з mI2c ЛР4; друкує Core/Src/bus_bridge.c, у тестах на ПК рядка немає)
@@ -54,8 +54,8 @@
 #include "sl_journal.h"
 #include "sl_security.h"
 
-/* Без camera.c (тести K08 зі слабкою заглушкою камери) — лише ознака відсутності.
- * GCC не підставляє тіло слабкої функції у виклик, тож сильна з camera.c працює. */
+/* Без AO Camera (тести App/) — лише ознака відсутності. GCC не підставляє тіло слабкої функції
+ * у виклик, тож сильна з App/ao/ao_camera.c працює. */
 __attribute__((weak)) void Camera_PrintDiag(void)
 {
     printf("DIAG name=camera present=0\r\n");
@@ -72,20 +72,17 @@ __attribute__((weak)) void Flash_PrintDiag(void)
 
 void SmartLock_PrintDiag(void)
 {
-    const sl_camlink_stats_t *cl = SmartLock_CameraLinkStats();
-    sl_camlink_stats_t lock_cam;
-    uint8_t  lock_state;
-    uint32_t ignored = SmartLock_FsmIgnored();
-    uint32_t cam_rejected = SmartLock_FsmCameraRejected();
-    sl_state_t state = SmartLock_FsmState();
-    unsigned pending = SmartLock_CameraLinkPending();
+    sl_camlink_stats_t lock_cam = { 0 };
+    const sl_camlink_stats_t *cl = &lock_cam;
+    uint8_t  lock_state = (uint8_t)SL_STATE_UNLOCKED;
+    uint32_t ignored = 0U;
+    uint32_t cam_rejected = 0U;
+    sl_state_t state;
+    unsigned pending = 0U;
 
-    /* ЛР5 (K03): FSM — AO Lock; рядки ті самі */
-    if (SmartLock_LockDiag(&lock_state, &ignored, &cam_rejected, &lock_cam, &pending))
-    {
-        state = (sl_state_t)lock_state;
-        cl = &lock_cam;
-    }
+    /* ЛР5 (K03, K06): FSM і зв'язок із фото — AO Lock; рядки ті самі, без Lock — нулі */
+    (void)SmartLock_LockDiag(&lock_state, &ignored, &cam_rejected, &lock_cam, &pending);
+    state = (sl_state_t)lock_state;
     printf("DIAG name=fsm state=%s ignored=%lu cam_rejected=%lu\r\n",
            SmartLock_FsmStateName(state),
            (unsigned long)ignored, (unsigned long)cam_rejected);

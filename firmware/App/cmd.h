@@ -1,17 +1,17 @@
 /**
   ******************************************************************************
   * @file    cmd.h
-  * @brief   ЛР3 (I03): рядкові команди UART поверх однолітерних команд стенда ЛР2.
+  * @brief   ЛР3 (I03): рядкові команди UART. ЛР5 (K06): рядки приймає і виконує AO Console
+  *          (line_rx.c, ao_console.c); тут — команди ЛР3–ЛР4, які Console виконує через
+  *          Cmd_Execute(), лічильники для STATS і текст HELP.
   *
-  *          Рядок, що починається з ВЕЛИКОЇ латинської літери, накопичується до
-  *          '\r' або '\n' і виконується цілком. Усе інше (малі літери, цифри, '?')
-  *          іде в Bench_Command() — команди self-test ЛР2 працюють як раніше.
-  *
-  *            STATS | STATS RAW | STATS RESET   — метрики Super Loop (stats.h)
+  *            STATS | STATS RAW | STATS RESET   — метрики (stats.h)
   *            MEM                               — стек і heap
-  *            PING <n>                          — відповідь PONG (потік команд, §6.2.3)
-  *            MARK <n>                          — мітка сценарію в EVT-лозі (I04)
-  *            HELP
+  *            TASKS [RESET], QSTAT [RESET], VER — ЛР4–ЛР5
+  *            PING <n>, MARK <n>, HELP          — виконує сама Console
+  *
+  *          Клавіші стенда ЛР2 (малі літери, цифри, '?') у прошивці ЛР5 не виконуються —
+  *          вони є в тегах lab3, lab4; d, e, z і LOG ERASE Console віддає AO Storage.
   ******************************************************************************
   */
 #ifndef CMD_H
@@ -19,21 +19,14 @@
 
 #include <stdint.h>
 
-/* 1 — символ належить рядковій команді (поглинуто), 0 — передати в Bench_Command() */
-int      Cmd_Feed(int c);
-
-/* Виконати готовий рядок (без '\r\n') */
+/* Виконати готовий рядок (без '\r\n'); відповідь — printf */
 void     Cmd_Execute(const char *line);
 
 void     Cmd_Reset(void);
 uint32_t Cmd_LineOverflows(void);
+uint32_t Cmd_Dropped(void);       /* рядків, відкинутих через загублені байти UART */
 
-/* Прийом загубив байти (PLATFORM_UART_LOST): рядок до найближчого '\r' / '\n'
- * відкидається з відповіддю «ERR,cmd=dropped,reason=rx_lost» */
-void     Cmd_RxLost(void);
-uint32_t Cmd_Dropped(void);       /* скільки рядків так відкинуто */
-
-/* ЛР5 (H04): AO Console приймає рядки сама, а лічильники STATS і текст HELP — спільні з cmd.c */
+/* AO Console приймає рядки сама, а лічильники STATS і текст HELP — спільні з cmd.c */
 void        Cmd_CountOverflow(void);
 void        Cmd_CountDropped(void);
 const char *Cmd_HelpLine(uint32_t n);   /* без "\r\n"; NULL — рядків більше немає */

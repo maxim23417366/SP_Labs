@@ -64,7 +64,7 @@ enum Signals
     LINE_SIG,                           /* ISR USART2 → Console: LineEvt */
     TX_SPACE_SIG,                       /* ISR USART2 → Console: у кільці TX є місце */
     LOG_POLL_SIG,                       /* часова Console: фонові рядки, страховка TX_SPACE і RX */
-    CMD_DONE_SIG,                       /* задача cmd ЛР4 → Console: доручену команду виконано (до K06) */
+    CMD_DONE_SIG,                       /* Camera → Console: команду CAM … виконано */
     PRINT_SIG,                          /* Console → собі: наступний рядок виводу команди */
 
     ENV_TICK_SIG,                       /* часова Env: період вимірювання */
@@ -83,6 +83,7 @@ enum Signals
     CAPTURE_DONE_SIG,                   /* Camera → Lock: результат кадру (CaptureDoneEvt) */
     EXIT_TIMEOUT_SIG,                   /* часова Lock: кінець відліку 15 с (FR-03) */
     CAM_TIMEOUT_SIG,                    /* часова Lock: тайм-аут кадру 10 с / повтор запису результату */
+    CTX_PING_SIG,                       /* Console → Lock: вимір перемикання (OSCOST CTX, лише SL_OS_COST) */
 
     /* Buttons і Security (K04) */
     BTN_EDGE_SIG,                       /* EXTI B1 / кнопок коду → Buttons: фронт (статична) */

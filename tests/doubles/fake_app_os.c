@@ -68,16 +68,6 @@ void App_OsWake(app_os_task_t t)
   }
 }
 
-void App_OsWakeArg(app_os_task_t t, uint32_t arg)
-{
-  App_OsWake(t);
-  if ((unsigned)t < (unsigned)APP_TASK_COUNT)
-  {
-    fake_app_os.wake_args[t]++;
-    fake_app_os.last_arg[t] = arg;
-  }
-}
-
 void App_CaptureBegin(void)
 {
   fake_app_os.capture_begins++;
@@ -97,16 +87,6 @@ void App_CaptureEnd(void)
     return;
   }
   fake_app_os.capture_depth--;
-}
-
-void App_CaptureLineGap(uint32_t next_line_us)
-{
-  fake_app_os.capture_gaps++;
-  fake_app_os.last_gap_us = next_line_us;
-  if (fake_app_os.capture_depth == 0)
-  {
-    fake_app_os.capture_gaps_outside++;
-  }
 }
 
 const char *App_LoopName(void)

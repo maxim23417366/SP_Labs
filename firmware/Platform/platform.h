@@ -221,8 +221,6 @@ void Platform_HeapInfo(platform_heap_t *heap);
  * скан I2C, JEDEC ID, ШІМ. Викликати один раз після MX_*_Init(). */
 void Platform_BringUp(void);
 
-/* Періодична частина periph_check: опитування шин і індикація на LD2. */
-void Platform_Poll(void);
 
 /* ---- Стенд ЛР2: входи, DHT11, серво, камера, команди з UART ---------------- */
 
@@ -273,7 +271,6 @@ dev_status_t Platform_I2cProbe(uint8_t addr7);
  * вони входили, зіпсований). Байти приймає DMA незалежно від циклу і __disable_irq(). */
 #define PLATFORM_UART_NONE   (-1)
 #define PLATFORM_UART_LOST   (-2)
-int Platform_UartGetChar(void);
 
 /* ЛР5: вивід для AO Console — кільце uart_tx.c без м'ютекса і без очікування. Write приймає
  * len ≤ Platform_UartTxFree() байтів і одразу повертається; відправляє переривання TXE. */
@@ -292,15 +289,13 @@ typedef struct
 } platform_uart_owner_t;
 void Platform_UartSetOwner(const platform_uart_owner_t *owner);
 
-/* Розбудити задачу, що чекає в Platform_UartRxWait() */
-void Platform_UartRxKick(void);
+/* ЛР5 (K06): printf / puts / putchar ПОТОЧНОЇ задачі між Begin і End — у buf (з нулем у кінці),
+ * без м'ютекса UART і без очікування. Не вмістилось — *truncated = true, текст обрізано. Для AO
+ * Console: вона виконує команди ЛР3–ЛР4 (STATS, MEM, …) і друкує буфер по рядку. */
+void   Platform_UartCaptureBegin(char *buf, size_t size);
+size_t Platform_UartCaptureEnd(bool *truncated);
 
-/* ЛР4 (H03): задача cmd чекає нових байтів, не крутячи цикл. Повертається, щойно
- * DMA записав половину кільця або лінія RX замовкла (IDLE — кінець команди), або
- * через timeout_ms. Байти, що прийшли до виклику, теж будять одразу (лічильник
- * сповіщень). Чекає завжди одна й та сама задача — та, що викликала першою.
- * До старту планувальника повертається одразу. */
-void Platform_UartRxWait(uint32_t timeout_ms);
+
 
 /* ЛР4 (H03): printf / puts / putchar з кількох задач не перемішують рядки. Лінкер
  * підміняє їх (--wrap, firmware.mk) обгортками з uart_os.c: перший символ рядка
@@ -309,8 +304,6 @@ void Platform_UartRxWait(uint32_t timeout_ms);
  * м'ютекса довше за тайм-аут, друкує без нього і рахується тут. */
 uint32_t Platform_UartTxLockTimeouts(void);
 
-/* Вмикає/вимикає періодичний трафік ЛР1 (I2C + JEDEC кожні 500 мс). */
-void Platform_SetLoopTraffic(int on);
 
 /* ---- камера OV7670: програмне захоплення кадру через DVP GPIO ------------------------
  * STM32F411 не має DCMI: байти читаються з GPIOC (D0..D7 = PC0..PC7, VSYNC = PC8,
@@ -374,8 +367,6 @@ typedef struct
  * що на мілісекунди зупиняють планувальник (DHT11): вони чекають кінця вікна. */
 int Platform_CameraWindowActive(void);
 
-platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,
-                                             size_t cap, platform_cam_result_t *res);
 
 /* ЛР5 (K05): той самий кадр по кроках — для AO Camera, яка не може тримати процесор цілий кадр.
  * Platform_CameraCapture() — цикл саме з цих кроків, тож алгоритм один.

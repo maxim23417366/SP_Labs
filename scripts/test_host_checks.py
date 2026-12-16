@@ -24,7 +24,7 @@ unit/test_bmp180.c:10:test_a:PASS
 14 Tests 0 Failures 0 Ignored
 OK
 
-======== build/test_camera
+======== build/test_dht11
 6 Tests 0 Failures 0 Ignored
 OK
 Self-test formatting: ALL TESTS PASSED
@@ -65,7 +65,7 @@ class HostChecksTest(unittest.TestCase):
         self.assertIn("I11 HOST CHECKS: PASS", text)
 
     def test_parsers(self):
-        self.assertEqual(hc.parse_unity(UNIT_OK), [("test_bmp180", 14, 0, 0), ("test_camera", 6, 0, 0)])
+        self.assertEqual(hc.parse_unity(UNIT_OK), [("test_bmp180", 14, 0, 0), ("test_dht11", 6, 0, 0)])
         self.assertEqual(hc.parse_periph(UNIT_OK), (82, 0))
         self.assertEqual([c[0] for c in hc.parse_coverage(UNIT_OK)], ["firmware/Devices", "firmware/App"])
         self.assertEqual(hc.parse_python(PY_OK), (11, True))
@@ -75,7 +75,7 @@ class HostChecksTest(unittest.TestCase):
         unit = UNIT_OK.replace("6 Tests 0 Failures", "6 Tests 2 Failures")
         ok, text = run(all_ok(unit=(2, unit, 30.0)))
         self.assertFalse(ok)
-        self.assertIn("FAIL: test_camera: 2 падінь", text)
+        self.assertIn("FAIL: test_dht11: 2 падінь", text)
         self.assertIn("FAIL: крок unit завершився з кодом 2", text)
         self.assertIn("I11 HOST CHECKS: FAIL", text)
 
@@ -83,7 +83,7 @@ class HostChecksTest(unittest.TestCase):
         unit = UNIT_OK.replace("6 Tests 0 Failures 0 Ignored", "Segmentation fault")
         ok, text = run(all_ok(unit=(0, unit, 30.0)))
         self.assertFalse(ok)
-        self.assertIn("test_camera: немає рядка", text)
+        self.assertIn("test_dht11: немає рядка", text)
 
     def test_coverage_below_threshold_fails(self):
         unit = UNIT_OK.replace("98.79% of 2570 -> OK", "88.10% of 2570 -> FAIL")

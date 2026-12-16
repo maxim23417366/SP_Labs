@@ -190,9 +190,8 @@ static CaptureDoneEvt const *last_done(void)
 static camera_stats_t cam_stats(void)
 {
     camera_stats_t s;
-    bool           pending;
 
-    TEST_ASSERT_TRUE(SmartLock_CameraAoDiag(&s, &pending));
+    Camera_AlarmStats(&s);
     return s;
 }
 

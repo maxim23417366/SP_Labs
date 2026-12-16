@@ -21,9 +21,6 @@ void AppRtos_FatalPuts(const char *s);
 void AppRtos_FatalPutu(unsigned v);
 void AppRtos_FatalFlush(void);   /* дочекатися кінця передачі останнього символу */
 
-/* Скільки команд таймерам (EXIT_DELAY, антидребезг кнопок) Tmr Svc не прийняв — черга повна.
- * Ненульове значення не помилка: задачі fsm і buttons у цьому разі чекають самі (app_rtos.c). */
-uint32_t AppRtos_TimerCommandFailures(void);
 
 /* Точки розширення (слабкі, порожні за замовчуванням), щоб M02 і H05 не правили app_rtos.c:
  *   OsScenario_Start()   — H05: сценарії ОС; після створення всіх об'єктів, до старту планувальника

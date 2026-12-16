@@ -17,7 +17,6 @@
 #include "app.h"
 #include "app_config.h"
 #include "app_os.h"
-#include "bench.h"
 #include "capture_gate.h"
 #include "cmd.h"
 #include "event_queue.h"
@@ -68,9 +67,12 @@ static bool take(int i)
 /* ---- задачі ------------------------------------------------------------------------
  * Модулі не викликають FSM напряму: buttons / security / env кладуть подію в чергу
  * (SmartLock_PostEvent), fsm забирає її в наступному проході (event_queue.h). */
-static bool task_fsm(void)
+/* ЛР5 (K06): задачі, роботу яких тепер виконують AO (fsm → Lock, env → Env, camera → Camera,
+ * storage → Storage, cmd → Console, logger → фон Console). Рядки таблиці лишаються, щоб STATS
+ * мав ті самі рядки STAT, що й у ЛР3–ЛР4 (порівняння в звіті), але проходів через неї немає. */
+static bool task_ao(void)
 {
-    return SmartLock_FsmStep(Platform_Millis());
+    return false;
 }
 
 /* ЛР4 (K06): без періоду. Задачу ОС будить фронт EXTI або таймер антидребезгу (пасивно
@@ -86,9 +88,7 @@ static bool task_buttons(void)
  * сітки 20 мс. Прапорець ставить і знімає та сама задача security, спільного доступу немає. */
 static bool s_security_edge_only;
 
-/* ЛР5 (K04): прохід AO Security — геркон і PIR; MPU-6050 читає сам AO подією до I2cBus. Ставить і
- * знімає той самий AO в одному кроці */
-static bool s_security_ao;
+/* ЛР5 (K04): прохід AO Security — геркон і PIR; MPU-6050 читає сам AO подією до I2cBus */
 static bool s_security_mpu_check;
 static bool s_security_mpu_due;
 
@@ -98,57 +98,15 @@ static bool task_security(void)
     bool     mpu = take(LAT_MPU);
     uint32_t now = Platform_Millis();
 
+    bool     did;
+
     if (s_security_edge_only)
     {
         return SmartLock_SecurityEdgePoll(now, pir, mpu) || pir || mpu;
     }
-    if (s_security_ao)
-    {
-        bool did = SlSecurity_PollInputs(now, pir);
-
-        s_security_mpu_due = s_security_mpu_check && SlSecurity_MpuDue(now);
-        return did || s_security_mpu_due || pir || mpu;
-    }
-    return SmartLock_SecurityPoll(now, pir, mpu) || pir || mpu;
-}
-
-static bool task_env(void)
-{
-    return SmartLock_EnvPoll(Platform_Millis());
-}
-
-/* I09: кадр охоронної події — захоплення (PB2) і запис у W25Q64 (PB12), camera.c */
-static bool task_camera(void)
-{
-    return SmartLock_CameraPoll(Platform_Millis());
-}
-
-static bool task_storage(void)
-{
-    return SmartLock_StoragePoll(Platform_Millis());
-}
-
-/* cmd (ЛР4: перша половина колишньої uart): рядкові команди ЛР3 (STATS, MEM, PING —
- * cmd.c) і однолітерні команди стенда ЛР2, стеження за входами (g) */
-static bool task_cmd(void)
-{
-    bool did = false;
-    int  c;
-
-    for (unsigned n = 0U; (n < UART_RX_PER_PASS) && ((c = Platform_UartGetChar()) != PLATFORM_UART_NONE); n++)
-    {
-        did = true;
-        if (c == PLATFORM_UART_LOST)
-        {
-            Cmd_RxLost();       /* байти загублено — зіпсований рядок не виконувати */
-        }
-        else if (Cmd_Feed(c) == 0)
-        {
-            Bench_Command(c);   /* блокувальні діагностичні команди ЛР2 */
-        }
-    }
-    Bench_Watch();
-    return did;
+    did = SlSecurity_PollInputs(now, pir);
+    s_security_mpu_due = s_security_mpu_check && SlSecurity_MpuDue(now);
+    return did || s_security_mpu_due || pir || mpu;
 }
 
 /* ---- I06: пам'ять (методичка §5.4) -------------------------------------------------
@@ -242,79 +200,6 @@ bool AppTasks_LogNextLine(char *out, size_t size)
     return Stats_LoadLine(out, size) || Evt_NextLine(out, size) || FrameExport_NextLine(out, size);
 }
 
-/* logger (ЛР4: друга половина колишньої uart + mem): фоновий друк — рядок LOAD, EVT
- * порціями, піки STACK / HEAP, експорт кадру (CAM EXPORT) */
-static bool task_logger(void)
-{
-    bool did = false;
-
-    /* B2: 64-бітний час живе лише поки його хтось викликає частіше, ніж раз на 44,7 с
-     * (переповнення DWT при 96 МГц). Sched_RunTask() робить це в кожному проході будь-якої
-     * задачі; тут — ще раз і незалежно від таблиці: logger прокидається щонайбільше через
-     * TBD_LOGGER_PERIOD_MS, тож час не «губиться» навіть за цілком тихої системи. */
-    Perf_TimeKeep();
-
-    /* mem_peak потрапляє в EVT цього ж проходу — як у ЛР3, де mem йшла перед uart */
-    if (mem_peak(Platform_Millis()))
-    {
-        AppTasks_PrintMem();
-        did = true;
-    }
-    if (Stats_PollLoad())   /* LOAD pct= раз на секунду (metrics-spec §3.5) */
-    {
-        did = true;
-    }
-    if (Evt_Flush(EVT_FLUSH_PER_PASS) != 0U)   /* I04: EVT друкуються порціями */
-    {
-        did = true;
-    }
-    if (FrameExport_Step())   /* I08: один рядок кадру за прохід (CAM EXPORT) */
-    {
-        did = true;
-    }
-    return did;
-}
-
-/* ---- період без «боргу» (спільна арифметика задач ОС і env) ---------------------------
- * Одиниці довільні (мс, тіки ОС); усе — різницями uint32_t зі знаком, тож обгортання
- * лічильника (0xFFFFFFFF → 0) і зсув на ±1 між двома джерелами часу нічого не ламають. */
-void AppPeriod_Init(app_period_t *p, uint32_t now, uint32_t period)
-{
-    p->next   = now + period;
-    p->period = period;
-}
-
-uint32_t AppPeriod_Wait(const app_period_t *p, uint32_t now, uint32_t min_wait)
-{
-    int32_t left = (int32_t)(p->next - now);
-
-    return (left > 0) ? (uint32_t)left : min_wait;
-}
-
-bool AppPeriod_Due(app_period_t *p, uint32_t now, uint32_t early)
-{
-    if ((int32_t)(p->next - now) > (int32_t)early)
-    {
-        return false;
-    }
-    p->next += p->period;
-    if ((int32_t)(p->next - now) <= (int32_t)early)
-    {
-        p->next = now + p->period;   /* пропустили кілька періодів — без «боргу» (як sched.c) */
-    }
-    return true;
-}
-
-/* Крок пробудження env вкладається в період ціле число разів і не повільніший за нагляд
- * за MPU-6050 (TBD_MPU_RETRY_MS) — інакше відновлення датчика відбувалось би рідше, ніж у ЛР3 */
-_Static_assert((TBD_PERIOD_ENV_US / 1000U) % TBD_ENV_WAKE_MS == 0U, "env period must be a multiple of the wake step");
-_Static_assert(TBD_ENV_WAKE_MS <= TBD_MPU_RETRY_MS, "env wake step must not exceed the MPU service period");
-
-static app_period_t s_env_period;
-
-/* ---- проходи для задач ОС ------------------------------------------------------------
- * Порядок у таблиці (AppTasks_Init) = ці індекси. Прохід = Sched_RunTask(): та сама
- * статистика, що в Super Loop. До AppTasks_Init() таблиці немає — прохід нічого не робить. */
 enum
 {
     IDX_FSM = 0,
@@ -328,19 +213,15 @@ enum
     IDX_COUNT
 };
 
-bool AppTasks_FsmPass(void)      { return Sched_RunTask(IDX_FSM); }
 bool AppTasks_ButtonsPass(void)  { return Sched_RunTask(IDX_BUTTONS); }
-bool AppTasks_SecurityPass(void) { return Sched_RunTask(IDX_SECURITY); }
 
 bool AppTasks_SecurityAoPass(bool mpu_check, bool *mpu_due)
 {
     bool did;
 
-    s_security_ao = true;
     s_security_mpu_check = mpu_check;
     s_security_mpu_due = false;
     did = Sched_RunTask(IDX_SECURITY);   /* JITTER security — на початку обробки TICK (методичка §8.1) */
-    s_security_ao = false;
     *mpu_due = s_security_mpu_due;
     return did;
 }
@@ -354,89 +235,6 @@ bool AppTasks_SecurityEdgePass(void)
     s_security_edge_only = false;
     return did;
 }
-/* ЛР5 (H05): нагляд за MPU-6050 і рядки I2C,RECOVER. DHT11 і BMP180 веде AO Env, а MPU до K04 ще
- * належить задачам ЛР4, тож нагляд робить cmd. Раз на TBD_MPU_RETRY_MS, поза вікном зйомки. */
-void AppTasks_SensorServicePass(void)
-{
-    if (Sched_Started() && !App_CaptureActive())
-    {
-        App_SensorService(Platform_Millis());
-    }
-}
-
-bool AppTasks_EnvPass(void)
-{
-    uint32_t now_ms;
-    bool     did = false;
-
-    if (!Sched_Started())
-    {
-        return false;
-    }
-    /* K04: DHT11 (≈ 25 мс під призупиненим планувальником), BMP180 і нагляд за I2C не
-     * починаються, поки камера читає лінії кадру. Період (s_env_period) не зсувається: прохід
-     * наздожене наступне прокидання env, ≤ TBD_ENV_WAKE_MS після зйомки. */
-    if (CaptureGate_Defers(CAPG_ENV))
-    {
-        return false;
-    }
-    now_ms = Platform_Millis();
-
-    /* Те, що в Super Loop робив App_Loop() після Sched_RunOnce(): нагляд за MPU-6050 і
-     * I2C (MPU,FAULT / MPU,RECOVER / I2C,RECOVER). Задача env пр. 2 і так тримає I2C
-     * (м'ютекс H02 у Platform), тож окремої задачі не потрібно. App_SensorService() сама
-     * не частіше ніж раз на TBD_MPU_RETRY_MS, зайві виклики майже безкоштовні. Поза
-     * Sched_RunTask: у ЛР3 цей виклик теж не входив у STAT жодної задачі. */
-    App_SensorService(now_ms);
-
-    /* Задача ОС будить цей прохід кожні TBD_ENV_WAKE_MS, а DHT11 + BMP180 мають
-     * період TBD_PERIOD_ENV_US: перший прохід — через період, без «боргу». Допуск
-     * півкроку гасить розбіжність тіку ОС і TIM11 (±1 мс), як у Sched_RunTask(). */
-    if (AppPeriod_Due(&s_env_period, now_ms, TBD_ENV_WAKE_MS / 2U))
-    {
-        did = Sched_RunTask(IDX_ENV);
-    }
-    return did;
-}
-bool AppTasks_CameraPass(void)   { return Sched_RunTask(IDX_CAMERA); }
-bool AppTasks_StoragePass(void)
-{
-    /* K04: стирання й запис сторінок журналу — до кінця вікна зйомки (FIFO журналу чекає) */
-    if (CaptureGate_Defers(CAPG_STORAGE))
-    {
-        return false;
-    }
-    return Sched_RunTask(IDX_STORAGE);
-}
-bool AppTasks_CmdPass(void)
-{
-    if (!Sched_Started())
-    {
-        return false;
-    }
-    /* K04: команда друкує відповідь і може тривати довго (STATS ≈ 0,12 с) — байти лишаються
-     * в DMA-кільці UART до кінця вікна зйомки */
-    if (CaptureGate_Defers(CAPG_CMD))
-    {
-        return false;
-    }
-    /* Те, що в Super Loop робив App_Loop() перед Sched_RunOnce(): трафік ЛР1 (команда l),
-     * за замовчуванням вимкнено. Поза Sched_RunTask: у ЛР3 цей виклик теж не входив у STAT. */
-    Platform_Poll();
-    return Sched_RunTask(IDX_CMD);
-}
-bool AppTasks_LoggerPass(void)
-{
-    /* K04: друк (EVT, LOAD, STACK / HEAP, рядки кадру) — після вікна зйомки: один символ UART
-     * ≈ 87 мкс, а рядок EVT блокує задачу на кілька мс. Час DWT тримаємо і тут. */
-    if (CaptureGate_Defers(CAPG_LOGGER))
-    {
-        Perf_TimeKeep();
-        return false;
-    }
-    return Sched_RunTask(IDX_LOGGER);
-}
-
 /* ---- ініціалізація ----------------------------------------------------------------- */
 void AppTasks_Init(void)
 {
@@ -448,22 +246,18 @@ void AppTasks_Init(void)
     s_mem_stack = 0U;
     s_mem_arena = 0U;
     s_mem_next_ms = Platform_Millis() + (TBD_PERIOD_MEM_US / 1000U);
-    AppPeriod_Init(&s_env_period, Platform_Millis(), TBD_PERIOD_ENV_US / 1000U);
 
     /* Імена і порядок — docs/rtos-design.md §2 і §7.1 п. 4 (ЛР3: uart → cmd + logger,
      * mem → logger). Індекс рядка = елемент enum idx_* (див. нижче). */
     Sched_Init();
-    (void)Sched_Add("fsm",      task_fsm,      PERIOD_FSM_US,          SCHED_NO_PROBE);
+    (void)Sched_Add("fsm",      task_ao,       PERIOD_FSM_US,          SCHED_NO_PROBE);
     (void)Sched_Add("buttons",  task_buttons,  PERIOD_BUTTONS_US,      SCHED_NO_PROBE);
     (void)Sched_Add("security", task_security, TBD_PERIOD_SECURITY_US, SCHED_NO_PROBE);
-    (void)Sched_Add("env",      task_env,      TBD_PERIOD_ENV_US,      SCHED_NO_PROBE);
-    /* I09: PB2 / PB12 — захоплення кадру і запис кадру у Flash (camera.c; до I09 ці
-     * канали показували security і env). Задача подієва: працює, лише коли FSM
-     * запросила кадр, тож у звичайному проході коштує одну перевірку. */
-    (void)Sched_Add("camera",   task_camera,   0U,                     SCHED_NO_PROBE);
-    (void)Sched_Add("storage",  task_storage,  PERIOD_STORAGE_US,      SCHED_NO_PROBE);
-    (void)Sched_Add("cmd",      task_cmd,      PERIOD_CMD_US,          SCHED_NO_PROBE);
-    (void)Sched_Add("logger",   task_logger,   PERIOD_LOGGER_US,       SCHED_NO_PROBE);
+    (void)Sched_Add("env",      task_ao,       TBD_PERIOD_ENV_US,      SCHED_NO_PROBE);
+    (void)Sched_Add("camera",   task_ao,       0U,                     SCHED_NO_PROBE);
+    (void)Sched_Add("storage",  task_ao,       PERIOD_STORAGE_US,      SCHED_NO_PROBE);
+    (void)Sched_Add("cmd",      task_ao,       PERIOD_CMD_US,          SCHED_NO_PROBE);
+    (void)Sched_Add("logger",   task_ao,       PERIOD_LOGGER_US,       SCHED_NO_PROBE);
     Sched_Start();
 }
 

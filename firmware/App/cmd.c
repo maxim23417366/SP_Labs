@@ -1,7 +1,11 @@
 /**
   ******************************************************************************
   * @file    cmd.c
-  * @brief   Накопичення і розбір рядкових команд ЛР3 (I03).
+  * @brief   Рядкові команди ЛР3–ЛР4 (I03): STATS, MEM, TASKS, QSTAT, VER, HELP.
+  *
+  *          ЛР5 (K06): рядки з UART збирає AO Console (line_rx.c), вона ж виконує PING, MARK,
+  *          HELP і віддає CAM … — Camera, LOG ERASE / d / e / z — Storage. Cmd_Execute() Console
+  *          викликає для решти, перехоплюючи printf у буфер (console_bridge.c).
   ******************************************************************************
   */
 #include "cmd.h"
@@ -15,43 +19,22 @@
 #include "app_os.h"
 #include "app_config.h"
 #include "app_tasks.h"
-#include "cam_test.h"
 #include "evt.h"
 #include "perf.h"
 #include "stats.h"
-#include "storage.h"
 
-static char     s_line[CMD_LINE_MAX];
-static size_t   s_len;
-static bool     s_active;
-static bool     s_overflow;
-static uint32_t s_overflows;
-static bool     s_skip;        /* після втрати байтів — відкинути все до кінця рядка */
-static uint32_t s_dropped;
+static uint32_t s_overflows;   /* рядок довший за CMD_LINE_MAX (рахує Console) */
+static uint32_t s_dropped;     /* рядок відкинуто: байти UART загублено (рахує Console) */
 
 void Cmd_Reset(void)
 {
-    s_len = 0U;
-    s_active = false;
-    s_overflow = false;
     s_overflows = 0U;
-    s_skip = false;
     s_dropped = 0U;
 }
 
 uint32_t Cmd_LineOverflows(void)
 {
     return s_overflows;
-}
-
-/* Байти загублено (PLATFORM_UART_LOST): рядок, що зараз набирається, і будь-який
- * рядок, у який могли входити загублені байти, не виконується — інакше «PING 12»
- * без «2» стала б «PING 1», а «MARK 2» без '\r' злиплася б з наступною командою */
-void Cmd_RxLost(void)
-{
-    s_active = false;
-    s_len = 0U;
-    s_skip = true;
 }
 
 uint32_t Cmd_Dropped(void)
@@ -148,68 +131,8 @@ void Cmd_Execute(const char *line)
     {
         help();
     }
-    else if (CamTest_LineCommand(line))
-    {
-        /* I07: камера OV7670 — init і один кадр (cam_test.c) */
-    }
-    else if (Storage_LineCommand(line))
-    {
-        /* журнал W25Q64: LOG ERASE (storage.c) */
-    }
     else
     {
         printf("# unknown command '%s', HELP for list\r\n", line);
     }
-}
-
-int Cmd_Feed(int c)
-{
-    if (s_skip)
-    {
-        if ((c == '\r') || (c == '\n'))
-        {
-            s_skip = false;
-            s_dropped++;
-            printf("ERR,cmd=dropped,reason=rx_lost\r\n");   /* ПК бачить відповідь і може повторити */
-        }
-        return 1;
-    }
-    if (!s_active)
-    {
-        if ((c < 'A') || (c > 'Z'))
-        {
-            return 0;
-        }
-        s_active = true;
-        s_overflow = false;
-        s_len = 0U;
-    }
-
-    if ((c == '\r') || (c == '\n'))
-    {
-        s_line[s_len] = '\0';
-        s_active = false;
-        if (s_overflow)
-        {
-            printf("# command too long (>%u)\r\n", (unsigned)(CMD_LINE_MAX - 1U));
-        }
-        else
-        {
-            Evt_Log("uart_cmd_rx");
-            Cmd_Execute(s_line);
-            Evt_Log("uart_cmd_tx");
-        }
-        return 1;
-    }
-
-    if (s_len < CMD_LINE_MAX - 1U)
-    {
-        s_line[s_len++] = (char)c;
-    }
-    else if (!s_overflow)
-    {
-        s_overflow = true;
-        s_overflows++;
-    }
-    return 1;
 }

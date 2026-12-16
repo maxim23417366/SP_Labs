@@ -1,13 +1,12 @@
 /**
   ******************************************************************************
   * @file    uart_os.c
-  * @brief   ЛР4 (H03): USART2 під FreeRTOS — очікування прийому і цілі рядки логу.
+  * @brief   USART2 під FreeRTOS: прийом для AO Console і цілі рядки логу.
   *
-  *          Прийом (docs/rtos-design.md §3.1, §8 п. 1): байти, як і в ЛР3, пише
-  *          DMA у кільце (uart_rx.c). Задача cmd не опитує його по колу, а спить у
-  *          Platform_UartRxWait(); будять її переривання DMA HT / TC і USART2 IDLE
-  *          (кінець команди) через vTaskNotifyGiveFromISR. Метрики rx_overrun /
-  *          rx_peak — ті самі, що в ЛР3.
+  *          Прийом: байти, як і в ЛР3, пише DMA у кільце (uart_rx.c). Переривання
+  *          DMA HT / TC і USART2 IDLE (кінець команди) викликають rx_isr() власника
+  *          UART — AO Console (ЛР5, H04). ЛР4 тут будила задачу cmd; ЛР5 (K06):
+  *          задачі cmd немає. Метрики rx_overrun / rx_peak — ті самі, що в ЛР3.
   *
   *          Вивід (§3.2, mUartTx): printf / puts / putchar підмінені лінкером
   *          (--wrap). Перший символ рядка бере м'ютекс, символ «\n» — віддає, тож
@@ -41,7 +40,6 @@ void uart_os_rx_kick_from_isr(void);
 void USART2_IRQHandler(void);
 static void tx_wake_from_isr(void);
 
-static TaskHandle_t volatile s_rx_waiter;
 static const platform_uart_owner_t *volatile s_owner;   /* ЛР5 (H04): AO Console */
 
 void Platform_UartSetOwner(const platform_uart_owner_t *owner)
@@ -49,44 +47,11 @@ void Platform_UartSetOwner(const platform_uart_owner_t *owner)
   s_owner = owner;
 }
 
-void Platform_UartRxKick(void)
-{
-  TaskHandle_t t = s_rx_waiter;
-
-  if (t != NULL)
-  {
-    (void)xTaskNotifyGive(t);
-  }
-}
-
-void Platform_UartRxWait(uint32_t timeout_ms)
-{
-  if (!platform_os_running())
-  {
-    return;
-  }
-  if (s_rx_waiter == NULL)
-  {
-    s_rx_waiter = xTaskGetCurrentTaskHandle();
-  }
-  /* Сповіщення-лічильник: kick, що прийшов до виклику, не губиться */
-  (void)ulTaskNotifyTake(pdTRUE, (TickType_t)platform_os_ticks(timeout_ms));
-}
-
 void uart_os_rx_kick_from_isr(void)
 {
-  TaskHandle_t t = s_rx_waiter;
-  BaseType_t woken = pdFALSE;
-
   if (s_owner != NULL)
   {
     s_owner->rx_isr();
-    return;
-  }
-  if (t != NULL)
-  {
-    vTaskNotifyGiveFromISR(t, &woken);
-    portYIELD_FROM_ISR(woken);
   }
 }
 
@@ -205,6 +170,76 @@ int __wrap_printf(const char *fmt, ...);
 int __wrap_puts(const char *s);
 int __wrap_putchar(int c);
 
+/* ЛР5 (K06): вивід команд ЛР3–ЛР4 (STATS, MEM, TASKS, QSTAT, VER) — у буфер, а не в UART.
+ * Команду виконує AO Console у своєму кроці (задачі cmd немає): printf тієї задачі, що почала
+ * перехоплення, пише в буфер без м'ютекса mUartTx і без очікування місця, а Console потім
+ * друкує буфер по рядку. printf інших задач тим часом іде звичайним шляхом. */
+static TaskHandle_t volatile s_cap_task;
+static char                 *s_cap_buf;
+static size_t                s_cap_size;
+static size_t                s_cap_len;
+static bool                  s_cap_trunc;
+
+void Platform_UartCaptureBegin(char *buf, size_t size)
+{
+  s_cap_buf = buf;
+  s_cap_size = size;
+  s_cap_len = 0U;
+  s_cap_trunc = false;
+  if (size > 0U)
+  {
+    buf[0] = '\0';
+  }
+  s_cap_task = xTaskGetCurrentTaskHandle();
+}
+
+size_t Platform_UartCaptureEnd(bool *truncated)
+{
+  s_cap_task = NULL;
+  if (truncated != NULL)
+  {
+    *truncated = s_cap_trunc;
+  }
+  return s_cap_len;
+}
+
+static bool capturing(void)
+{
+  return (s_cap_task != NULL) && (__get_IPSR() == 0U) && (xTaskGetCurrentTaskHandle() == s_cap_task);
+}
+
+static int cap_vprintf(const char *fmt, va_list ap)
+{
+  size_t const room = (s_cap_len < s_cap_size) ? (s_cap_size - s_cap_len) : 0U;
+  int n = (room > 0U) ? vsnprintf(&s_cap_buf[s_cap_len], room, fmt, ap) : 0;
+
+  if (n < 0)
+  {
+    return n;
+  }
+  if ((room == 0U) || ((size_t)n >= room))
+  {
+    s_cap_trunc = true;
+    s_cap_len = (s_cap_size > 0U) ? (s_cap_size - 1U) : 0U;
+  }
+  else
+  {
+    s_cap_len += (size_t)n;
+  }
+  return n;
+}
+
+static int cap_printf(const char *fmt, ...)
+{
+  va_list ap;
+  int n;
+
+  va_start(ap, fmt);
+  n = cap_vprintf(fmt, ap);
+  va_end(ap);
+  return n;
+}
+
 static void line_begin(void)
 {
   /* Продовження свого ж рядка — м'ютекс уже наш */
@@ -229,6 +264,13 @@ int __wrap_printf(const char *fmt, ...)
   va_list ap;
   int n;
 
+  if (capturing())
+  {
+    va_start(ap, fmt);
+    n = cap_vprintf(fmt, ap);
+    va_end(ap);
+    return n;
+  }
   line_begin();
   va_start(ap, fmt);
   n = vprintf(fmt, ap);
@@ -241,6 +283,10 @@ int __wrap_puts(const char *s)
 {
   int r;
 
+  if (capturing())
+  {
+    return cap_printf("%s\n", s);
+  }
   line_begin();
   r = __real_puts(s);
   line_end();
@@ -251,15 +297,18 @@ int __wrap_putchar(int c)
 {
   int r;
 
+  if (capturing())
+  {
+    if (c != 0)   /* NUL у буфері обірвав би рядок при друку */
+    {
+      (void)cap_printf("%c", c);
+    }
+    return c;
+  }
   line_begin();
   r = __real_putchar(c);
   line_end();
   return r;
-}
-
-int Platform_UartGetChar(void)
-{
-  return (s_owner != NULL) ? s_owner->get_char() : UartRx_Get();
 }
 
 uint32_t Platform_UartTxFree(void)

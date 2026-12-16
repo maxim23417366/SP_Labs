@@ -1,21 +1,14 @@
 /**
   ******************************************************************************
   * @file    app_rtos.c
-  * @brief   ЛР4 (K03): задачі FreeRTOS, шов App ↔ ОС, хуки ядра, run-time stats.
+  * @brief   Шов App ↔ FreeRTOS, вікно зйомки, хуки ядра, run-time stats.
   *
-  *          Задачі (статичні, docs/rtos-design.md §2; пріоритети й стеки —
-  *          app_rtos_cfg.h): cmd 3, env 2, logger 2, camera 1 (ЛР5: fsm, storage, buttons, security — AO),
-  *          logger 2, camera 1. Тіло кожної — цикл «чекати подію або тайм-аут →
-  *          прохід AppTasks_*Pass()»; уся логіка лишається в App/.
-  *
-  *          Шов App ↔ ОС (App/app_os.h): критичні секції навколо спільних кілець і
-  *          сповіщення задач після того, як їм покладено роботу. Це реалізація
-  *          qFsm / qJournal з §3.1: копія в кільце, відправлення без очікування,
-  *          лічильник відкинутих, споживач спить у ulTaskNotifyTake.
-  *
-  *          Рішення про час (скільки спати fsm, період security, дедлайни кнопок) приймає App:
-  *          AppTasks_FsmWaitMs, AppPeriod_*, AppTasks_ButtonsNextDueMs — тут вони лише виконуються.
-  *          Журнал у Flash ділять storage і cmd через м'ютекс App_LogLock (правки за рев'ю C1).
+  *          ЛР4 (K03) тут створювались задачі cmd, env, logger, camera, fsm, storage,
+  *          buttons, security. ЛР5 (K06): прикладних задач немає — лише задачі AO
+  *          (bsp.c, QActive_start), IDLE і задачі сценаріїв ОС (H05, OS_SCENARIO).
+  *          Лишилися: критичні секції шва app_os.h, вікно зйомки AO Camera
+  *          (App_CaptureBegin / LineDone / End, qp-design.md §6.1), хуки і лічильник
+  *          run-time stats.
   *
   *          Точки розширення (слабкі, порожні): OsScenario_Start() — H05, перед
   *          стартом планувальника; AppRtos_TickExtra() — M02 / H05, у хуку тіку.
@@ -40,8 +33,6 @@
 #include "ao.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "semphr.h"
-#include "timers.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -50,21 +41,6 @@
 
 #define STACK_ALIGNED   __attribute__((aligned(8)))
 
-static StaticTask_t s_tcb_cmd;
-
-static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
-
-
-
-/* Журнал у Flash (App_LogLock, storage.c): один м'ютекс на s_log для storage і cmd */
-static StaticSemaphore_t s_log_mutex_buf;
-static SemaphoreHandle_t s_log_mutex;
-
-/* Задачі, яких будять через App_OsWake() */
-static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
-
-/* cmd: не будиться через шов, але App_CaptureBegin() мусить знати її базовий пріоритет */
-static TaskHandle_t volatile s_cmd_task;
 
 
 /* ---- Шов App ↔ ОС (app_os.h) ---------------------------------------------------- */
@@ -94,71 +70,6 @@ void App_CriticalExit(void)
   }
 }
 
-/* Довга блокування журналу (app_os.h). Береться лише коли планувальник працює: до старту
- * (App_Init → Storage_Init) і при призупиненому планувальнику один потік, блокуватись
- * нема на що і не можна. Віддається лише тією задачею, що тримає, — як platform_os_unlock(). */
-void App_LogLock(void)
-{
-  if ((s_log_mutex != NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-  {
-    (void)xSemaphoreTake(s_log_mutex, portMAX_DELAY);
-  }
-}
-
-void App_LogUnlock(void)
-{
-  if ((s_log_mutex != NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) &&
-      (xSemaphoreGetMutexHolder(s_log_mutex) == xTaskGetCurrentTaskHandle()))
-  {
-    (void)xSemaphoreGive(s_log_mutex);
-  }
-}
-
-void App_OsWake(app_os_task_t t)
-{
-  TaskHandle_t h;
-
-  /* Номер поза enum — помилка програми, а не стан гонки: зупинитись одразу (D9) */
-  configASSERT((unsigned)t < (unsigned)APP_TASK_COUNT);
-  if ((unsigned)t >= (unsigned)APP_TASK_COUNT)
-  {
-    return;
-  }
-  h = s_wake_task[t];
-
-  /* До старту планувальника (App_Init) задач ще немає — нікого будити, мовчки. Після старту
-   * порожній вказівник був би дірою в створенні задач: AppRtos_Start() це перевіряє. */
-  if ((h != NULL) && os_started())
-  {
-    if (t == APP_TASK_CAMERA)
-    {
-      /* camera чекає на власному індексі (K04): без зміни значення — лише розбудити */
-      (void)xTaskNotifyIndexed(h, CAMERA_NOTIFY_INDEX, 0U, eNoAction);
-    }
-    else
-    {
-      /* Лічильник сповіщень: виклик до очікування не губиться, зайві — безпечні */
-      (void)xTaskNotifyGive(h);
-    }
-  }
-}
-
-/* K04: запит кадру. ID тривоги летить у сповіщенні camera без перезапису: якщо попереднє ще не
- * забрано, задача й так прокинеться, а що саме знімати, каже слот у camera.c (єдине джерело
- * правди), тож відмова xTaskNotifyIndexed нічого не губить. Решта задач — як App_OsWake(). */
-void App_OsWakeArg(app_os_task_t t, uint32_t arg)
-{
-  if (t != APP_TASK_CAMERA)
-  {
-    App_OsWake(t);
-    return;
-  }
-  if ((s_wake_task[t] != NULL) && os_started())
-  {
-    (void)xTaskNotifyIndexed(s_wake_task[t], CAMERA_NOTIFY_INDEX, arg, eSetValueWithoutOverwrite);
-  }
-}
-
 const char *App_LoopName(void)
 {
   return "freertos";
@@ -166,14 +77,10 @@ const char *App_LoopName(void)
 
 /* ---- Вікно зйомки кадру (K04, capture_gate.h) -------------------------------------- */
 
-/* K04 (Д5): індекс сповіщень camera має існувати в масиві задач — інакше xTaskNotifyIndexed
- * спрацював би як configASSERT уже під час роботи, а не при збірці */
 _Static_assert(PRIO_CAMERA_CAPTURE < configMAX_PRIORITIES,
                "PRIO_CAMERA_CAPTURE має бути меншим за configMAX_PRIORITIES");
-_Static_assert(CAMERA_NOTIFY_INDEX < configTASK_NOTIFICATION_ARRAY_ENTRIES,
-               "CAMERA_NOTIFY_INDEX має бути меншим за configTASK_NOTIFICATION_ARRAY_ENTRIES");
 
-static UBaseType_t s_cap_base;   /* БАЗОВИЙ пріоритет тієї, що знімає (PRIO_CAMERA або PRIO_CMD) */
+static UBaseType_t s_cap_base;   /* БАЗОВИЙ пріоритет задачі AO Camera, що знімає */
 static bool        s_cap_boosted;
 static uint32_t    s_cap_cyc0;   /* DWT на початку вікна */
 static uint32_t    s_cap_os0;    /* тік ОС (xTaskGetTickCount) на початку вікна */
@@ -247,7 +154,7 @@ static uint32_t cap_catch_up(uint32_t *os_lost_out, uint32_t *hal_lost_out, uint
   return cyc1;
 }
 
-/* Базовий пріоритет задачі, що відкриває вікно: camera (кадр тривоги) або cmd (CAM TEST). Не
+/* Базовий пріоритет задачі, що відкриває вікно (ЛР5 — лише AO Camera; ЛР4 — camera або cmd). Не
  * uxTaskPriorityGet(): під час Begin задача може тримати м'ютекс (UART, I2C), на якому чекає
  * вища, і тоді вона має УСПАДКОВАНИЙ пріоритет — повернення «збереженого» зробило б його
  * базовим назавжди (К04, Питання 1). 0 — інша задача, її не піднімаємо. */
@@ -259,19 +166,14 @@ static UBaseType_t cap_base_priority(void)
   {
     return (UBaseType_t)AO_PRIO_CAMERA;   /* ЛР5 (K05): задача AO Camera, пріоритет FreeRTOS = QP */
   }
-  if (cur == s_cmd_task)
-  {
-    return (UBaseType_t)PRIO_CMD;
-  }
   return 0U;
 }
 
 /* Піднімає пріоритет задачі, що читає лінії, до PRIO_CAMERA_CAPTURE (рівень fsm). Прапорець
  * «вікно відкрите» зупиняє проходи, які ще не почалися; піднятий пріоритет зупиняє ті, що
  * ВЖЕ почалися і сплять (BMP180, очікування Flash, м'ютекс UART): без нього вони прокинулись би
- * посеред кадру й витіснили б camera між лініями на довше за ≈ 6,7 мс. Вікно відкриває або
- * camera (кадр тривоги), або cmd (CAM TEST) — повертаємо їхній базовий пріоритет. Знімає лише
- * одна задача за раз (CamTest_BusyEnter), тож статичних змінних досить. */
+ * посеред кадру й витіснили б камеру між лініями на довше за ≈ 6,7 мс. Вікно відкриває лише
+ * AO Camera (кадр тривоги або команда CAM …), тож статичних змінних досить. */
 void App_CaptureBegin(void)
 {
   if (!os_started())
@@ -290,43 +192,6 @@ void App_CaptureBegin(void)
     vTaskPrioritySet(NULL, (UBaseType_t)PRIO_CAMERA_CAPTURE);
   }
   BSP_CaptureWindow(true);   /* ЛР5 (H05): уже з піднятим пріоритетом — читання ліній не чекає Env */
-}
-
-/* Проміжок між лініями (K04, С4 + С5). Спершу тіки: після кожної лінії відставання HAL і ОС не
- * більше однієї маски (≈ 1,7 мс), а не ≈ 85 мс до кінця вікна — мітки часу, взяті у вікні
- * (фронт кнопки, t_ms журналу), і відносні таймери (антидебаунс 20 мс, tmrKeyDeb) не стискаються
- * на «стрибку» в End. Тоді сон до наступної лінії (нижче): у цей час працюють buttons, security,
- * fsm і решта, а камера — найвища — прокидається раніше за HREF і їх витісняє. */
-void App_CaptureLineGap(uint32_t next_line_us)
-{
-  const uint32_t tick_us = 1000000U / (uint32_t)configTICK_RATE_HZ;
-  uint32_t os_lost;
-  uint32_t hal_lost;
-  uint32_t os_cnt;
-  uint32_t hal_cnt;
-
-  if (!os_started())
-  {
-    return;
-  }
-  (void)cap_catch_up(&os_lost, &hal_lost, &os_cnt, &hal_cnt);
-#if SL_CAPTURE_TICKCHECK
-  s_cap_os_win  += os_lost;
-  s_cap_hal_win += hal_lost;
-#endif
-  /* K04 (short_frame): камера на найвищому пріоритеті сама віддає проміжок іншим задачам і сама
-   * повертається вчасно. vTaskDelay(n) будить через (n − 1 … n] тіків, тож n × тік ≤ час до лінії
-   * мінус запас — прокинемось не пізніше ніж за TBD_CAPTURE_WAKE_MARGIN_US до HREF і того, хто
-   * в цей момент працює, витіснимо. Оцінки немає (перша лінія) або проміжок коротший за тік —
-   * не спимо, лише taskYIELD() (рівний пріоритет — Tmr Svc). */
-  if (next_line_us > (TBD_CAPTURE_WAKE_MARGIN_US + tick_us))
-  {
-    vTaskDelay((TickType_t)((next_line_us - TBD_CAPTURE_WAKE_MARGIN_US) / tick_us));
-  }
-  else
-  {
-    taskYIELD();
-  }
 }
 
 /* ЛР5 (K05): AO Camera між лініями не спить тут — вона ставить LINE_DUE і виходить із кроку. Лишається
@@ -409,13 +274,6 @@ __attribute__((weak)) void AppRtos_TickExtra(void)
 {
 }
 
-/* D2 (ЛР4): невдачі команд програмним таймерам. ЛР5: таймерів tmrExitDelay (K03) і tmrKeyDeb (K04)
- * немає — дедлайни ведуть часові події AO Lock і Buttons, тож лічильник лишається 0 */
-uint32_t AppRtos_TimerCommandFailures(void)
-{
-  return 0U;
-}
-
 /* ---- Задачі ------------------------------------------------------------------------ */
 
 /* ЛР5 (K03): задачі fsm немає — машину станів замка виконує AO Lock (App/ao/ao_lock.c) */
@@ -423,64 +281,16 @@ uint32_t AppRtos_TimerCommandFailures(void)
 /* ЛР5 (K04): задач buttons і security, таймера tmrKeyDeb немає — AO Buttons і Security
  * (App/ao/ao_buttons.c, ao_security.c) */
 
-/* ЛР5 (H04): UART належить AO Console. cmd виконує лише команди, які Console їй доручила, по
- * одній (console_bridge.c); зникає в K06. Решта коментаря — ЛР4.
- * cmd: DMA / IDLE UART будять її в Platform_UartRxWait() (H03). Прохід бере до
- * UART_RX_PER_PASS символів, тож, поки є байти, проходи йдуть підряд — але не більше
- * TBD_CMD_PASSES_PER_WAKE за одне прокидання (D6): потік швидший за розбір не повинен лишати
- * без процесора env / logger / camera. taskYIELD() віддав би лише задачам рівного пріоритету,
- * тому після ліміту — пауза в один тік, щоб нижчі задачі точно отримали CPU. */
-static void cmd_task(void *arg)
-{
-  (void)arg;
-  for (;;)
-  {
-    unsigned n = 0U;
-
-    Platform_UartRxWait(TBD_CMD_POLL_MS);
-    while ((n < TBD_CMD_PASSES_PER_WAKE) && AppTasks_CmdPass())
-    {
-      n++;
-    }
-    ConsoleBridge_CmdPassDone();
-    AppTasks_SensorServicePass();   /* ЛР5 (H05): робила задача env; до K04 */
-    if (n >= TBD_CMD_PASSES_PER_WAKE)
-    {
-      vTaskDelay(1U);
-    }
-  }
-}
+/* ЛР5 (K06): задачі cmd немає. Команди STATS, MEM, TASKS, QSTAT, VER виконує AO Console
+ * (console_bridge.c), CAM … — AO Camera, журнальні — AO Storage; нагляд за MPU-6050 і I2C
+ * (AppTasks_SensorServicePass) — AO Security. Клавіші стенда ЛР2 у прошивці ЛР5 не виконуються. */
 
 /* ЛР5 (K05): задачі camera немає — кадр тривоги і команди CAM … виконує AO Camera (App/ao/ao_camera.c) */
 
-#define CREATE(fn, name, words, prio, stk, tcb, slot)                                         \
-  do                                                                                          \
-  {                                                                                           \
-    TaskHandle_t h_ = xTaskCreateStatic((fn), (name), (words), NULL, (prio), (stk), (tcb));  \
-    configASSERT(h_ != NULL);                                                                 \
-    if ((slot) != NULL)                                                                       \
-    {                                                                                         \
-      *(slot) = h_;                                                                           \
-    }                                                                                         \
-  } while (0)
-
 void AppRtos_Start(void)
 {
-  s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
-  configASSERT(s_log_mutex != NULL);
-
-  CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
-
-  /* D9: усі, кого будять через шов і EXTI, створено: порожній вказівник після старту ядра
-   * означав би мовчки втрачені пробудження */
-  for (unsigned i = 0U; i < (unsigned)APP_TASK_COUNT; i++)
-  {
-    /* ЛР5 (H03–H05, K03, K05): задач storage, logger, env, fsm і camera немає — їхню роботу роблять AO */
-    configASSERT((s_wake_task[i] != NULL) || (i == (unsigned)APP_TASK_STORAGE) ||
-                 (i == (unsigned)APP_TASK_LOGGER) || (i == (unsigned)APP_TASK_ENV) ||
-                 (i == (unsigned)APP_TASK_FSM) || (i == (unsigned)APP_TASK_CAMERA));
-  }
-  configASSERT(s_cmd_task != NULL);
+  /* ЛР5 (K06): прикладних задач, крім задач AO (bsp.c), немає. Шов app_os.h лишився: App_OsWake()
+   * і App_LogLock() — слабкі порожні (app_os_weak.c): журнал веде лише AO Storage, будити нікого */
 
   OsScenario_Start();
 

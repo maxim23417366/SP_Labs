@@ -17,6 +17,7 @@
 #include "ao_lock.h"
 
 #include "ao_events.h"
+#include "app_os.h"
 #include "ao_storage.h"
 #include "evt.h"
 #include "platform.h"
@@ -30,7 +31,7 @@
 _Static_assert(SL_EXIT_DELAY_MS > TBD_CAM_RESULT_TIMEOUT_MS, "EXIT_DELAY має бути довшим за тайм-аут кадру");
 
 /* Часова подія QP спрацьовує через N−1…N тіків від запуску (методичка §5.6): +1 тік — «не раніше ніж»
- * (FR-03: не раніше 15 с, як vTaskDelay / таймер ЛР4) */
+ * (FR-03: не раніше 15 с, як затримка задачі / програмний таймер ЛР4) */
 #define TICKS_MIN(ms_)  (MS(ms_) + 1U)
 
 /* Запас пулу і черги для подій від задач ЛР4: службовим подіям Lock (LOG_ID, CAPTURE_DONE,
@@ -398,6 +399,11 @@ static QState Lock_lock(Lock * const me, QEvt const * const e)
 {
     switch (e->sig)
     {
+        case CTX_PING_SIG:
+        {
+            App_OsCostCtxTaken();   /* K06: OSCOST CTX — у будь-якому стані, стан не змінює */
+            return Q_HANDLED();
+        }
         case DOOR_OPEN_SIG:
         case DOOR_CLOSED_SIG:
         {

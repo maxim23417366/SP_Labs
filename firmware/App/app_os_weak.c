@@ -30,12 +30,6 @@ __attribute__((weak)) void App_OsWake(app_os_task_t t)
     (void)t;
 }
 
-__attribute__((weak)) void App_OsWakeArg(app_os_task_t t, uint32_t arg)
-{
-    (void)t;
-    (void)arg;
-}
-
 __attribute__((weak)) void App_CaptureBegin(void)
 {
 }
@@ -46,11 +40,6 @@ __attribute__((weak)) void App_CaptureEnd(void)
 
 __attribute__((weak)) void App_CaptureLineDone(void)
 {
-}
-
-__attribute__((weak)) void App_CaptureLineGap(uint32_t next_line_us)
-{
-    (void)next_line_us;
 }
 
 __attribute__((weak)) const char *App_LoopName(void)
@@ -78,6 +67,10 @@ __attribute__((weak)) bool App_OsCostCommand(const char *line)
 {
     (void)line;
     return false;
+}
+
+__attribute__((weak)) void App_OsCostCtxTaken(void)
+{
 }
 
 __attribute__((weak)) bool App_JournalOwnerLog(uint8_t type, uint32_t arg, uint32_t ref, uint32_t *id)

@@ -23,21 +23,6 @@
 
 #define DHT_THRESHOLD_US 48U   /* як у stand_test.c: HIGH > 48 мкс = 1 */
 
-/* Без FSM (K02) події лише вибираються з черги, щоб вона не переповнювалась;
- * момент вибирання видно в EVT name=fsm_<подія>, очікування — STAT evq_wait. */
-__attribute__((weak)) bool SmartLock_FsmStep(uint32_t now_ms)
-{
-    sl_event_t ev;
-    bool did = false;
-
-    (void)now_ms;
-    while (SmartLock_TakeEvent(&ev))
-    {
-        did = true;
-    }
-    return did;
-}
-
 __attribute__((weak)) void SmartLock_ServoMoved(uint32_t now_ms)
 {
     (void)now_ms;
@@ -60,24 +45,6 @@ __attribute__((weak)) bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge)
     if (b1_edge)
     {
         (void)SmartLock_PostEvent(SL_EV_LOCK_REQUEST, 0U);   /* антидребезг — K03 */
-    }
-    return true;
-}
-
-__attribute__((weak)) bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
-{
-    mpu6050_raw_t raw;
-
-    (void)now_ms;
-    (void)mpu_edge;   /* поріг TAMPER (FR-06) не затверджено — K05 */
-    (void)Platform_ReadInputs();   /* геркон */
-    if (pir_edge)
-    {
-        (void)SmartLock_PostEvent(SL_EV_MOTION, 0U);   /* FSM вирішить: лише в LOCKED */
-    }
-    if (app_devices.mpu_status == DEV_OK)
-    {
-        (void)mpu6050_read_raw(&app_devices.mpu, &raw);   /* 14 байт по I2C ≈ 1,7 мс при 100 кГц */
     }
     return true;
 }
@@ -132,7 +99,7 @@ __attribute__((weak)) bool SmartLock_EnvPoll(uint32_t now_ms)
     }
     if (app_devices.baro_status == DEV_OK)
     {
-        bs = bmp180_read(&app_devices.baro, &t_dc, &p_pa);   /* ~10 мс: два перетворення з HAL_Delay */
+        bs = bmp180_read(&app_devices.baro, &t_dc, &p_pa);   /* ~10 мс: два перетворення з блокувальною затримкою HAL */
     }
 
     printf("ENV,dht=%s", (ds == DEV_OK) ? "ok" : "err");
@@ -152,19 +119,6 @@ __attribute__((weak)) bool SmartLock_EnvPoll(uint32_t now_ms)
 __attribute__((weak)) bool SmartLock_StoragePoll(uint32_t now_ms)
 {
     (void)now_ms;
-    return false;
-}
-
-/* I09: без модуля камери (camera.c) задача camera нічого не робить */
-__attribute__((weak)) bool SmartLock_CameraPoll(uint32_t now_ms)
-{
-    (void)now_ms;
-    return false;
-}
-
-/* K04: без модуля камери запитів немає */
-__attribute__((weak)) bool SmartLock_CameraPending(void)
-{
     return false;
 }
 
