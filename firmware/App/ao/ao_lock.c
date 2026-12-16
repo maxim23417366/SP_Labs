@@ -38,6 +38,23 @@ _Static_assert(SL_EXIT_DELAY_MS > TBD_CAM_RESULT_TIMEOUT_MS, "EXIT_DELAY має 
  * часові) місце лишається завжди */
 #define LOCK_POST_MARGIN  2U
 
+/* Сценарій 9.3.6 (H06, збірка QP-36): 1 — на тайм-аут кадру Lock не шле CANCEL. Camera доводить кадр
+ * до кінця, і запізнілий CAPTURE_DONE приходить уже в armed — Lock його відкидає (DIAG camlink unknown) */
+#ifndef QP_SCN_CAM_NO_CANCEL
+#define QP_SCN_CAM_NO_CANCEL  0
+#endif
+
+/* Сценарій 9.3.3 B (H06, збірка QP-33-lock-30ms): робота на тестовій події QP_SAMPLE від Security, мс.
+ * Довгий RTC-крок без блокування: LOCK_REQ чекає в черзі Lock до кінця кроку (STAT evq_wait) */
+/* Сценарій 9.3.3 A (H06, збірка QP-33-capture-one-step): мітка cam_cancel, коли Lock шле CANCEL */
+#ifndef QP_SCN_CAMERA_ONE_STEP
+#define QP_SCN_CAMERA_ONE_STEP  0
+#endif
+
+#ifndef QP_SCN_LOCK_WORK_MS
+#define QP_SCN_LOCK_WORK_MS  0U
+#endif
+
 typedef struct
 {
     QActive  super;
@@ -144,6 +161,10 @@ static bool camera_request(uint32_t seq)
 /* K05: результату вже не чекаємо (тайм-аут) — камера кидає кадр, щоб не займати Flash дарма */
 static void camera_cancel(uint32_t seq)
 {
+    if (QP_SCN_CAMERA_ONE_STEP != 0)
+    {
+        Evt_Log("cam_cancel");   /* лише збірка 33 A: пара cam_cancel → cam_stopped */
+    }
     CaptureReqEvt *r = Q_NEW_X(CaptureReqEvt, LOCK_POST_MARGIN, CANCEL_SIG);
 
     if (r != (CaptureReqEvt *)0)
@@ -234,7 +255,10 @@ static void photo_timeout(Lock * const me)
         return;   /* застаріла CAM_TIMEOUT попереднього кадру вже стояла в черзі, коли disarm не встиг */
     }
     s_stats.cam.timeouts++;
-    camera_cancel(me->photo_id);
+    if (QP_SCN_CAM_NO_CANCEL == 0)
+    {
+        camera_cancel(me->photo_id);
+    }
     photo_resolve(me, SL_LOG_PHOTO_ERR, SL_CAM_ERR_TIMEOUT);
 }
 
@@ -398,6 +422,18 @@ static QState Lock_lock(Lock * const me, QEvt const * const e)
             }
             return Q_HANDLED();
         }
+#if (QP_SCN_LOCK_WORK_MS != 0U)
+        case QP_SAMPLE_SIG:     /* лише збірка 33 B: QP_SCN_LOCK_WORK_MS роботи без блокування */
+        {
+            uint32_t const t0 = Platform_Cycles();
+            uint32_t const lim = (Platform_CpuHz() / 1000U) * QP_SCN_LOCK_WORK_MS;
+
+            while ((uint32_t)(Platform_Cycles() - t0) < lim)
+            {
+            }
+            return Q_HANDLED();
+        }
+#endif
         case ENV_WARNING_SIG:   /* FR-14: у будь-якому стані, засувкою не керує */
         {
             log_simple(me, SL_LOG_ENV_WARNING, Q_EVT_CAST(LockEvt)->arg);

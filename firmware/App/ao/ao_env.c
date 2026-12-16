@@ -56,6 +56,30 @@ typedef struct
 static Env l_env;
 QActive * const AO_Env = &l_env.super;
 
+/* Сценарій 9.3.1 A/B (H06): Env тримає м'ютекс шини на все вимірювання BMP180 (температура + тиск,
+ * ≈ 12–13 мс, як задача env ЛР4 до виправлення), а не лише на обміни. 0 — звичайна прошивка */
+#ifndef QP_SCN_I2C_MUTEX
+#define QP_SCN_I2C_MUTEX  0
+#endif
+static bool l_scnHold;
+
+static void scn_hold(void)
+{
+    if ((QP_SCN_I2C_MUTEX != 0) && !l_scnHold)
+    {
+        l_scnHold = QpScn_I2cLock();
+    }
+}
+
+static void scn_release(void)
+{
+    if (l_scnHold)
+    {
+        l_scnHold = false;
+        QpScn_I2cUnlock();
+    }
+}
+
 static QState Env_initial(Env *me, void const *par);
 static QState Env_active(Env *me, QEvt const *e);
 static QState Env_idle(Env *me, QEvt const *e);
@@ -327,6 +351,7 @@ static QState Env_bmp_temp(Env *me, QEvt const *e)
     switch (e->sig)
     {
         case Q_ENTRY_SIG:
+            scn_hold();   /* лише збірки 31 A/B */
             bus_convert(me, BMP180_CMD_TEMP);
             return Q_HANDLED();
 
@@ -349,6 +374,7 @@ static QState Env_bmp_temp(Env *me, QEvt const *e)
             }
             if (d->st != DEV_OK)
             {
+                scn_release();
                 if (baro_failed(me, d->st))
                 {
                     return Q_TRAN(&Env_fault);
@@ -379,6 +405,7 @@ static QState Env_bmp_press(Env *me, QEvt const *e)
 
         case Q_EXIT_SIG:
             (void)QTimeEvt_disarm(&me->step);
+            scn_release();   /* лише збірки 31 A/B: кінець вимірювання BMP180 */
             return Q_HANDLED();
 
         case ENV_STEP_SIG:

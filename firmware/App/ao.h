@@ -100,6 +100,10 @@ enum Signals
     OP_TIMEOUT_SIG,                     /* часова Camera: операція триває задовго */
     CAM_WAIT_SIG,                       /* часова Camera: пауза після скидання OV7670, сходження AEC, повтор */
 
+    /* Збірки сценаріїв QP (H06); у звичайній прошивці не надсилаються */
+    QP_SAMPLE_TICK_SIG,                 /* часова Security (QP-33-lock-30ms): період SAMPLE 100 мс */
+    QP_SAMPLE_SIG,                      /* Security → Lock (QP-33-lock-30ms): тестова подія з роботою в Lock */
+
     MAX_SIG
 };
 

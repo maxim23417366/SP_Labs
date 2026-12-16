@@ -30,6 +30,42 @@ typedef struct
 static I2cBus l_bus;
 QActive * const AO_I2cBus = &l_bus.super;
 
+/* Сценарій 9.3.1 A/B (H06): 1 — запит не йде до AO I2cBus, обмін виконує задача клієнта під
+ * м'ютексом шини (QpScn_I2cLock) і сама ставить собі BUS_DONE. 0 — звичайна прошивка */
+#ifndef QP_SCN_I2C_MUTEX
+#define QP_SCN_I2C_MUTEX  0
+#endif
+
+__attribute__((weak)) bool QpScn_I2cLock(void)
+{
+    return true;
+}
+
+__attribute__((weak)) void QpScn_I2cUnlock(void)
+{
+}
+
+static dev_status_t exchange(I2cBus const *me, BusReqEvt const *r, BusDoneEvt *d);
+
+/* Лише збірки 31 A/B: обмін у задачі клієнта під м'ютексом, відповідь — та сама BUS_DONE */
+static void direct_req(BusReqEvt const *r)
+{
+    BusDoneEvt *d = Q_NEW(BusDoneEvt, BUS_DONE_SIG);
+
+    d->len = 0U;
+    if (!QpScn_I2cLock())
+    {
+        d->st = DEV_ERR_TIMEOUT;
+    }
+    else
+    {
+        d->st = exchange(&l_bus, r, d);
+        QpScn_I2cUnlock();
+    }
+    d->tag = r->tag;
+    QACTIVE_POST(r->replyTo, &d->super, r->replyTo);
+}
+
 static QState I2cBus_initial(I2cBus *me, void const *par);
 static QState I2cBus_serving(I2cBus *me, QEvt const *e);
 static QState I2cBus_fault(I2cBus *me, QEvt const *e);
@@ -65,6 +101,12 @@ static void post_req(QActive *from, uint16_t tag, bus_op_t op, uint8_t addr7, ui
     if (data != NULL)
     {
         memcpy(r->data, data, len);
+    }
+    if (QP_SCN_I2C_MUTEX != 0)
+    {
+        direct_req(r);   /* лише збірки 31 A/B */
+        QF_gc(&r->super);
+        return;
     }
     QACTIVE_POST(AO_I2cBus, &r->super, from);
 }

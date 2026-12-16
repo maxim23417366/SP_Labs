@@ -119,8 +119,12 @@ static QEvtPtr     l_cameraQSto[TBD_CAMERA_QUEUE_LEN];
 static StackType_t l_cameraStk[TBD_CAMERA_STACK_WORDS];
 
 /* Пули подій (docs/qp-design.md §5.3), за зростанням блоку. Кількість — стартова, за вимірами */
+#ifndef TBD_POOL_SMALL_BLOCKS
 #define TBD_POOL_SMALL_BLOCKS  48U   /* 16 відкладених LOG + запити й відповіді; K03: + черга Lock 12 і LOG_ID тривог */
+#endif
+#ifndef TBD_POOL_LINE_BLOCKS
 #define TBD_POOL_LINE_BLOCKS   8U    /* LINE: решта команд чекає в DMA-кільці */
+#endif
 #define TBD_POOL_LOG_BLOCKS    12U
 
 typedef union { QEvt e; BusReqEvt req; BusDoneEvt done; FlashReqEvt flash; LogEvt log; LockEvt lock;
@@ -146,7 +150,12 @@ static const i2cbus_port_t l_busPort = { Platform_BusWrite, Platform_BusReadReg,
 #define TBD_STORAGE_QUEUE_LEN    16U
 #define TBD_STORAGE_STACK_WORDS  352U   /* як задача storage ЛР4 */
 _Static_assert(TBD_STORAGE_QUEUE_LEN > STORAGE_QUEUE_RESERVE, "черга Storage — лише службові місця");
-_Static_assert(TBD_POOL_SMALL_BLOCKS >= (STORAGE_DEFER_LEN + STORAGE_POOL_MARGIN), "пул не вміщає чергу відкладених LOG");
+/* H06, сценарій 35 A: пул запитів до шин навмисно з 1 блоку (docs/lab_5/qp-scenarios.md) */
+#ifndef QP_SCN_POOL_TINY
+#define QP_SCN_POOL_TINY  0
+#endif
+_Static_assert((TBD_POOL_SMALL_BLOCKS >= (STORAGE_DEFER_LEN + STORAGE_POOL_MARGIN)) || (QP_SCN_POOL_TINY != 0),
+               "пул не вміщає чергу відкладених LOG");
 
 static QEvtPtr     l_flashQSto[TBD_FLASH_QUEUE_LEN];
 static StackType_t l_flashStk[TBD_FLASH_STACK_WORDS];
@@ -183,7 +192,9 @@ static StackType_t l_storageStk[TBD_STORAGE_STACK_WORDS];
 static w25q64_t    l_flashDev;   /* пристрій власника: шина без м'ютекса, без exec */
 
 /* Console (H04). Стек: vsnprintf і буфер фонового рядка 160 Б */
+#ifndef TBD_CONSOLE_QUEUE_LEN
 #define TBD_CONSOLE_QUEUE_LEN    32U
+#endif
 #define TBD_CONSOLE_STACK_WORDS  512U   /* qp-design.md §2 */
 _Static_assert(TBD_CONSOLE_QUEUE_LEN > AO_LOG_QUEUE_MARGIN, "черга Console — лише службові місця");
 _Static_assert(CONSOLE_DEFER_LEN >= TBD_POOL_LOG_BLOCKS, "відкладені LOG_LINE можуть губитись");
@@ -199,6 +210,10 @@ static StackType_t l_consoleStk[TBD_CONSOLE_STACK_WORDS];
 static QEvtPtr     l_envQSto[TBD_ENV_QUEUE_LEN];
 static StackType_t l_envStk[TBD_ENV_STACK_WORDS];
 static const env_port_t l_envPort = { Platform_Dht11Start, Platform_Dht11Read };
+
+__attribute__((weak)) void QpScenario_Start(void)
+{
+}
 
 void BSP_Run(void)
 {
@@ -292,6 +307,9 @@ void BSP_Run(void)
 
     ConsoleBridge_Init();   /* останнім: відтоді printf задач і UART — через Console */
 
+    /* H06: збірки сценаріїв QP (qp_scenario.c); у звичайній прошивці — порожня */
+    QpScenario_Start();
+
     (void)QF_run();   /* QF_onStartup() і vTaskStartScheduler(); не повертається */
 
     /* Сюди — лише якщо ядру не вистачило пам'яті на IDLE */
@@ -309,6 +327,12 @@ void QF_onCleanup(void)
 {
 }
 
+/* H06: збірка сценарію дописує до рядка FATAL свої поля (35 A — сигнал події, на якій вичерпався
+ * пул). Викликається з вимкненими перериваннями; лише AppRtos_FatalPuts / FatalPutu */
+__attribute__((weak)) void QpScenario_FatalExtra(void)
+{
+}
+
 Q_NORETURN Q_onError(char const * const module, int_t const id)
 {
     __disable_irq();
@@ -316,6 +340,7 @@ Q_NORETURN Q_onError(char const * const module, int_t const id)
     AppRtos_FatalPuts((module != (char const *)0) ? module : "?");
     AppRtos_FatalPuts(" id=");
     AppRtos_FatalPutu((unsigned)id);
+    QpScenario_FatalExtra();
     AppRtos_FatalPuts("\r\n");
     AppRtos_FatalFlush();
     NVIC_SystemReset();
@@ -347,6 +372,30 @@ static volatile uint8_t l_edgeQueued[2];
 /* З EXTI (NVIC 5), коли мітку DWT (ev_mark) і кільце фронтів уже оновлено (platform_io.c): лише
  * статична подія, яка будить AO. Черга повна — фронт не губиться: AO забере його з кільця / мітки
  * на наступному проході (своєму або за часовою подією); рахуємо втрачене пробудження */
+/* Сценарій 9.3.5 B (H06, збірка QP-35-pool-isr): пробудження Buttons — динамічна подія з малого пулу
+ * через Q_NEW_X_FROM_ISR із запасом «усі блоки мінус один», тобто кнопкам доступний один блок і лише
+ * тоді, коли пул вільний. Немає місця — Q_NEW_X_FROM_ISR повертає NULL (без Q_onError), рахуємо і будимо
+ * статичною подією: фронти й так у кільці key_edges, натискання не губиться. Лічильники — QpScenario. */
+#ifndef QP_SCN_ISR_POOL_ONE
+#define QP_SCN_ISR_POOL_ONE  0
+#endif
+volatile uint32_t BSP_ScnIsrNewOk;
+volatile uint32_t BSP_ScnIsrNewNull;
+
+static QEvt const *scn_button_evt(QEvt const *fallback)
+{
+    QEvt *d;
+
+    Q_NEW_X_FROM_ISR(d, QEvt, (uint_fast16_t)(TBD_POOL_SMALL_BLOCKS - 1U), BTN_EDGE_SIG);
+    if (d == (QEvt *)0)
+    {
+        BSP_ScnIsrNewNull++;
+        return fallback;
+    }
+    BSP_ScnIsrNewOk++;
+    return d;
+}
+
 void Platform_IrqWake(platform_irq_src_t src)
 {
     BaseType_t woken = pdFALSE;
@@ -373,6 +422,10 @@ void Platform_IrqWake(platform_irq_src_t src)
     if (l_edgeQueued[which] != 0U)
     {
         return;   /* попереднє пробудження ще не забрано: AO побачить і цей фронт у кільці */
+    }
+    if ((QP_SCN_ISR_POOL_ONE != 0) && (which == SL_IRQ_EDGE_BUTTONS))
+    {
+        e = scn_button_evt(e);   /* лише збірка 35 B: подія з пулу, а без місця — статична */
     }
     if (QACTIVE_POST_X_FROM_ISR(ao, e, IRQ_POST_MARGIN, &woken, (void *)0))
     {

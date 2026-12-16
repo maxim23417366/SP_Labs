@@ -14,6 +14,7 @@
   * сигнали: у стані на діаграмі згадано ті самі сигнали, що в case …_SIG обробника;
     entry / exit — там, де в обробнику є Q_ENTRY_SIG / Q_EXIT_SIG;
   * біля кожного стану є note «ігнорує: …».
+Код лише для збірок сценаріїв (#if / #ifdef … QP_SCN_…, H06) у звірку не йде.
 """
 import glob
 import os
@@ -79,10 +80,39 @@ def strip_comments(text):
     return re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
 
 
+RE_PP = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")
+
+
+def strip_scenarios(text):
+    """Прибрати код, що є лише у збірках сценаріїв H06: гілки «#if / #ifdef … QP_SCN_…»
+    (у звичайній прошивці QP_SCN_* не задані або 0). «#ifndef QP_SCN_…» — це значення
+    за замовчуванням, його лишаємо. Діаграма описує звичайну прошивку."""
+    out, stack = [], []          # гілка: "off" — лише сценарій, "on" — звичайна, "" — не сценарна
+    for line in text.split("\n"):
+        m = RE_PP.match(line)
+        if m:
+            kw, cond = m.groups()
+            scn = "QP_SCN_" in cond
+            if kw in ("if", "ifdef"):
+                stack.append("off" if scn else "")
+            elif kw == "ifndef":
+                stack.append("on" if scn else "")
+            elif kw == "elif" and stack and stack[-1]:
+                stack[-1] = "off" if scn else "on"
+            elif kw == "else" and stack and stack[-1]:
+                stack[-1] = "on" if stack[-1] == "off" else "off"
+            elif kw == "endif" and stack:
+                stack.pop()
+            out.append("")
+            continue
+        out.append("" if "off" in stack else line)
+    return "\n".join(out)
+
+
 def parse_code(text, prefix):
     """Те саме з коду: обробники static QState <prefix>_<стан>(…, QEvt const *e) {…}"""
     d = {"states": {}, "arrows": Counter(), "initial": 0, "signals": {}}
-    text = strip_comments(text)
+    text = strip_scenarios(strip_comments(text))
     tran = r"Q_TRAN\(\s*&%s_(\w+)\s*\)" % re.escape(prefix)
     helpers = {}
     for name, body in re.findall(r"^static QState (\w+)\([^)]*\)\s*\{(.*?)^\}", text, re.M | re.S):

@@ -31,7 +31,7 @@
 
 Кожна збірка після self-test друкує рядок `QP_SCENARIO n=<N> var=<A|B|-> log=<ім'я логу> tick_hz=<тік>` —
 за ним видно, що прошито саме ту збірку. Задачі й AO сценаріїв вмикаються через 10 с після старту, щоб
-не заважати self-test. Точний текст решти рядків кожної збірки дописується сюди разом зі збірками.
+не заважати self-test. Що ще друкує кожна збірка — у §1.1.
 
 Для всіх сценаріїв:
 
@@ -84,6 +84,45 @@
 
 Збірок, які проганяються окремо, — 17.
 
+### 1.1. Що друкує кожна збірка
+
+Перший рядок кожної — `QP_SCENARIO n=<N> var=<A|B|-> log=<ім'я логу> tick_hz=<тік>`. Мітки `EVT` з номером
+друкуються як `EVT t_us=<мкс> name=<мітка>_<номер>` (формат `docs/metrics/metrics-spec.md` §3.3). Зроблено всі
+17 збірок (`make qp-scenarios`): 21, 22, 23 A/B, 26 A/B, 31 A/B/C, 32 A/B, 33 A/B, 34 A, 35 A/B, 36.
+
+| Збірка | Рядки збірки | Що означає |
+|---|---|---|
+| `QP-21-inversion` | `QP21 holder=qp10/rtos1 hog=rtos2 probe=qp11/rtos4 flash=rtos5` | одразу: рівні QP і FreeRTOS тестових AO і задачі |
+| | `QP21 calib reads=<n> us_per_read=<мкс>` | через 10 с: скільки читань сторінки дають 850 мс роботи `holder` |
+| | `EVT … name=flash_hold_start_<h>` / `flash_hold_done_<h>` | межі серії `holder`, h = 0…9, кожні 5 с; PB12 високий на серію |
+| | `EVT … name=flash_req` / `flash_done` | запит `probe` (кожні 100 мс під час серії) і відповідь Flash — очікування |
+| | `QP21 done holds=10` | усі серії виконано; `QP21 skip flash_status=<n>` — Flash не працює, сценарію немає |
+| `QP-22-stack` | `QP22 env_stack_words=<n>` | стек AO `Env` у словах; далі `FATAL stack_overflow task=Env` |
+| `QP-23-busy-short`, `QP-23-busy-long` | `QP23 busy=qp10/rtos10 window_ms=<100\|1000> windows=10 start_ms=30000` | одразу: параметри `Busy` |
+| | `EVT … name=busy_start_<w>` / `busy_end_<w>` | межі вікна w = 0…9; PB0 високий на вікно |
+| | `QP23 done windows=10 window_ms=<мс>` | усі вікна позаду, без перезапуску (очікується для A) |
+| | `FATAL q_error module=qf_port id=630` | лише B: за ≈ 240 мс голодування `SEC_TICK` (20 мс) переповнює чергу `Security` (12) |
+| `QP-26-tick1000`, `QP-26-tick200` | лише `QP_SCENARIO … tick_hz=1000\|200` | PB0 перемикається на кожному тіку |
+| `QP-31-mutex`, `QP-31-mutex-inv`, `QP-31-owner-inv` | `QP31 i2c=<mutex\|owner> hog=<on\|off> hog_prio=4` | одразу: варіант. A, B — `Security`, `Env` і `Camera` ходять на I²C у своїй задачі під `mI2c` (не через `I2cBus`), `Env` тримає `mI2c` на все вимірювання BMP180; B, C — задача `hog` (FreeRTOS 4) 300 мс CPU щосекунди, PB0 |
+| | `QP31 sec_wait_max_us=<n> sec_wait_avg_us=<n> sec_n=<n> env_wait_max_us=<n> env_wait_avg_us=<n> lock_timeouts=<n>` | кожні 10 с: очікування шини в клієнті від запиту до відповіді (A, B — разом з очікуванням `mI2c`; C — `BUS_REQ` → `BUS_DONE`), max і середнє від старту |
+| `QP-32-storage-block` | лише `QP_SCENARIO` | `Storage` чекає Flash циклом з `vTaskDelay(1)`; дивитись `DIAG name=flash`, `QSTAT` |
+| `QP-32-bus-wait` | лише `QP_SCENARIO` | `I2cBus` чекає 5 мс на запит; дивитись `DIAG name=i2cbus`, `JITTER` |
+| `QP-33-capture-one-step` | `QP33A camera_one_step=1 cam_timeout_ms=200` | кадр одним кроком (≈ 1 с, без вікна зйомки, пріоритет `Camera` не піднімається), PB2 на крок |
+| | `EVT … name=cam_cancel` / `cam_stopped` | `Lock` надіслав `CANCEL` (тайм-аут 200 мс) / `Camera` його нарешті обробила — це й затримка реакції |
+| `QP-33-lock-30ms` | `QP33B lock_work_ms=30 sample_ms=100` | `Security` кожні 100 мс шле `Lock` тестову `QP_SAMPLE`, `Lock` працює на ній 30 мс без блокування; дивитись `STAT name=evq_wait` max (`LOCK_REQ` у черзі `Lock`) і пару `btn_b1_press` → `fsm_lock_request` |
+| `QP-34-line-assert` | `FATAL q_error module=qf_port id=630` | під потоком команд черга Console (8) переповнилась з ISR |
+| `QP-35-pool-task` | `FATAL q_error module=qf_dyn id=630 sig=<номер> name=<сигнал>` | пул з 1 блоку вичерпано; `name` — подія, на якій це сталося (`BUS_REQ`, `FLASH_REQ`, `LOG`…; `?` — інша) |
+| `QP-35-pool-isr` | `QP35B button_pool=margin_all_but_one period_ms=10000` | одразу: ISR кнопок бере подію-пробудження з малого пулу через `Q_NEW_X_FROM_ISR` із запасом «усі блоки мінус один» |
+| | `QP35B isr_new_ok=<n> isr_new_null=<n> key_lost=<n> key_burst=<n>` | кожні 10 с: скільки разів блок дали / повернули `NULL` (без `Q_onError`: ISR будить `Buttons` статичною подією, фронт у кільці) і чи загубились натискання |
+| `QP-36-late-done` | `QP36 cam_timeout_ms=200 photo_err_timeout_arg=4 cancel=0` | тайм-аут кадру в `Lock` 200 мс і без `CANCEL` до `Camera`: на кожну тривогу — `PHOTO_ERR` з `arg=4`, `Camera` доводить кадр до кінця, її `CAPTURE_DONE` приходить у `armed` і відкидається — росте `unknown=` у `DIAG name=camlink`; кадр записано, але журнал на нього не посилається |
+
+Відхилення від опису сценаріїв у §2 через те, як зроблено K04–K05:
+* **35 B.** ISR кнопок у K04 не створює подію з кожним фронтом: фронти лежать у кільці `key_edges`, а AO
+  будить статична `BTN_EDGE`. Тому у збірці 35 B з пулу береться саме подія-пробудження; рядка `KEYn_BURST`
+  немає — замість нього лічильники `isr_new_null` і `key_burst` у рядку `QP35B`.
+* **36.** У звичайній прошивці `Lock` на тайм-аут шле `Camera` `CANCEL`, і запізнілого `CAPTURE_DONE` не буває.
+  Щоб перевірити саме відкидання неочікуваної події, у збірці 36 `CANCEL` вимкнено (`QP_SCN_CAM_NO_CANCEL`).
+
 ## 2. Сценарії
 
 ### 2.1. Сценарії ЛР4 у термінах QP/C (§9.2)
@@ -118,7 +157,7 @@
 | **Дії** | Прошити, скинути МК, 30 с нічого; у вікнах натискати B1 і надіслати `PING 1`; потім `STATS`, `TASKS`, `QSTAT` |
 | **Що вимірюємо** | Частка `Busy`, `IDLE` і інших AO у `TASKS`, `LOAD pct=`; `JITTER name=security` і `missed`; `btn_b1_lat` і реакцію `Lock`; `QUEUE Security`, `QUEUE Buttons` у `QSTAT`; у варіанті B — рядок `FATAL q_error` |
 | **Порівняння** | `OS-3-starvation` ЛР4 |
-| **Очікування** | A: у вікні не виконується жоден AO, переривання працюють (події стають у черги), після вікна черги розбираються, джитер `Security` до 100 мс, без перезапуску. B: черга `Security` заповнюється часовими подіями, і QP зупиняє систему в `Q_onError` (`qf_port`) — у ЛР4 задача, що голодувала, просто пропускала період |
+| **Очікування** | A: у вікні не виконується жоден AO, переривання працюють (події стають у черги), після вікна черги розбираються, джитер `Security` до 100 мс, без перезапуску. B: черга `Security` заповнюється часовими подіями, і QP зупиняє систему в `Q_onError` (`qf_port`) — у ЛР4 задача, що голодувала, просто пропускала період. До K04 у `main` немає AO `Security` — див. §1.1 |
 | **PASS** | Голодування видно в `TASKS`, джитері й `QSTAT`; для B записано модуль і номер у `Q_onError` |
 
 #### 24. Вичерпання черги
