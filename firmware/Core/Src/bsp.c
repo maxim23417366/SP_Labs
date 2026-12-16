@@ -372,6 +372,30 @@ static volatile uint8_t l_edgeQueued[2];
 /* З EXTI (NVIC 5), коли мітку DWT (ev_mark) і кільце фронтів уже оновлено (platform_io.c): лише
  * статична подія, яка будить AO. Черга повна — фронт не губиться: AO забере його з кільця / мітки
  * на наступному проході (своєму або за часовою подією); рахуємо втрачене пробудження */
+/* Сценарій 9.3.5 B (H06, збірка QP-35-pool-isr): пробудження Buttons — динамічна подія з малого пулу
+ * через Q_NEW_X_FROM_ISR із запасом «усі блоки мінус один», тобто кнопкам доступний один блок і лише
+ * тоді, коли пул вільний. Немає місця — Q_NEW_X_FROM_ISR повертає NULL (без Q_onError), рахуємо і будимо
+ * статичною подією: фронти й так у кільці key_edges, натискання не губиться. Лічильники — QpScenario. */
+#ifndef QP_SCN_ISR_POOL_ONE
+#define QP_SCN_ISR_POOL_ONE  0
+#endif
+volatile uint32_t BSP_ScnIsrNewOk;
+volatile uint32_t BSP_ScnIsrNewNull;
+
+static QEvt const *scn_button_evt(QEvt const *fallback)
+{
+    QEvt *d;
+
+    Q_NEW_X_FROM_ISR(d, QEvt, (uint_fast16_t)(TBD_POOL_SMALL_BLOCKS - 1U), BTN_EDGE_SIG);
+    if (d == (QEvt *)0)
+    {
+        BSP_ScnIsrNewNull++;
+        return fallback;
+    }
+    BSP_ScnIsrNewOk++;
+    return d;
+}
+
 void Platform_IrqWake(platform_irq_src_t src)
 {
     BaseType_t woken = pdFALSE;
@@ -398,6 +422,10 @@ void Platform_IrqWake(platform_irq_src_t src)
     if (l_edgeQueued[which] != 0U)
     {
         return;   /* попереднє пробудження ще не забрано: AO побачить і цей фронт у кільці */
+    }
+    if ((QP_SCN_ISR_POOL_ONE != 0) && (which == SL_IRQ_EDGE_BUTTONS))
+    {
+        e = scn_button_evt(e);   /* лише збірка 35 B: подія з пулу, а без місця — статична */
     }
     if (QACTIVE_POST_X_FROM_ISR(ao, e, IRQ_POST_MARGIN, &woken, (void *)0))
     {

@@ -24,7 +24,9 @@
   *                  CPU, AO probe (рівень FreeRTOS Storage) міряє очікування FLASH_REQ → FLASH_DONE
   *            23    голодування: AO Busy вище за всі AO не блокується вікнами 100 мс (A) / 1 с (B)
   *            36    CAM_TIMEOUT Lock 200 мс — коротший за зйомку (TBD_CAM_RESULT_TIMEOUT_MS), рядок QP36
-  *          Сценарії 31, 33 і 35 B — після K04–K06.
+  *            31    м'ютекс шини замість I2cBus (A), + hog (B), власник + hog (C)
+  *            33    кадр одним кроком (A), 30 мс у Lock (B)
+  *            35 B  пробудження кнопок з ISR — з пулу, кнопкам 1 блок
   ******************************************************************************
   */
 #include "bsp.h"
@@ -356,8 +358,7 @@ static void scenario_start(void)
  *         busy_start / busy_end.
  * Очікування: A — після вікна черги розбираються, без перезапуску. B — періодична часова подія
  * переповнює чергу AO і QP зупиняє систему в Q_onError (qf_port). Найчастіша періодична подія —
- * SEC_TICK AO Security (20 мс, черга 12 → ≈ 240 мс), тобто після K04; до K04 найчастіші — QpProbe
- * (1 с, черга 4) і Env (2 с, черга 8), і 1 с вікна їм не досить.
+ * SEC_TICK AO Security (20 мс, черга 12 → ≈ 240 мс голодування).
  * ====================================================================================== */
 
 #ifndef QP23_WINDOW_MS
@@ -483,7 +484,7 @@ void AppRtos_TickExtra(void)
     }
 }
 
-#elif (QP_SCENARIO == 35)
+#elif (QP_SCENARIO == 35) && defined(QP_SCN_POOL_TINY)
 
 /* ======================================================================================
  * 35 A. Вичерпання пулу (§9.3 п. 5): малий пул з 1 блоку (QP_SCN_POOL_TINY). Q_onError знає лише
@@ -534,21 +535,193 @@ static void scenario_start(void)
 {
 }
 
+#elif (QP_SCENARIO == 35) && defined(QP_SCN_ISR_POOL_ONE)
+
+/* ======================================================================================
+ * 35 B. Вичерпання пулу з ISR (§9.3 п. 5): пул звичайний, але пробудження Buttons з EXTI береться з
+ * малого пулу через Q_NEW_X_FROM_ISR із запасом «усі блоки мінус один» (bsp.c, scn_button_evt) —
+ * кнопкам доступний один блок і лише тоді, коли пул вільний. Без місця Q_NEW_X_FROM_ISR повертає NULL
+ * (не Q_onError), ISR будить Buttons статичною подією, фронт лишається в кільці. Задача qp35 кожні
+ * 10 с друкує рядок з лічильниками:
+ *     QP35B isr_new_ok=<n> isr_new_null=<n> key_lost=<n> key_burst=<n>
+ * ====================================================================================== */
+
+#define QP35B_PERIOD_MS  10000U
+
+extern volatile uint32_t BSP_ScnIsrNewOk;
+extern volatile uint32_t BSP_ScnIsrNewNull;
+
+static StaticTask_t l_qp35Tcb;
+static StackType_t  l_qp35Stk[256] __attribute__((aligned(8)));
+
+static void qp35_task(void *arg)
+{
+    TickType_t last;
+
+    (void)arg;
+    last = xTaskGetTickCount();
+    for (;;)
+    {
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(QP35B_PERIOD_MS));
+        printf("QP35B isr_new_ok=%lu isr_new_null=%lu key_lost=%lu key_burst=%lu\r\n",
+               (unsigned long)BSP_ScnIsrNewOk, (unsigned long)BSP_ScnIsrNewNull,
+               (unsigned long)Platform_KeyLost(), (unsigned long)Platform_KeyBurst());
+    }
+}
+
+static void scenario_start(void)
+{
+    TaskHandle_t h = xTaskCreateStatic(&qp35_task, "qp35", Q_DIM(l_qp35Stk), NULL, PRIO_CAMERA + 1U,
+                                       l_qp35Stk, &l_qp35Tcb);
+
+    configASSERT(h != NULL);
+    printf("QP35B button_pool=margin_all_but_one period_ms=%u\r\n", (unsigned)QP35B_PERIOD_MS);
+}
+
 #elif (QP_SCENARIO == 36)
 
 /* ======================================================================================
  * 36. Неочікувана подія (§9.3 п. 6): тайм-аут кадру в Lock (CAM_TIMEOUT) — 200 мс, коротший за
- * зйомку (≈ 1,9 с разом із записом). Lock записує PHOTO_ERR arg=<SL_CAM_ERR_TIMEOUT> і повертається
- * в armed; запізнілий CAPTURE_DONE приходить уже в armed і відкидається (DIAG name=camlink unknown=).
- * Коду сценарію немає — лише значення з Makefile; тут рядок з параметрами.
+ * зйомку (≈ 1,9 с разом із записом), і Lock не шле Camera CANCEL (QP_SCN_CAM_NO_CANCEL). Lock записує
+ * PHOTO_ERR arg=<SL_CAM_ERR_TIMEOUT> і повертається в armed; Camera доводить кадр до кінця, і її
+ * CAPTURE_DONE приходить уже в armed — Lock його відкидає (DIAG name=camlink unknown=). Кадр у Flash
+ * записаний, але на нього не посилається жоден запис журналу.
  * ====================================================================================== */
 
 #include "sl_camera_link.h"
 
 static void scenario_start(void)
 {
-    printf("QP36 cam_timeout_ms=%u photo_err_timeout_arg=%u\r\n", (unsigned)TBD_CAM_RESULT_TIMEOUT_MS,
+    printf("QP36 cam_timeout_ms=%u photo_err_timeout_arg=%u cancel=0\r\n", (unsigned)TBD_CAM_RESULT_TIMEOUT_MS,
            (unsigned)SL_CAM_ERR_TIMEOUT);
+}
+
+#elif (QP_SCENARIO == 33) && defined(QP_SCN_CAMERA_ONE_STEP)
+
+/* ======================================================================================
+ * 33 A. Довгий RTC-крок (§9.3 п. 3): Camera знімає кадр одним кроком (усі лінії ≈ 1 с, без вікна
+ * зйомки, пріоритет не піднімається, PB2 на час кроку). CAM_TIMEOUT Lock — 200 мс: CANCEL приходить
+ * посеред кадру, а Camera обробляє його лише після кінця кроку — пара cam_cancel → cam_stopped.
+ * ====================================================================================== */
+
+#include "sl_camera_link.h"
+
+static void scenario_start(void)
+{
+    printf("QP33A camera_one_step=1 cam_timeout_ms=%u\r\n", (unsigned)TBD_CAM_RESULT_TIMEOUT_MS);
+}
+
+#elif (QP_SCENARIO == 33) && defined(QP_SCN_LOCK_WORK_MS)
+
+/* ======================================================================================
+ * 33 B. Довгий RTC-крок (§9.3 п. 3): Security кожні 100 мс шле Lock тестову подію QP_SAMPLE, на якій
+ * Lock працює QP_SCN_LOCK_WORK_MS (30 мс) без блокування (ao_security.c, ao_lock.c). LOCK_REQ від
+ * Buttons чекає в черзі Lock до кінця кроку: STAT name=evq_wait max, пара btn_b1_press → fsm_lock_request.
+ * ====================================================================================== */
+
+static void scenario_start(void)
+{
+    printf("QP33B lock_work_ms=%u sample_ms=100\r\n", (unsigned)QP_SCN_LOCK_WORK_MS);
+}
+
+#elif (QP_SCENARIO == 31)
+
+/* ======================================================================================
+ * 31. М'ютекс проти AO-власника ресурсу (§9.3 п. 1) — головний сценарій.
+ *   A  QP-31-mutex      I2cBus не використовується: Security, Env і Camera ходять на I²C у своїй задачі
+ *                       під м'ютексом mI2c (ao_i2cbus.c, direct_req — свідомий виняток з п. 4.1); Env
+ *                       тримає м'ютекс на все вимірювання BMP180 (ao_env.c, scn_hold / scn_release);
+ *   B  QP-31-mutex-inv  A + задача hog (FreeRTOS 4: між Env 2 і Security 7) — 300 мс CPU щосекунди;
+ *   C  QP-31-owner-inv  звичайна прошивка ЛР5 (шина через I2cBus, пр. 8) + та сама hog.
+ * Рядок раз на 10 с (очікування шини в клієнті від запиту до BUS_DONE: з м'ютексом — разом з ним):
+ *     QP31 sec_wait_max_us=<n> sec_wait_avg_us=<n> sec_n=<n> env_wait_max_us=<n> env_wait_avg_us=<n> lock_timeouts=<n>
+ * ====================================================================================== */
+
+#include "ao_env.h"
+#include "ao_security.h"
+#include "platform_os.h"
+
+#ifndef QP_SCN_I2C_MUTEX
+#define QP_SCN_I2C_MUTEX  0
+#endif
+#ifndef QP_SCN_HOG
+#define QP_SCN_HOG        0
+#endif
+
+#define QP31_HOG_PRIO          4U       /* між Env (2) і Security (7), нижче за I2cBus (8) */
+#define TBD_QP31_HOG_PERIOD_MS 1000U
+#define TBD_QP31_HOG_BURST_MS  300U
+#define QP31_REPORT_MS         10000U
+
+#if (QP_SCN_I2C_MUTEX != 0)
+bool QpScn_I2cLock(void)
+{
+    return platform_os_lock(PLATFORM_LOCK_I2C, TBD_I2C_MUTEX_MS);
+}
+
+void QpScn_I2cUnlock(void)
+{
+    platform_os_unlock(PLATFORM_LOCK_I2C);
+}
+#endif
+
+static StaticTask_t l_hogTcb;
+static StackType_t  l_hogStk[256] __attribute__((aligned(8)));
+static StaticTask_t l_repTcb;
+static StackType_t  l_repStk[256] __attribute__((aligned(8)));
+
+static void hog_task(void *arg)
+{
+    TickType_t last;
+
+    (void)arg;
+    vTaskDelay(pdMS_TO_TICKS(QP_SCN_START_MS));
+    last = xTaskGetTickCount();
+    for (;;)
+    {
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(TBD_QP31_HOG_PERIOD_MS));
+        PROBE_ON(PLATFORM_PROBE_LOOP);
+        spin_us(TBD_QP31_HOG_BURST_MS * 1000U);
+        PROBE_OFF(PLATFORM_PROBE_LOOP);
+    }
+}
+
+static void report_task(void *arg)
+{
+    TickType_t last;
+
+    (void)arg;
+    last = xTaskGetTickCount();
+    for (;;)
+    {
+        security_stats_t sec;
+        env_stats_t      env;
+
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(QP31_REPORT_MS));
+        Security_Stats(&sec);
+        Env_stats(&env);
+        printf("QP31 sec_wait_max_us=%lu sec_wait_avg_us=%lu sec_n=%lu env_wait_max_us=%lu env_wait_avg_us=%lu "
+               "lock_timeouts=%lu\r\n",
+               (unsigned long)sec.bus_wait.max_us,
+               (unsigned long)((sec.bus_wait.count != 0U) ? (sec.bus_wait.sum_us / sec.bus_wait.count) : 0U),
+               (unsigned long)sec.bus_wait.count, (unsigned long)env.bus_wait_max_us,
+               (unsigned long)env.bus_wait_avg_us, (unsigned long)platform_os_lock_timeouts(PLATFORM_LOCK_I2C));
+    }
+}
+
+static void scenario_start(void)
+{
+    TaskHandle_t h;
+
+    if (QP_SCN_HOG != 0)
+    {
+        h = xTaskCreateStatic(&hog_task, "hog", Q_DIM(l_hogStk), NULL, QP31_HOG_PRIO, l_hogStk, &l_hogTcb);
+        configASSERT(h != NULL);
+    }
+    h = xTaskCreateStatic(&report_task, "qp31", Q_DIM(l_repStk), NULL, PRIO_CAMERA + 1U, l_repStk, &l_repTcb);
+    configASSERT(h != NULL);
+    printf("QP31 i2c=%s hog=%s hog_prio=%u\r\n", (QP_SCN_I2C_MUTEX != 0) ? "mutex" : "owner",
+           (QP_SCN_HOG != 0) ? "on" : "off", (unsigned)QP31_HOG_PRIO);
 }
 
 #elif (QP_SCENARIO == 32) || (QP_SCENARIO == 34)
@@ -558,7 +731,7 @@ static void scenario_start(void)
 }
 
 #else
-#error "QP_SCENARIO: 21, 22, 23, 26, 32, 34, 35, 36 (docs/lab_5/qp-scenarios.md §1)"
+#error "QP_SCENARIO: 21, 22, 23, 26, 31, 32, 33, 34, 35, 36 (docs/lab_5/qp-scenarios.md §1)"
 #endif
 
 void QpScenario_Start(void)

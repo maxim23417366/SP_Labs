@@ -30,6 +30,13 @@
 #include "platform.h"
 #include "sl_camera_link.h"
 
+/* Сценарій 9.3.3 A (H06, збірка QP-33-capture-one-step): 1 — усі лінії кадру одним кроком, без вікна
+ * зйомки (пріоритет Camera не піднімається), PB2 на час кроку; мітка cam_stopped, коли Camera нарешті
+ * обробила CANCEL від Lock (пара до cam_cancel у Lock). 0 — звичайна Camera, крок на лінію */
+#ifndef QP_SCN_CAMERA_ONE_STEP
+#define QP_SCN_CAMERA_ONE_STEP  0
+#endif
+
 /* Що робить камера зараз: від цього залежить, куди повертатись після налаштування й кадру */
 typedef enum
 {
@@ -663,6 +670,10 @@ static QState Camera_busy(Camera * const me, QEvt const * const e)
             {
                 /* Lock уже записав PHOTO_ERR TIMEOUT: кадр без посилання нікому не потрібен */
                 s_ao.cancelled++;
+                if (QP_SCN_CAMERA_ONE_STEP != 0)
+                {
+                    Evt_Log("cam_stopped");   /* лише збірка 33 A: пара cam_cancel → cam_stopped */
+                }
                 return Q_TRAN(&Camera_idle);
             }
             drop_deferred(me, r->alarm_id);
@@ -990,6 +1001,22 @@ static QState Camera_searching(Camera * const me, QEvt const * const e)
             }
             if (found < 0)
             {
+                capture_finish(me);
+                return capture_result(me);
+            }
+            if (QP_SCN_CAMERA_ONE_STEP != 0)
+            {
+                /* Лише збірка 33 A: увесь кадр (≈ 1 с) в одному обробнику, без вікна зйомки. CANCEL від
+                 * Lock чекає в черзі до кінця кроку — це й вимірюється */
+                uint32_t next_us = 0U;
+
+                PROBE_ON(PLATFORM_PROBE_CAMERA);
+                while (Platform_CameraMoreLines(&me->cap) &&
+                       (Platform_CameraLine(&me->cap, &next_us) != PLATFORM_CAM_LINE_ERR))
+                {
+                    s_ao.line_steps++;
+                }
+                PROBE_OFF(PLATFORM_PROBE_CAMERA);
                 capture_finish(me);
                 return capture_result(me);
             }

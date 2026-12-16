@@ -87,8 +87,8 @@
 ### 1.1. Що друкує кожна збірка
 
 Перший рядок кожної — `QP_SCENARIO n=<N> var=<A|B|-> log=<ім'я логу> tick_hz=<тік>`. Мітки `EVT` з номером
-друкуються як `EVT t_us=<мкс> name=<мітка>_<номер>` (формат `docs/metrics/metrics-spec.md` §3.3). Поки немає
-K04–K06, зроблено 11 збірок (`make qp-scenarios`): 21, 22, 23 A/B, 26 A/B, 32 A/B, 34 A, 35 A, 36.
+друкуються як `EVT t_us=<мкс> name=<мітка>_<номер>` (формат `docs/metrics/metrics-spec.md` §3.3). Зроблено всі
+17 збірок (`make qp-scenarios`): 21, 22, 23 A/B, 26 A/B, 31 A/B/C, 32 A/B, 33 A/B, 34 A, 35 A/B, 36.
 
 | Збірка | Рядки збірки | Що означає |
 |---|---|---|
@@ -101,17 +101,27 @@ K04–K06, зроблено 11 збірок (`make qp-scenarios`): 21, 22, 23 A/
 | `QP-23-busy-short`, `QP-23-busy-long` | `QP23 busy=qp10/rtos10 window_ms=<100\|1000> windows=10 start_ms=30000` | одразу: параметри `Busy` |
 | | `EVT … name=busy_start_<w>` / `busy_end_<w>` | межі вікна w = 0…9; PB0 високий на вікно |
 | | `QP23 done windows=10 window_ms=<мс>` | усі вікна позаду, без перезапуску (очікується для A) |
+| | `FATAL q_error module=qf_port id=630` | лише B: за ≈ 240 мс голодування `SEC_TICK` (20 мс) переповнює чергу `Security` (12) |
 | `QP-26-tick1000`, `QP-26-tick200` | лише `QP_SCENARIO … tick_hz=1000\|200` | PB0 перемикається на кожному тіку |
+| `QP-31-mutex`, `QP-31-mutex-inv`, `QP-31-owner-inv` | `QP31 i2c=<mutex\|owner> hog=<on\|off> hog_prio=4` | одразу: варіант. A, B — `Security`, `Env` і `Camera` ходять на I²C у своїй задачі під `mI2c` (не через `I2cBus`), `Env` тримає `mI2c` на все вимірювання BMP180; B, C — задача `hog` (FreeRTOS 4) 300 мс CPU щосекунди, PB0 |
+| | `QP31 sec_wait_max_us=<n> sec_wait_avg_us=<n> sec_n=<n> env_wait_max_us=<n> env_wait_avg_us=<n> lock_timeouts=<n>` | кожні 10 с: очікування шини в клієнті від запиту до відповіді (A, B — разом з очікуванням `mI2c`; C — `BUS_REQ` → `BUS_DONE`), max і середнє від старту |
 | `QP-32-storage-block` | лише `QP_SCENARIO` | `Storage` чекає Flash циклом з `vTaskDelay(1)`; дивитись `DIAG name=flash`, `QSTAT` |
 | `QP-32-bus-wait` | лише `QP_SCENARIO` | `I2cBus` чекає 5 мс на запит; дивитись `DIAG name=i2cbus`, `JITTER` |
+| `QP-33-capture-one-step` | `QP33A camera_one_step=1 cam_timeout_ms=200` | кадр одним кроком (≈ 1 с, без вікна зйомки, пріоритет `Camera` не піднімається), PB2 на крок |
+| | `EVT … name=cam_cancel` / `cam_stopped` | `Lock` надіслав `CANCEL` (тайм-аут 200 мс) / `Camera` його нарешті обробила — це й затримка реакції |
+| `QP-33-lock-30ms` | `QP33B lock_work_ms=30 sample_ms=100` | `Security` кожні 100 мс шле `Lock` тестову `QP_SAMPLE`, `Lock` працює на ній 30 мс без блокування; дивитись `STAT name=evq_wait` max (`LOCK_REQ` у черзі `Lock`) і пару `btn_b1_press` → `fsm_lock_request` |
 | `QP-34-line-assert` | `FATAL q_error module=qf_port id=630` | під потоком команд черга Console (8) переповнилась з ISR |
 | `QP-35-pool-task` | `FATAL q_error module=qf_dyn id=630 sig=<номер> name=<сигнал>` | пул з 1 блоку вичерпано; `name` — подія, на якій це сталося (`BUS_REQ`, `FLASH_REQ`, `LOG`…; `?` — інша) |
-| `QP-36-late-done` | `QP36 cam_timeout_ms=200 photo_err_timeout_arg=4` | тайм-аут кадру в `Lock` 200 мс; на кожну тривогу — `PHOTO_ERR` з `arg=4` (тайм-аут), запізнілий результат камери відкидається: росте `unknown=` у `DIAG name=camlink`, кадр у Flash не пишеться |
+| `QP-35-pool-isr` | `QP35B button_pool=margin_all_but_one period_ms=10000` | одразу: ISR кнопок бере подію-пробудження з малого пулу через `Q_NEW_X_FROM_ISR` із запасом «усі блоки мінус один» |
+| | `QP35B isr_new_ok=<n> isr_new_null=<n> key_lost=<n> key_burst=<n>` | кожні 10 с: скільки разів блок дали / повернули `NULL` (без `Q_onError`: ISR будить `Buttons` статичною подією, фронт у кільці) і чи загубились натискання |
+| `QP-36-late-done` | `QP36 cam_timeout_ms=200 photo_err_timeout_arg=4 cancel=0` | тайм-аут кадру в `Lock` 200 мс і без `CANCEL` до `Camera`: на кожну тривогу — `PHOTO_ERR` з `arg=4`, `Camera` доводить кадр до кінця, її `CAPTURE_DONE` приходить у `armed` і відкидається — росте `unknown=` у `DIAG name=camlink`; кадр записано, але журнал на нього не посилається |
 
-Обмеження до K04: у збірці 23 B немає AO з частою періодичною подією. Найчастіші зараз — `QpProbe`
-(1 с, черга 4) і `Env` (2 с, черга 8), і вікна 1 с їм не досить для переповнення. Тому `FATAL q_error
-module=qf_port` у 23 B з'явиться, коли в `main` буде AO `Security` (`SEC_TICK` 20 мс, черга 12 → ≈ 240 мс).
-Збірку не міняти: вона та сама і до, і після K04.
+Відхилення від опису сценаріїв у §2 через те, як зроблено K04–K05:
+* **35 B.** ISR кнопок у K04 не створює подію з кожним фронтом: фронти лежать у кільці `key_edges`, а AO
+  будить статична `BTN_EDGE`. Тому у збірці 35 B з пулу береться саме подія-пробудження; рядка `KEYn_BURST`
+  немає — замість нього лічильники `isr_new_null` і `key_burst` у рядку `QP35B`.
+* **36.** У звичайній прошивці `Lock` на тайм-аут шле `Camera` `CANCEL`, і запізнілого `CAPTURE_DONE` не буває.
+  Щоб перевірити саме відкидання неочікуваної події, у збірці 36 `CANCEL` вимкнено (`QP_SCN_CAM_NO_CANCEL`).
 
 ## 2. Сценарії
 

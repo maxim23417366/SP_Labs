@@ -23,6 +23,7 @@ typedef struct
 {
     QActive  super;
     QTimeEvt tick;   /* SEC_TICK: період 20 мс */
+    QTimeEvt sample; /* QP_SAMPLE_TICK: лише збірка сценарію 33 B (QP_SCN_LOCK_WORK_MS) */
     uint16_t tag;    /* tag запиту в польоті */
     uint8_t  busy_ticks;   /* TICK у reading: відповіді шини немає надто довго — зразок втрачено */
     bool     timed_out;    /* помилку MPU вже зараховано; чекаємо BUS_DONE лише щоб звільнити шину */
@@ -41,6 +42,14 @@ static security_stats_t s_stats;   /* вимірювальні: пише лиш�
 
 static QState Security_initial(Security * const me, void const * const par);
 static QState Security_security(Security * const me, QEvt const * const e);
+
+/* Сценарій 9.3.3 B (H06, збірка QP-33-lock-30ms): Security кожні QP_SCN_SAMPLE_MS шле Lock подію
+ * QP_SAMPLE, на якій Lock працює QP_SCN_LOCK_WORK_MS без блокування. 0 — вимкнено */
+#ifndef QP_SCN_LOCK_WORK_MS
+#define QP_SCN_LOCK_WORK_MS  0U
+#endif
+#define QP_SCN_SAMPLE_MS     100U
+static QEvt const l_sampleEvt = QEVT_INITIALIZER(QP_SAMPLE_SIG);
 static QState Security_idle(Security * const me, QEvt const * const e);
 static QState Security_reading(Security * const me, QEvt const * const e);
 
@@ -50,6 +59,7 @@ void Security_ctor(void)
 
     QActive_ctor(&me->super, Q_STATE_CAST(&Security_initial));
     QTimeEvt_ctorX(&me->tick, &me->super, SEC_TICK_SIG, 0U);
+    QTimeEvt_ctorX(&me->sample, &me->super, QP_SAMPLE_TICK_SIG, 0U);
     me->tag = 0U;
     s_stats = (security_stats_t){ 0U };
 }
@@ -72,6 +82,10 @@ static QState Security_initial(Security * const me, void const * const par)
     Q_UNUSED_PAR(par);
     QActive_subscribe(&me->super, SERVO_MOVED_SIG);
     QTimeEvt_armX(&me->tick, MS(TBD_SECURITY_PERIOD_MS), MS(TBD_SECURITY_PERIOD_MS));
+    if (QP_SCN_LOCK_WORK_MS != 0U)
+    {
+        QTimeEvt_armX(&me->sample, MS(QP_SCN_SAMPLE_MS), MS(QP_SCN_SAMPLE_MS));
+    }
     return Q_TRAN(&Security_idle);
 }
 
@@ -81,6 +95,12 @@ static QState Security_security(Security * const me, QEvt const * const e)
     (void)me;
     switch (e->sig)
     {
+        case QP_SAMPLE_TICK_SIG:   /* лише збірка 33 B */
+        {
+            /* Із запасом черги Lock: подія тестова, службовим подіям Lock місце лишається */
+            (void)QACTIVE_POST_X(AO_Lock, &l_sampleEvt, 2U, &me->super);
+            return Q_HANDLED();
+        }
         case PIR_EDGE_SIG:
         {
             SmartLock_IrqEdgeTaken(SL_IRQ_EDGE_SECURITY);   /* до проходу: новий фронт — нове пробудження */

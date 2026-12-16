@@ -61,6 +61,13 @@ void I2cBus_postProbe(QActive *from, uint16_t tag, uint8_t addr7);
 /* Лише для діагностики (QSTAT, тести) */
 void I2cBus_stats(i2cbus_stats_t *out);
 
+/* Сценарій 9.3.1 A/B (H06, збірки QP-31-mutex*): шина без AO-власника — обмін у задачі клієнта під
+ * м'ютексом mI2c. Сильні — Core/Src/qp_scenario.c (platform_os_lock), слабкі — true / нічого.
+ * QpScn_I2cLock: false — тайм-аут м'ютекса (BUS_DONE з DEV_ERR_TIMEOUT). Вкладений вхід тією самою
+ * задачею дозволено (Env тримає шину на все перетворення BMP180 і сам у ній читає) */
+bool QpScn_I2cLock(void);
+void QpScn_I2cUnlock(void);
+
 /* Рядок «DIAG name=i2cbus …» у STATS (sl_diag.c). Слабка — порожня */
 void I2cBus_PrintDiag(void);
 
