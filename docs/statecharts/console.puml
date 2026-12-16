@@ -29,10 +29,10 @@ delegated : PRINT (запізнілий)
 [*] --> ready
 ready --> printing : LINE [команда Console] /\nмітка uart_cmd_rx
 printing --> ready : PRINT [відповідь закінчено]
-ready --> delegated : LINE [STATS, CAM …,\nклавіша] / доручити задачі cmd
-delegated --> ready : CMD_DONE
+ready --> delegated : LINE [CAM …] /\nCAM_CMD до Camera
+delegated --> ready : CMD_DONE (від Camera)
 
 note right of ready : ігнорує: CMD_DONE
 note right of printing : ігнорує: CMD_DONE
-note right of delegated : ігнорує: нічого.\nСтан існує до K06
+note right of delegated : ігнорує: нічого
 @enduml
