@@ -1,0 +1,26 @@
+@startuml buttons
+' code: firmware/App/ao/ao_buttons.c Buttons
+title AO Buttons — B1 і код з чотирьох кнопок
+hide empty description
+skinparam nodesep 30
+skinparam ranksep 40
+
+state buttons {
+  state idle
+  state debouncing
+  note right of idle : ігнорує: нічого\n(дедлайнів немає, чекає фронту)
+  note right of debouncing : ігнорує: BTN_TIMEOUT після\nвиходу (часову подію зупинено)
+}
+
+debouncing : entry / BTN_TIMEOUT на найближчий\nдедлайн (+1 тік; перший прохід — 1 тік)
+debouncing : exit / зупинити BTN_TIMEOUT
+
+[*] --> debouncing : / перший прохід — вихідні\nрівні кнопок
+
+buttons --> debouncing : BTN_EDGE [після проходу є дедлайн]\n/ прохід sl_buttons: LOCK_REQ,\nCODE_OK, CODE_WRONG до Lock
+buttons --> idle : BTN_EDGE [дедлайну немає] /\nпрохід sl_buttons
+debouncing --> debouncing : BTN_TIMEOUT [є наступний\nдедлайн] / прохід sl_buttons
+debouncing --> idle : BTN_TIMEOUT [дедлайну немає]\n/ прохід sl_buttons
+
+note right of buttons : ігнорує: нічого
+@enduml
