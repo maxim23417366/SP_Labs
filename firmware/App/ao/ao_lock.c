@@ -422,6 +422,7 @@ static QState Lock_lock(Lock * const me, QEvt const * const e)
             }
             return Q_HANDLED();
         }
+#if (QP_SCN_LOCK_WORK_MS != 0U)
         case QP_SAMPLE_SIG:     /* лише збірка 33 B: QP_SCN_LOCK_WORK_MS роботи без блокування */
         {
             uint32_t const t0 = Platform_Cycles();
@@ -432,6 +433,7 @@ static QState Lock_lock(Lock * const me, QEvt const * const e)
             }
             return Q_HANDLED();
         }
+#endif
         case ENV_WARNING_SIG:   /* FR-14: у будь-якому стані, засувкою не керує */
         {
             log_simple(me, SL_LOG_ENV_WARNING, Q_EVT_CAST(LockEvt)->arg);

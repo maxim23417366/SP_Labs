@@ -70,6 +70,23 @@ class CheckStatechartsTest(unittest.TestCase):
         puml = PUML.replace("  state fault\n", "  state fault\n  [*] --> fault\n")
         self.assertEqual(sc.compare(sc.parse_puml(puml), sc.parse_code(code, "Bus")), [])
 
+    def test_scenario_only_code_is_ignored(self):
+        code = CODE.replace(
+            "        case RECOVER_SIG: return Q_TRAN(&Bus_serving);",
+            "#ifndef QP_SCN_X\n#define QP_SCN_X 0U\n#endif\n"
+            "#if (QP_SCN_X != 0U)\n"
+            "        case SAMPLE_SIG: return Q_TRAN(&Bus_serving);\n"
+            "#else\n"
+            "        case RECOVER_SIG: return Q_TRAN(&Bus_serving);\n"
+            "#endif\n"
+            "#ifdef QP_SCN_Y\n        case PROBE_SIG: return Q_HANDLED();\n#endif")
+        self.assertEqual(sc.compare(sc.parse_puml(PUML), sc.parse_code(code, "Bus")), [])
+        # звичайний #if не чіпається: сигнал з нього має бути на діаграмі
+        code = CODE.replace("        case RECOVER_SIG:",
+                            "#if (TBD_X != 0U)\n        case PROBE_SIG: return Q_HANDLED();\n#endif\n"
+                            "        case RECOVER_SIG:")
+        self.assertNotEqual(sc.compare(sc.parse_puml(PUML), sc.parse_code(code, "Bus")), [])
+
     def test_differences_are_reported(self):
         cases = {
             "fault --> serving : RECOVER\n": "fault --> serving: у коді 1 Q_TRAN, на діаграмі 0",

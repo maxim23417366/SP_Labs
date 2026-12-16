@@ -79,7 +79,9 @@ static QState Security_security(Security * const me, QEvt const * const e);
 #define QP_SCN_LOCK_WORK_MS  0U
 #endif
 #define QP_SCN_SAMPLE_MS     100U
+#if (QP_SCN_LOCK_WORK_MS != 0U)
 static QEvt const l_sampleEvt = QEVT_INITIALIZER(QP_SAMPLE_SIG);
+#endif
 static QState Security_idle(Security * const me, QEvt const * const e);
 static QState Security_reading(Security * const me, QEvt const * const e);
 static QState Security_servicing(Security * const me, QEvt const * const e);
@@ -260,12 +262,14 @@ static QState Security_security(Security * const me, QEvt const * const e)
     (void)me;
     switch (e->sig)
     {
+#if (QP_SCN_LOCK_WORK_MS != 0U)
         case QP_SAMPLE_TICK_SIG:   /* лише збірка 33 B */
         {
             /* Із запасом черги Lock: подія тестова, службовим подіям Lock місце лишається */
             (void)QACTIVE_POST_X(AO_Lock, &l_sampleEvt, 2U, &me->super);
             return Q_HANDLED();
         }
+#endif
         case PIR_EDGE_SIG:
         {
             SmartLock_IrqEdgeTaken(SL_IRQ_EDGE_SECURITY);   /* до проходу: новий фронт — нове пробудження */
