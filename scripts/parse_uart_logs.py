@@ -116,6 +116,13 @@ RE_TASK_RAW = re.compile(r"^(?P<name>\S(?:.*?\S)?)\s+(?P<runtime>\d+)\s+(?P<pct>
 RE_TRACE = re.compile(r"^TRACE t_us=(?P<t_us>\d+) task=(?P<task>\S+)$")
 RE_TRACE_META = re.compile(r"^TRACE_(?:BEGIN|END)(?: .*)?$")
 
+# ---- ЛР5 (QP/C): блок QSTAT (I02, metrics-spec.md §3.8) і рядки DIAG ----
+RE_QUEUE = re.compile(r"^QUEUE (?P<name>\S+) max_used=(?P<used>\d+)/(?P<len>\d+)$")
+RE_DEFER = re.compile(r"^DEFER (?P<name>\S+) min_free=(?P<free>\d+)/(?P<cap>\d+)$")
+RE_POOL = re.compile(r"^POOL (?P<num>\d+) min_free=(?P<free>\d+)/(?P<total>\d+)$")
+RE_LOST = re.compile(r"^LOST lines=(?P<lines>\d+) logs=(?P<logs>\d+)$")
+RE_DIAG = re.compile(r"^DIAG name=(?P<name>\S+)(?P<fields>(?: \w+=\S+)*)$")
+
 IDLE_TASK_NAMES = ("IDLE", "IDLE0")
 
 # Імена задач ЛР3 -> ЛР4 (docs/rtos-design.md §2): uart ділиться на cmd і logger,
@@ -237,6 +244,13 @@ class LogReport:
     cpu_from_idle_pct: Optional[float] = None
     trace_events: List[Tuple[int, str]] = field(default_factory=list)
     trace_summary: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    # ЛР5 (QP/C): QSTAT — (заповнення, довжина) черг AO, (запас, місткість) черг відкладених,
+    # (запас, блоків) пулів, LOST; DIAG — поля кожного рядка DIAG name=…
+    qp_queues: Dict[str, Tuple[int, int]] = field(default_factory=dict)
+    qp_defer: Dict[str, Tuple[int, int]] = field(default_factory=dict)
+    qp_pools: Dict[int, Tuple[int, int]] = field(default_factory=dict)
+    qp_lost: Dict[str, int] = field(default_factory=dict)
+    diag: Dict[str, Dict[str, str]] = field(default_factory=dict)
     parsed_lines: int = 0
     ignored_lines: int = 0
     warnings: List[str] = field(default_factory=list)
@@ -380,6 +394,33 @@ def parse_log_file(
             report.parsed_lines += 1
             continue
         if RE_TRACE_META.match(line):
+            report.parsed_lines += 1
+            continue
+
+        # ---- ЛР5: QSTAT і DIAG (останній блок у лозі перезаписує попередній) ----
+        m = RE_QUEUE.match(line)
+        if m:
+            report.qp_queues[m.group("name")] = (int(m.group("used")), int(m.group("len")))
+            report.parsed_lines += 1
+            continue
+        m = RE_DEFER.match(line)
+        if m:
+            report.qp_defer[m.group("name")] = (int(m.group("free")), int(m.group("cap")))
+            report.parsed_lines += 1
+            continue
+        m = RE_POOL.match(line)
+        if m:
+            report.qp_pools[int(m.group("num"))] = (int(m.group("free")), int(m.group("total")))
+            report.parsed_lines += 1
+            continue
+        m = RE_LOST.match(line)
+        if m:
+            report.qp_lost = {k: int(v) for k, v in m.groupdict().items()}
+            report.parsed_lines += 1
+            continue
+        m = RE_DIAG.match(line)
+        if m:
+            report.diag[m.group("name")] = dict(f.split("=", 1) for f in m.group("fields").split())
             report.parsed_lines += 1
             continue
 
@@ -649,8 +690,8 @@ def render_single_markdown(rep: LogReport) -> str:
         f"## Звіт аналізу UART-логу ({rep.scenario})",
         "",
         f"* **Файл:** `{rep.source_file}`",
-        f"* **Збірка:** `git={rep.build.get('git', rep.stats_meta.get('git', 'unknown'))}`, "
-        f"`cpu_hz={rep.cpu_hz}`, `loop={rep.build.get('loop', '?')}`",
+        f"* **Збірка:** `git={git_of(rep)}`, `cpu_hz={rep.cpu_hz}`, `loop={rep.build.get('loop', '?')}`, "
+        f"підхід — **{approach(rep)}**",
         f"* **Рядків оброблено / пропущено:** `{rep.parsed_lines}` / `{rep.ignored_lines}` "
         f"(подій `EVT`: `{rep.evt_count}`)",
         "",
@@ -790,7 +831,50 @@ def render_os_markdown(rep: LogReport) -> List[str]:
         for name, d in sorted(rep.trace_summary.items(), key=lambda kv: -kv[1]["total_us"]):
             out.append(f"| `{name}` | {int(d['slices'])} | {int(d['total_us'])} | {d['share_pct']}% | {int(d['max_slice_us'])} |")
         out.append("")
+    # ЛР5 (QP/C): блок QSTAT
+    if rep.qp_queues or rep.qp_defer or rep.qp_pools or rep.qp_lost:
+        out += ["Черги, пули, втрати QP/C (`QSTAT`; заповнення до кінця — наступна подія дала б `Q_onError` "
+                "або втрату):", "",
+                "| Що | Ім'я | Значення | Запас, % |", "| :--- | :--- | ---: | ---: |"]
+        for name, (used, length) in rep.qp_queues.items():
+            out.append(f"| `QUEUE` max_used | `{name}` | {used} / {length} | {100 - 100 * used // length if length else 0} |")
+        for name, (free, cap) in rep.qp_defer.items():
+            out.append(f"| `DEFER` min_free | `{name}` | {free} / {cap} | {100 * free // cap if cap else 0} |")
+        for num, (free, tot) in sorted(rep.qp_pools.items()):
+            out.append(f"| `POOL` min_free | {num} | {free} / {tot} | {100 * free // tot if tot else 0} |")
+        if rep.qp_lost:
+            out.append(f"| `LOST` | lines / logs | {rep.qp_lost['lines']} / {rep.qp_lost['logs']} | |")
+        out.append("")
     return out
+
+
+# Імена задач AO (ЛР5): за ними прошивку QP/C видно й без блоку QSTAT
+AO_TASK_NAMES = {"I2cBus", "Console", "LogSink", "Storage", "Flash", "Lock", "Buttons", "Security",
+                 "Env", "Camera", "QpProbe"}
+
+
+def approach(rep: LogReport) -> str:
+    """Підхід прошивки, з якої знято лог: super loop (ЛР3), FreeRTOS (ЛР4) чи QP/C (ЛР5).
+
+    Банер BUILD у ЛР5 лишився `loop=freertos` (QP/C працює поверх FreeRTOS), а в ЛР3–ЛР4 рядок
+    BUILD часто обрізаний на старті, тож дивимось і на вміст логу: QSTAT або задачі AO — QP/C;
+    TASKS / STACK task= — FreeRTOS; лічильник проходів циклу `STATS_BEGIN loops>0` — super loop."""
+    if rep.qp_queues or rep.qp_pools or (set(rep.tasks_runtime) | set(rep.stack_tasks)) & AO_TASK_NAMES:
+        return "QP/C"
+    loop = rep.build.get("loop")
+    if loop == "superloop":
+        return "super loop"
+    if loop == "freertos" or rep.tasks_runtime or rep.stack_tasks:
+        return "FreeRTOS"
+    loops = rep.stats_meta.get("loops")
+    if loops is not None and int(loops) > 0:
+        return "super loop"
+    return "?"
+
+
+def git_of(rep: LogReport) -> str:
+    """git-хеш збірки: з BUILD, а якщо рядок обрізано — зі STATS_BEGIN git=."""
+    return rep.build.get("git") or rep.stats_meta.get("git") or "?"
 
 
 def stack_totals(rep: LogReport) -> Tuple[int, int]:
@@ -809,11 +893,15 @@ def render_side_by_side(reports: Dict[str, LogReport]) -> str:
 
     def jit(rep: LogReport, task: str) -> str:
         j = rep.jitter.get(task)
+        if j and j.min_us == 0 and j.max_us == 0 and j.missed == 0:
+            return "— (не оновлюється)"   # рядок є, але періоду ніхто не міряє (напр. env у ЛР5)
         return f"{j.max_us} мкс, missed {j.missed}" if j else "—"
 
     def load(rep: LogReport) -> str:
         if not rep.load_summary:
             return "—"
+        if rep.load_summary.get("max_pct", 0) == 0 and rep.tasks_runtime:
+            return "— (див. IDLE)"   # ЛР5: LOAD pct= рахує таблиця sched, задач якої вже немає
         ls = rep.load_summary
         return f"{ls['avg_pct']:.1f}% / {ls['max_pct']:.1f}%"
 
@@ -841,8 +929,28 @@ def render_side_by_side(reports: Dict[str, LogReport]) -> str:
                 + (f" (rx_peak {peak} Б)" if peak is not None else "")
                 + f", OVR {sum(rep.overruns.values()) if rep.overruns else 0}")
 
+    def queue_worst(rep: LogReport) -> str:
+        if not rep.qp_queues:
+            return "—"
+        name, (used, length) = max(rep.qp_queues.items(), key=lambda kv: (kv[1][0] / kv[1][1], kv[1][0]))
+        return f"`{name}` {used} / {length}"
+
+    def defer_worst(rep: LogReport) -> str:
+        if not rep.qp_defer:
+            return "—"
+        name, (free, cap) = min(rep.qp_defer.items(), key=lambda kv: kv[1][0] / kv[1][1])
+        return f"`{name}` {free} / {cap}"
+
+    def pools(rep: LogReport) -> str:
+        if not rep.qp_pools:
+            return "—"
+        return ", ".join(f"{n}: {f} / {tot}" for n, (f, tot) in sorted(rep.qp_pools.items()))
+
+    def lost(rep: LogReport) -> str:
+        return f"{rep.qp_lost['lines']} / {rep.qp_lost['logs']}" if rep.qp_lost else "—"
+
     rows = [
-        ("Прошивка (`loop`, `git`)", lambda r: f"`{r.build.get('loop', '?')}` `{r.build.get('git', '?')}`"),
+        ("Прошивка: підхід, `git`", lambda r: f"{approach(r)}, `{git_of(r)}`"),
         ("Реакція B1, max / p99", lambda r: pair(r, "btn_b1_press->btn_b1_handled")),
         ("Реакція PIR, max / p99", lambda r: pair(r, "pir_trig->pir_handled")),
         ("Код: натискання → обробка, max / p99", lambda r: pair(r, "code_key_press->code_key_handled")),
@@ -852,10 +960,15 @@ def render_side_by_side(reports: Dict[str, LogReport]) -> str:
         ("Захоплення кадру, max", lambda r: pair(r, "capture_start->capture_done")),
         ("Запис кадру у Flash, max", lambda r: pair(r, "flash_wr_start->flash_wr_done")),
         ("CPU `LOAD pct`, avg / max", load),
-        ("CPU за IDLE (ЛР4)", lambda r: f"{r.cpu_from_idle_pct}%" if r.cpu_from_idle_pct is not None else "—"),
+        ("CPU за IDLE (ЛР4, ЛР5: 100 − IDLE)",
+         lambda r: f"{r.cpu_from_idle_pct}%" if r.cpu_from_idle_pct is not None else "—"),
         ("Стек: використано / зарезервовано", stack),
         ("Heap: використано", heap),
         ("Втрати: EVQ, UART, OVR", counters),
+        ("Черги AO: найбільше заповнення (найгірша)", queue_worst),
+        ("Черги відкладених подій: мінімальний запас (найгірша)", defer_worst),
+        ("Пули подій: мінімальний запас", pools),
+        ("Втрати QP: `LOST lines` / `logs`", lost),
     ]
     out = ["## Порівняння логів поруч (`--log`)", "",
            "| Метрика | " + " | ".join(f"`{l}`" for l in labels) + " |",
@@ -872,7 +985,9 @@ def render_side_by_side(reports: Dict[str, LogReport]) -> str:
                 "| :--- | " + " | ".join(":---:" for _ in labels) + " |"]
         for n in names:
             out.append(f"| `{n}` | " + " | ".join(
-                str(reports[l].stats[n].max_us) if n in reports[l].stats else "—" for l in labels) + " |")
+                str(reports[l].stats[n].max_us) if n in reports[l].stats and reports[l].stats[n].n > 0
+                else "—" for l in labels) + " |")
+        out += ["", "«—» — рядка немає або `n=0`: у ЛР5 таблиця `sched` лишилась, але задач ЛР4 вже немає."]
     out.append("")
     return "\n".join(out)
 
@@ -1115,4 +1230,4 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main())

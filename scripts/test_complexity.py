@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from complexity import Source, count_loc, isr_globals, split_code_comments
+from complexity import (Source, count_loc, detect_approach, isr_globals, load_program, shared_variables,
+                        split_code_comments, states_transitions, sync_objects)
 
 APP_C = """\
 /* заголовок
@@ -106,5 +107,126 @@ class ComplexityTest(unittest.TestCase):
         self.assertNotIn("k_table", written)
 
 
+def write(root: Path, files: dict) -> Source:
+    for rel, text in files.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+    return Source(root=root)
+
+
+# FreeRTOS: дві задачі пишуть кільце модуля App; третя (cmd) лише друкує лічильник
+RTOS_FILES = {
+    "firmware/App/ring.c": """\
+static int s_q[4];
+static int s_head;
+static unsigned s_dropped;
+static const int k_len = 4;
+void Ring_Put(int v) { s_q[s_head] = v; s_head++; if (s_head >= k_len) { s_dropped++; } }
+int Ring_Take(void) { s_head--; return s_q[s_head]; }
+unsigned Ring_Dropped(void) { return s_dropped; }
+""",
+    "firmware/App/app_os_weak.c": "__attribute__((weak)) void App_LogLock(void) { }\n",
+    "firmware/App/storage.c": "void App_LogLock(void);\nvoid Store(void) { App_LogLock(); }\n",
+    "firmware/Core/Src/app_rtos.c": """\
+void Ring_Put(int v);
+int Ring_Take(void);
+unsigned Ring_Dropped(void);
+void App_LogLock(void) { xSemaphoreTake(0, 0); }
+static void prod_task(void *a) { Ring_Put(1); }
+static void cons_task(void *a) { (void)Ring_Take(); }
+static void cmd_task(void *a) { (void)Ring_Dropped(); }
+void AppRtos_Start(void)
+{
+  CREATE(prod_task, "prod", 128, 3, s1, t1, w1);
+  CREATE(cons_task, "cons", 128, 2, s2, t2, w2);
+  CREATE(cmd_task, "cmd", 128, 1, s3, t3, w3);
+}
+""",
+    "firmware/Platform/platform_os.h": "typedef enum { PLATFORM_LOCK_I2C, PLATFORM_LOCK_SPI, PLATFORM_LOCK_COUNT } platform_lock_t;\n",
+    "firmware/Platform/platform_os.c": """\
+static void *create(int which)
+{
+  return xSemaphoreCreateMutexStatic(0);
+}
+""",
+}
+
+QP_FILES = {
+    "firmware/App/ao/ao_door.c": """\
+static QState Door_initial(void *me, void const *par) { QActive_ctor(me, 0); return Q_TRAN(&Door_closed); }
+static QState Door_closed(void *me, void const *e) { return Q_TRAN(&Door_open); }
+static QState Door_open(void *me, void const *e) { return Q_TRAN(&Door_closed); }
+""",
+    "docs/statecharts/door.puml": """\
+@startuml door
+' code: firmware/App/ao/ao_door.c Door
+state door {
+  state closed
+  state open
+  [*] --> closed
+}
+[*] --> door
+closed --> open : OPEN
+open --> closed : CLOSE
+@enduml
+""",
+}
+
+
+class ThreeApproachesTest(unittest.TestCase):
+    """I04: ті самі метрики для super loop, FreeRTOS і QP/C (методичка ЛР5 §8.5)."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_detect_approach(self) -> None:
+        self.assertEqual(detect_approach(write(self.root / "a", {"firmware/App/app.c": APP_C})), "super loop")
+        self.assertEqual(detect_approach(write(self.root / "b", RTOS_FILES)), "FreeRTOS")
+        self.assertEqual(detect_approach(write(self.root / "c", QP_FILES)), "QP/C")
+
+    def test_qp_states_from_diagram_without_initial(self) -> None:
+        st = states_transitions(write(self.root, QP_FILES), "QP/C")
+        self.assertEqual(st.machines, [("door", 3, 2)])     # суперстан + 2 стани; 2 переходи без [*]
+        self.assertEqual(st.initial, 2)
+        self.assertEqual(st.q_tran, 3)                       # з початковим
+
+    def test_explicit_enum_automaton(self) -> None:
+        src = write(self.root, {"firmware/App/fsm.c": """\
+typedef enum { ST_IDLE = 0, ST_RUN, ST_COUNT } run_state_t;
+static run_state_t s;
+void go(run_state_t n) { s = n; }
+void Step(void) { if (s == ST_IDLE) { go(ST_RUN); } else { s = ST_IDLE; } }
+"""})
+        st = states_transitions(src, "super loop")
+        self.assertEqual(st.machines, [("run_state_t", 2, 2)])   # порівняння s == ST_IDLE — не перехід
+
+    def test_sync_objects_and_seam(self) -> None:
+        src = write(self.root, RTOS_FILES)
+        rep = sync_objects(src, load_program(src))
+        self.assertEqual(rep.app_calls, 0)                       # App/ бачить лише шов
+        self.assertEqual(rep.app_seam_locks, ["mLog (App_LogLock)"])
+        self.assertEqual([k for k, _ in rep.objects], ["Mutex", "Mutex"])   # обидва PLATFORM_LOCK_*
+
+    def test_seam_without_strong_lock_is_not_a_lock(self) -> None:
+        files = dict(RTOS_FILES)
+        files["firmware/Core/Src/app_rtos.c"] = files["firmware/Core/Src/app_rtos.c"].replace(
+            "void App_LogLock(void) { xSemaphoreTake(0, 0); }\n", "")
+        src = write(self.root, files)
+        self.assertEqual(sync_objects(src, load_program(src)).app_seam_locks, [])
+
+    def test_shared_variables_between_tasks(self) -> None:
+        src = write(self.root, RTOS_FILES)
+        shared = {s.var: s for s in shared_variables(src, load_program(src), "FreeRTOS")}
+        self.assertEqual(set(shared), {"s_q", "s_head", "s_dropped"})   # k_len — константа
+        self.assertEqual(shared["s_head"].writers, ["task prod", "task cons"])
+        self.assertFalse(shared["s_q"].measure)
+        self.assertTrue(shared["s_dropped"].measure)       # лічильник, cmd лише друкує
+
+
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main()
