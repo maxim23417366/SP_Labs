@@ -17,6 +17,7 @@
 #include "ao_lock.h"
 
 #include "ao_events.h"
+#include "app_os.h"
 #include "ao_storage.h"
 #include "evt.h"
 #include "platform.h"
@@ -374,6 +375,11 @@ static QState Lock_lock(Lock * const me, QEvt const * const e)
 {
     switch (e->sig)
     {
+        case CTX_PING_SIG:
+        {
+            App_OsCostCtxTaken();   /* K06: OSCOST CTX — у будь-якому стані, стан не змінює */
+            return Q_HANDLED();
+        }
         case DOOR_OPEN_SIG:
         case DOOR_CLOSED_SIG:
         {

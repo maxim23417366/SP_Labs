@@ -104,7 +104,7 @@ void Stats_Print(bool raw)
     }
 
     snapshot(&st, CamTest_Stat(), sizeof(st));
-    print_stat(&st, raw);   /* I07: тривалість захоплення кадру (CAM TEST) */
+    print_stat(&st, raw);   /* I07: тривалість захоплення кадру (ЛР5 — AO Camera) */
     snapshot(&st, CamTest_StoreStat(), sizeof(st));
     print_stat(&st, raw);   /* I09: запис кадру у W25Q64 (ЛР5 — AO Camera) */
     snapshot(&st, SmartLock_EventsWaitStat(), sizeof(st));

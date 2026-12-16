@@ -107,4 +107,8 @@ bool App_OsQstatCommand(const char *line);
 /* ЛР4 (M02): «OSCOST CTX» і «TRACE» (Core/Src/os_cost.c, вимірювальна збірка); true — команду оброблено */
 bool App_OsCostCommand(const char *line);
 
+/* ЛР5 (K06): AO Lock отримав CTX_PING — перша дія кроку, мітка DWT для OSCOST CTX (os_cost.c).
+ * Вимірювальний лічильник (виняток п. 4.1.4); без SL_OS_COST — слабка порожня */
+void App_OsCostCtxTaken(void);
+
 #endif /* APP_OS_H */

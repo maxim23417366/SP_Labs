@@ -331,6 +331,29 @@ static void test_code_ok_unlocks_and_no_auto_lock(void)
     TEST_ASSERT_EQUAL_UINT8(SL_STATE_UNLOCKED, state());
 }
 
+/* K06: OSCOST CTX — CTX_PING лише ставить мітку виміру, стан і журнал не змінює */
+static unsigned s_ctx_taken;
+
+void App_OsCostCtxTaken(void)
+{
+    s_ctx_taken++;
+}
+
+static void test_ctx_ping_marks_only(void)
+{
+    static QEvt const ping = QEVT_INITIALIZER(CTX_PING_SIG);
+    unsigned n0;
+
+    to_locked();
+    n0 = s_n;
+    s_ctx_taken = 0U;
+    QACTIVE_POST(AO_Lock, &ping, NULL);
+    (void)ao_host_run();
+    TEST_ASSERT_EQUAL_UINT(1U, s_ctx_taken);
+    TEST_ASSERT_EQUAL_UINT8(SL_STATE_LOCKED, state());
+    TEST_ASSERT_EQUAL_UINT(n0, s_n);   /* нового запису в журналі немає */
+}
+
 static void test_wrong_code_logged_stays_locked(void)
 {
     to_locked();
@@ -593,6 +616,7 @@ int main(void)
     RUN_TEST(test_open_door_waits_then_locks_on_close_without_new_countdown);
     RUN_TEST(test_door_opened_during_countdown_keeps_unlock);
     RUN_TEST(test_code_ok_unlocks_and_no_auto_lock);
+    RUN_TEST(test_ctx_ping_marks_only);
     RUN_TEST(test_wrong_code_logged_stays_locked);
     RUN_TEST(test_codes_and_alarms_ignored_outside_locked);
     RUN_TEST(test_forced_open_in_locked_without_photo);

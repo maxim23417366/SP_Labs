@@ -13,9 +13,12 @@
   *          PB0 = 0 у хуку тіку (AppRtos_TickExtra). На аналізаторі: період імпульсів — частота тіку,
   *          ширина — робота ядра на кожен тік.
   *
-  *          OSCOST CTX (SL_OS_COST): задача AO Console (пріоритет 3) будить xTaskNotifyGive задачу ctxhi
-  *          (пріоритет 6), яка чекає в ulTaskNotifyTake. Час від DWT перед xTaskNotifyGive до DWT
-  *          одразу після ulTaskNotifyTake — перемикання контексту; 100 повторів, min / avg / max:
+  *          OSCOST CTX (SL_OS_COST): ЛР4 — задача cmd (пріоритет 3) будила xTaskNotifyGive окрему
+  *          задачу ctxhi (пріоритет 6). ЛР5 (K06): інших задач, крім AO, немає (методичка, розд. 3),
+  *          тому Console (3) шле статичну подію CTX_PING в AO Lock (6): той самий перепад пріоритетів,
+  *          Lock витісняє Console всередині QACTIVE_POST. Час від DWT перед QACTIVE_POST до першої
+  *          дії кроку Lock (App_OsCostCtxTaken) — доставка події QP (черга FreeRTOS) + перемикання
+  *          контексту + диспетчеризація; 100 повторів, min / avg / max, формат рядка той самий:
   *            OSCOST name=ctx_switch n=<n> min_cyc=… avg_cyc=… max_cyc=… min_ns=… avg_ns=… max_ns=…
   *
   *          TRACE (SL_RTOS_TRACE): traceTASK_SWITCHED_IN кладе в кільцевий буфер такт DWT і задачу;
@@ -25,6 +28,7 @@
   *            TRACE_END
   ******************************************************************************
   */
+#include "ao.h"
 #include "app_os.h"
 #include "perf.h"
 #include "platform.h"
@@ -49,13 +53,9 @@ static inline bool sched_running(void)
 
 #if SL_OS_COST
 
-#define CTX_PRIO     6U     /* вища за Console (3), як у ЛР4: ctxhi витісняє Console одразу */
-#define CTX_WORDS    128U
 #define CTX_REPEATS  100U
 
-static StaticTask_t s_ctx_tcb;
-static StackType_t  s_ctx_stk[CTX_WORDS] __attribute__((aligned(8)));
-static TaskHandle_t s_ctx_task;
+static QEvt const        l_ctxPing = QEVT_INITIALIZER(CTX_PING_SIG);
 static volatile uint32_t s_ctx_t0;
 static volatile uint32_t s_ctx_dt;
 
@@ -71,14 +71,10 @@ void AppRtos_TickExtra(void)
     PROBE_OFF(PLATFORM_PROBE_LOOP);
 }
 
-static void ctx_task(void *arg)
+/* Перша дія кроку AO Lock на CTX_PING (ao_lock.c) */
+void App_OsCostCtxTaken(void)
 {
-    (void)arg;
-    for (;;)
-    {
-        (void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        s_ctx_dt = DWT_CYCCNT - s_ctx_t0;   /* перша дія після пробудження */
-    }
+    s_ctx_dt = DWT_CYCCNT - s_ctx_t0;
 }
 
 static void cycles_to_ns(char *buf, size_t size, uint32_t cyc)
@@ -96,16 +92,10 @@ static void ctx_measure(void)
     char b[12];
     char c[12];
 
-    if (s_ctx_task == NULL)
-    {
-        s_ctx_task = xTaskCreateStatic(ctx_task, "ctxhi", CTX_WORDS, NULL, CTX_PRIO, s_ctx_stk,
-                                       &s_ctx_tcb);
-    }
-
     for (uint32_t i = 0U; i < CTX_REPEATS; i++)
     {
         s_ctx_t0 = DWT_CYCCNT;
-        xTaskNotifyGive(s_ctx_task);   /* ctxhi вища — перемикання тут же, Console продовжить після */
+        QACTIVE_POST(AO_Lock, &l_ctxPing, NULL);   /* Lock (6) вищий — крок тут же, Console продовжить після */
 
         uint32_t dt = s_ctx_dt;
         if (dt < mn) { mn = dt; }
