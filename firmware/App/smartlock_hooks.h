@@ -55,6 +55,17 @@ bool SmartLock_SecurityEdgePoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
  * fsm, читає задача security — лише запис часу. Слабка — нічого. */
 void SmartLock_ServoMoved(uint32_t now_ms);
 
+/* ЛР5 (K04): скільки пробуджень з EXTI не дійшло до AO Buttons / Security (черга AO повна; фронт
+ * лишився в кільці). Сильна — bsp.c (BSP_IrqWakeLost), слабка — 0. Для DIAG name=buttons irq_lost. */
+uint32_t SmartLock_IrqWakeLost(void);
+
+/* ЛР5 (K04): AO забрав подію-пробудження з EXTI (BTN_EDGE / PIR_EDGE) і зараз пройде кільце
+ * фронтів. Поки подія чекає в черзі, нові фронти з EXTI нову не ставлять (брязкіт контакту не
+ * заповнює чергу AO — фронти й так у кільці). Сильна — bsp.c, слабка — нічого. */
+#define SL_IRQ_EDGE_BUTTONS   0U
+#define SL_IRQ_EDGE_SECURITY  1U
+void SmartLock_IrqEdgeTaken(uint8_t which);
+
 /* Раз на TBD_PERIOD_ENV_US */
 bool SmartLock_EnvPoll(uint32_t now_ms);
 

@@ -46,6 +46,7 @@ enum Signals
     /* публіковані (QACTIVE_PUBLISH / QActive_subscribe) */
     CAPTURE_WIN_OPEN_SIG = Q_USER_SIG,   /* Camera → Env: почалося читання ліній */
     CAPTURE_WIN_CLOSE_SIG,               /* Camera → Env: вікно закрито */
+    SERVO_MOVED_SIG,                     /* Lock → Security (K04): засувка рушила, геркону на час руху не вірити */
     MAX_PUB_SIG,
 
     /* пряме надсилання */
@@ -89,6 +90,12 @@ enum Signals
     EXIT_TIMEOUT_SIG,                   /* часова Lock: кінець відліку 15 с (FR-03) */
     CAM_TIMEOUT_SIG,                    /* часова Lock: тайм-аут кадру 10 с / повтор запису результату */
 
+    /* Buttons і Security (K04) */
+    BTN_EDGE_SIG,                       /* EXTI B1 / кнопок коду → Buttons: фронт (статична) */
+    BTN_TIMEOUT_SIG,                    /* часова Buttons: дедлайн антидребезгу / тайм-аут коду */
+    PIR_EDGE_SIG,                       /* EXTI PIR / MPU_INT → Security: фронт (статична) */
+    SEC_TICK_SIG,                       /* часова Security: період 20 мс */
+
     MAX_SIG
 };
 
@@ -112,6 +119,8 @@ extern QActive * const AO_Storage;
 extern QActive * const AO_Console;
 extern QActive * const AO_Env;
 extern QActive * const AO_Lock;
+extern QActive * const AO_Buttons;
+extern QActive * const AO_Security;
 
 /* ---- Метрики QSTAT (I02, методичка §8.4) ------------------------------------------ */
 /* AO з чергою відкладених подій (Storage; Console, якщо H04 обере defer) реєструє її один раз

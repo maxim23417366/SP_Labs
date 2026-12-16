@@ -4,7 +4,7 @@
   * @brief   ЛР4 (K03): задачі FreeRTOS, шов App ↔ ОС, хуки ядра, run-time stats.
   *
   *          Задачі (статичні, docs/rtos-design.md §2; пріоритети й стеки —
-  *          app_rtos_cfg.h): buttons 6, security 5, cmd 3, env 2, (ЛР5: fsm і storage — AO Lock і Storage),
+  *          app_rtos_cfg.h): cmd 3, env 2, logger 2, camera 1 (ЛР5: fsm, storage, buttons, security — AO),
   *          logger 2, camera 1. Тіло кожної — цикл «чекати подію або тайм-аут →
   *          прохід AppTasks_*Pass()»; уся логіка лишається в App/.
   *
@@ -50,19 +50,13 @@
 
 #define STACK_ALIGNED   __attribute__((aligned(8)))
 
-static StaticTask_t s_tcb_buttons;
-static StaticTask_t s_tcb_security;
 static StaticTask_t s_tcb_cmd;
 static StaticTask_t s_tcb_camera;
 
-static StackType_t s_stk_buttons[TBD_STACK_BUTTONS_WORDS] STACK_ALIGNED;
-static StackType_t s_stk_security[TBD_STACK_SECURITY_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
 static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
 
 
-static StaticTimer_t s_tmr_keydeb_buf;
-static TimerHandle_t s_tmr_keydeb;
 
 /* Журнал у Flash (App_LogLock, storage.c): один м'ютекс на s_log для storage і cmd */
 static StaticSemaphore_t s_log_mutex_buf;
@@ -74,9 +68,6 @@ static TaskHandle_t volatile s_wake_task[APP_TASK_COUNT];
 /* cmd: не будиться через шов, але App_CaptureBegin() мусить знати її базовий пріоритет */
 static TaskHandle_t volatile s_cmd_task;
 
-/* Задачі, яких будять переривання EXTI (Platform_IrqWake) */
-static TaskHandle_t volatile s_irq_buttons;
-static TaskHandle_t volatile s_irq_security;
 
 /* ---- Шов App ↔ ОС (app_os.h) ---------------------------------------------------- */
 
@@ -384,41 +375,13 @@ void App_CaptureEnd(void)
   BSP_CaptureWindow(false);
 }
 
-/* ---- ISR → задача (Platform_IrqWake, platform.h) --------------------------------- */
-
-/* Викликається з EXTI (NVIC 5, не вище за configMAX_SYSCALL_INTERRUPT_PRIORITY), коли
- * мітку DWT (ev_mark) і чергу кнопок уже оновлено: лише біт сповіщення, жодної
- * логіки. Біт = номер джерела; задача забирає всі біти в xTaskNotifyWait. */
-void Platform_IrqWake(platform_irq_src_t src)
-{
-  TaskHandle_t h;
-  BaseType_t   woken = pdFALSE;
-
-  /* Номер джерела поза діапазоном — помилка програми (D9); NULL до створення задач (EXTI міг
-   * спрацювати до vTaskStartScheduler) — звичайна річ, пропуск без шуму */
-  configASSERT((unsigned)src < (unsigned)PLATFORM_IRQ_COUNT);
-  if ((unsigned)src >= (unsigned)PLATFORM_IRQ_COUNT)
-  {
-    return;
-  }
-  h = ((src == PLATFORM_IRQ_B1) || (src == PLATFORM_IRQ_KEY)) ? s_irq_buttons : s_irq_security;
-  if (h != NULL)
-  {
-    (void)xTaskNotifyFromISR(h, (uint32_t)1U << (unsigned)src, eSetBits, &woken);
-    portYIELD_FROM_ISR(woken);
-  }
-}
+/* ЛР5 (K04): Platform_IrqWake (EXTI → AO Buttons / Security) — у bsp.c */
 
 /* ---- Допоміжне ------------------------------------------------------------------ */
 
 static TickType_t ms_ticks(uint32_t ms)
 {
   return (TickType_t)platform_os_ticks(ms);   /* з округленням угору: 1–9 мс при 100 Гц ≠ 0 */
-}
-
-static TickType_t us_ticks(uint32_t us)
-{
-  return ms_ticks((us + 999U) / 1000U);
 }
 
 /* ---- Слабкі точки розширення ------------------------------------------------------ */
@@ -435,127 +398,19 @@ __attribute__((weak)) void AppRtos_TickExtra(void)
 {
 }
 
-/* D2: команди таймерам йдуть у чергу Tmr Svc (configTIMER_QUEUE_LENGTH); якщо вона повна,
- * xTimer*() повертає pdFAIL. Невдачі лічаться (AppRtos_TimerCommandFailures). ЛР5 (K03): таймера
- * EXIT_DELAY і задачі fsm немає — відлік FR-03 веде AO Lock часовою подією. */
-static volatile uint32_t s_timer_failures;
-
-/* Лічить buttons (tmrKeyDeb) — атомарно */
-static void timer_failed(void)
-{
-  (void)__atomic_fetch_add(&s_timer_failures, 1U, __ATOMIC_RELAXED);
-}
-
+/* D2 (ЛР4): невдачі команд програмним таймерам. ЛР5: таймерів tmrExitDelay (K03) і tmrKeyDeb (K04)
+ * немає — дедлайни ведуть часові події AO Lock і Buttons, тож лічильник лишається 0 */
 uint32_t AppRtos_TimerCommandFailures(void)
 {
-  return s_timer_failures;
+  return 0U;
 }
 
 /* ---- Задачі ------------------------------------------------------------------------ */
 
 /* ЛР5 (K03): задачі fsm немає — машину станів замка виконує AO Lock (App/ao/ao_lock.c) */
 
-/* ---- Таймер антидребезгу кнопок (K06, issue #54) --------------------------------- */
-
-/* Біт сповіщення від таймера: старший, поза номерами джерел EXTI (platform_irq_src_t) */
-#define KEYDEB_NOTIFY_BIT   ((uint32_t)1U << 31)
-
-/* Колбек (Tmr Svc) лише будить buttons: чи дозрів антидребезг або тайм-аут коду,
- * вирішує SmartLock_ButtonsPoll() за часом. */
-static void keydeb_cb(TimerHandle_t t)
-{
-  (void)t;
-  if (s_irq_buttons != NULL)
-  {
-    (void)xTaskNotify(s_irq_buttons, KEYDEB_NOTIFY_BIT, eSetBits);
-  }
-}
-
-static TickType_t s_keydeb_target;   /* тік ОС, на який поставлено таймер */
-
-/* Один таймер на найближчий дедлайн з AppTasks_ButtonsNextDueMs (антидребезг п'яти кнопок і
- * тайм-аут коду). Недочекану мілісекунду (розбіжність
- * тіків HAL і ОС) наступний прохід відрахує новим залишком. Повертає, скільки buttons чекати
- * сповіщення: portMAX_DELAY, коли дедлайн веде таймер (або дедлайнів немає), і сам дедлайн,
- * коли команду таймеру не прийнято (D2): інакше антидребезг, що дозріває, зависнув би до наступного
- * фронту EXTI. */
-static TickType_t keydeb_sync(void)
-{
-  uint32_t due = AppTasks_ButtonsNextDueMs(Platform_Millis());
-
-  if (due != 0U)
-  {
-    TickType_t ticks  = ms_ticks(due);
-    TickType_t target = xTaskGetTickCount() + ticks;
-    int32_t    diff   = (int32_t)(target - s_keydeb_target);
-
-    /* Перезапуск лише коли таймер стоїть або дедлайн зсунувся більш ніж на 2 тіки:
-     * кожна команда — перемикання на Tmr Svc (пр. 7) */
-    if ((xTimerIsTimerActive(s_tmr_keydeb) == pdFALSE) || (diff > 2) || (diff < -2))
-    {
-      if (xTimerChangePeriod(s_tmr_keydeb, ticks, 0U) != pdPASS)
-      {
-        timer_failed();
-        return ticks;   /* s_keydeb_target не змінено: наступний прохід повторить команду */
-      }
-      s_keydeb_target = target;
-    }
-  }
-  else if (xTimerIsTimerActive(s_tmr_keydeb) != pdFALSE)
-  {
-    if (xTimerStop(s_tmr_keydeb, 0U) != pdPASS)
-    {
-      timer_failed();   /* застарілий таймер лише розбудить buttons: прохід нічого не змінить */
-    }
-  }
-  return portMAX_DELAY;
-}
-
-/* buttons: без періоду. Спить, поки не прийде біт від EXTI (B1, кнопки коду) або від
- * таймера антидребезгу / тайм-ауту коду; після кожного проходу таймер переставляється
- * на найближчий дедлайн. Втрачених натискань замість джитера: докладніше — §3.3. */
-static void buttons_task(void *arg)
-{
-  uint32_t bits;
-
-  (void)arg;
-  for (;;)
-  {
-    (void)AppTasks_ButtonsPass();
-    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits, keydeb_sync());
-  }
-}
-
-/* security: повний прохід (геркон, MPU) — на сітці 20 мс від абсолютного часу, без «боргу»; раніше,
- * на біти EXTI (PIR, MPU_INT), — лише прохід по фронтах (AppTasks_SecurityEdgePass: без I2C і
- * без антидребезгу). Арифметику періоду дає App (AppPeriod_*, перевірена хостовими тестами,
- * зокрема обгортання тіків). Після затяжного проходу (він сам зайняв ≥ період) очікування —
- * щонайменше 1 тік, щоб задачі нижчих пріоритетів не голодували. */
-static void security_task(void *arg)
-{
-  uint32_t     bits;
-  uint32_t     floor_ticks = 0U;
-  app_period_t period;
-
-  (void)arg;
-  AppPeriod_Init(&period, xTaskGetTickCount(), us_ticks(TBD_PERIOD_SECURITY_US));
-  for (;;)
-  {
-    (void)xTaskNotifyWait(0U, UINT32_MAX, &bits,
-                          AppPeriod_Wait(&period, xTaskGetTickCount(), floor_ticks));
-
-    if (AppPeriod_Due(&period, xTaskGetTickCount(), 0U))
-    {
-      (void)AppTasks_SecurityPass();
-      floor_ticks = 1U;
-    }
-    else
-    {
-      (void)AppTasks_SecurityEdgePass();
-      floor_ticks = 0U;
-    }
-  }
-}
+/* ЛР5 (K04): задач buttons і security, таймера tmrKeyDeb немає — AO Buttons і Security
+ * (App/ao/ao_buttons.c, ao_security.c) */
 
 /* ЛР5 (H04): UART належить AO Console. cmd виконує лише команди, які Console їй доручила, по
  * одній (console_bridge.c); зникає в K06. Решта коментаря — ЛР4.
@@ -621,14 +476,6 @@ void AppRtos_Start(void)
   s_log_mutex = xSemaphoreCreateMutexStatic(&s_log_mutex_buf);
   configASSERT(s_log_mutex != NULL);
 
-  /* Початковий період таймера лише для створення (має бути ≠ 0): перед кожним запуском
-   * його задає xTimerChangePeriod() за залишком, який знає App */
-  s_tmr_keydeb = xTimerCreateStatic("tmrKeyDeb", ms_ticks(TBD_FSM_POLL_MS), pdFALSE, NULL,
-                                    keydeb_cb, &s_tmr_keydeb_buf);
-  configASSERT(s_tmr_keydeb != NULL);
-
-  CREATE(buttons_task,  "buttons",  TBD_STACK_BUTTONS_WORDS,  PRIO_BUTTONS,  s_stk_buttons,  &s_tcb_buttons,  &s_irq_buttons);
-  CREATE(security_task, "security", TBD_STACK_SECURITY_WORDS, PRIO_SECURITY, s_stk_security, &s_tcb_security, &s_irq_security);
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
   CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
 
@@ -642,8 +489,6 @@ void AppRtos_Start(void)
                  (i == (unsigned)APP_TASK_FSM));
   }
   configASSERT(s_cmd_task != NULL);
-  configASSERT(s_irq_buttons != NULL);
-  configASSERT(s_irq_security != NULL);
 
   OsScenario_Start();
 

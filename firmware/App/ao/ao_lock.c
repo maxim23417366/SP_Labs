@@ -79,10 +79,14 @@ static QState Lock_alarm(Lock * const me, QEvt const * const e);
 
 /* ---- вихідні дії ----------------------------------------------------------------- */
 
-static void servo_move(uint32_t pulse_us)
+static QEvt const l_servoMovedEvt = QEVT_INITIALIZER(SERVO_MOVED_SIG);
+
+static void servo_move(Lock * const me, uint32_t pulse_us)
 {
     Platform_ServoSetPulseUs(pulse_us);
-    SmartLock_ServoMoved(Platform_Millis());   /* до K04: security ЛР4 на час руху не вірить геркону */
+    /* K04: Security на час руху засувки не вірить геркону — подія, а не запис у чужі дані */
+    QACTIVE_PUBLISH(&l_servoMovedEvt, &me->super);
+    (void)me;   /* sender потрібен лише з QS */
 }
 
 /* Запис журналу; replyTo — лише коли потрібен ID. false — Storage не прийняла (рахує сама) */
@@ -304,8 +308,9 @@ bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t st
         return false;
     }
     /* Без Q_onError з чужої задачі: немає місця — false, і результат піде старим шляхом
-     * (рахується як unknown у списку ЛР3–ЛР4); у QSTAT видно запас пулу */
-    d = Q_NEW_X(CaptureDoneEvt, 0U, CAPTURE_DONE_SIG);
+     * (рахується як unknown у списку ЛР3–ЛР4). Запас — як у SmartLock_LockPost: останні блоки
+     * малого пулу лишаються AO, що беруть їх через Q_NEW без запасу (LOG_ID у Storage) */
+    d = Q_NEW_X(CaptureDoneEvt, LOCK_POST_MARGIN, CAPTURE_DONE_SIG);
     if (d == (CaptureDoneEvt *)0)
     {
         return false;
@@ -313,7 +318,7 @@ bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t st
     d->event_id = event_id;
     d->frame_id = frame_id;
     d->status = status;
-    return QACTIVE_POST_X(AO_Lock, &d->super, 0U, (void *)0);
+    return QACTIVE_POST_X(AO_Lock, &d->super, LOCK_POST_MARGIN, (void *)0);
 }
 
 bool SmartLock_LockRunning(void)
@@ -544,7 +549,7 @@ static QState Lock_locked(Lock * const me, QEvt const * const e)
         case Q_ENTRY_SIG:
         {
             s_diag_state = SL_STATE_LOCKED;
-            servo_move(TBD_SERVO_LOCK_US);
+            servo_move(me, TBD_SERVO_LOCK_US);
             log_simple(me, SL_LOG_LOCKED, Platform_Millis() - me->t_start_ms);
             return Q_HANDLED();
         }
@@ -554,7 +559,7 @@ static QState Lock_locked(Lock * const me, QEvt const * const e)
         }
         case CODE_OK_SIG:
         {
-            servo_move(TBD_SERVO_UNLOCK_US);
+            servo_move(me, TBD_SERVO_UNLOCK_US);
             log_simple(me, SL_LOG_ACCESS_GRANTED, Q_EVT_CAST(LockEvt)->arg);
             log_simple(me, SL_LOG_UNLOCKED, 0U);
             return Q_TRAN(&Lock_unlocked);   /* автоблокування немає (FR-11) */

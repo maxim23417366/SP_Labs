@@ -507,6 +507,26 @@ static void test_bridge_drops_when_queue_full(void)
     TEST_ASSERT_EQUAL_UINT(ok + 1U, count(SL_LOG_ENV_WARNING));
 }
 
+static void test_camera_result_leaves_pool_reserve(void)
+{
+    QEvt    *held[32];
+    unsigned n = 0U;
+
+    /* Малий пул (32) майже вичерпано: лишилось 2 блоки — запас для Q_NEW без запасу (LOG_ID) */
+    while (QF_getPoolFree(1U) > 2U)
+    {
+        held[n++] = Q_NEW(QEvt, LOCK_REQ_SIG);
+    }
+    TEST_ASSERT_FALSE(SmartLock_LockCameraResult(5U, 7U, SL_CAM_OK));   /* результат — старим шляхом */
+    TEST_ASSERT_EQUAL_UINT(2U, QF_getPoolFree(1U));                     /* останні блоки не взято */
+    while (n > 0U)
+    {
+        QF_gc(held[--n]);
+    }
+    TEST_ASSERT_TRUE(SmartLock_LockCameraResult(5U, 7U, SL_CAM_OK));    /* є місце — подією */
+    (void)ao_host_run();
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -537,5 +557,6 @@ int main(void)
     RUN_TEST(test_taken_event_measured_like_lr4);
     RUN_TEST(test_diag_matches_lock);
     RUN_TEST(test_bridge_drops_when_queue_full);
+    RUN_TEST(test_camera_result_leaves_pool_reserve);
     return UNITY_END();
 }

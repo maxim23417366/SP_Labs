@@ -31,8 +31,10 @@
 #include "ao_env.h"
 #include "ao_flash.h"
 #include "ao_i2cbus.h"
+#include "ao_buttons.h"
 #include "ao_lock.h"
 #include "ao_log.h"
+#include "ao_security.h"
 #include "ao_storage.h"
 #include "app.h"
 #include "bus_bridge.h"
@@ -154,6 +156,27 @@ static QEvtPtr     l_storageQSto[TBD_STORAGE_QUEUE_LEN];
 
 static QEvtPtr     l_lockQSto[TBD_LOCK_QUEUE_LEN];
 static StackType_t l_lockStk[TBD_LOCK_STACK_WORDS];
+
+/* Buttons і Security (K04). Черги: статичні події з EXTI (по одній на фронт; самі фронти не губляться —
+ * вони в кільці key_edges / мітках perf) і службові: Buttons — BTN_TIMEOUT; Security — SEC_TICK,
+ * BUS_DONE, SERVO_MOVED. ISR лишає місце службовим (IRQ_POST_MARGIN), інакше шум на PIR заповнив би
+ * чергу і часова подія викликала б Q_onError */
+#define TBD_BUTTONS_QUEUE_LEN     8U
+#define TBD_BUTTONS_STACK_WORDS   TBD_STACK_BUTTONS_WORDS    /* як задача buttons ЛР4; уточнює STACK */
+#define TBD_SECURITY_QUEUE_LEN    12U
+#define IRQ_POST_MARGIN           4U   /* ≥ службових подій, що можуть стояти одночасно (3) + 1 */
+_Static_assert(TBD_BUTTONS_QUEUE_LEN > IRQ_POST_MARGIN, "черга Buttons — лише службові місця");
+_Static_assert(TBD_SECURITY_QUEUE_LEN > IRQ_POST_MARGIN, "черга Security — лише службові місця");
+#define TBD_SECURITY_STACK_WORDS  TBD_STACK_SECURITY_WORDS   /* як задача security ЛР4 */
+
+static QEvtPtr     l_buttonsQSto[TBD_BUTTONS_QUEUE_LEN];
+static StackType_t l_buttonsStk[TBD_BUTTONS_STACK_WORDS];
+static QEvtPtr     l_securityQSto[TBD_SECURITY_QUEUE_LEN];
+static StackType_t l_securityStk[TBD_SECURITY_STACK_WORDS];
+
+/* EXTI може спрацювати ще в App_Init, до черг AO: до старту AO події не шлються (фронти
+ * лишаються в кільці key_edges і мітках perf — перший прохід їх забере) */
+static volatile bool l_irqAoReady;
 static StackType_t l_storageStk[TBD_STORAGE_STACK_WORDS];
 static w25q64_t    l_flashDev;   /* пристрій власника: шина без м'ютекса, без exec */
 
@@ -228,6 +251,13 @@ void BSP_Run(void)
     BSP_traceAo(AO_Storage);
     StorageBridge_Init();
 
+    /* Security (клієнт I2cBus) — до Lock: підписка на SERVO_MOVED уже є, коли Lock рушить засувку */
+    Security_ctor();
+    QActive_setAttr(AO_Security, TASK_NAME_ATTR, "Security");
+    QActive_start(AO_Security, (QPrioSpec)AO_PRIO_SECURITY, l_securityQSto, Q_DIM(l_securityQSto),
+                  l_securityStk, sizeof(l_securityStk), (void *)0);
+    BSP_traceAo(AO_Security);   /* I02: черга AO у QSTAT */
+
     /* Клієнт Storage: після неї. Початковий перехід забирає події, які задачі ЛР4 поклали в
      * кільце до старту (event_queue.c), і далі вони йдуть до Lock подіями */
     Lock_ctor();
@@ -241,6 +271,14 @@ void BSP_Run(void)
     QActive_start(AO_Env, (QPrioSpec)AO_PRIO_ENV, l_envQSto, Q_DIM(l_envQSto),
                   l_envStk, sizeof(l_envStk), (void *)0);
     BSP_traceAo(AO_Env);
+
+    /* Buttons — клієнт Lock: після нього */
+    Buttons_ctor();
+    QActive_setAttr(AO_Buttons, TASK_NAME_ATTR, "Buttons");
+    QActive_start(AO_Buttons, (QPrioSpec)AO_PRIO_BUTTONS, l_buttonsQSto, Q_DIM(l_buttonsQSto),
+                  l_buttonsStk, sizeof(l_buttonsStk), (void *)0);
+    BSP_traceAo(AO_Buttons);
+    l_irqAoReady = true;
 
     QpProbe_ctor();
     QActive_setAttr(AO_QpProbe, TASK_NAME_ATTR, "QpProbe");
@@ -291,6 +329,75 @@ void BSP_CaptureWindow(bool open)
     static QEvt const close_evt = QEVT_INITIALIZER(CAPTURE_WIN_CLOSE_SIG);
 
     QACTIVE_PUBLISH(open ? &open_evt : &close_evt, (void *)0);
+}
+
+/* ---- EXTI → AO (Platform_IrqWake, platform.h) ------------------------------------- */
+
+static QEvt const l_btnEdgeEvt = QEVT_INITIALIZER(BTN_EDGE_SIG);
+static QEvt const l_pirEdgeEvt = QEVT_INITIALIZER(PIR_EDGE_SIG);
+static volatile uint32_t l_irqLost;   /* черга AO повна: подію не надіслано (дані фронту не загублено) */
+/* Подія-пробудження вже в черзі AO (індекс SL_IRQ_EDGE_*): ставить ISR, знімає AO на початку обробки
+ * (SmartLock_IrqEdgeTaken). Поки стоїть — нові фронти лише в кільці: брязкіт не заповнює чергу */
+static volatile uint8_t l_edgeQueued[2];
+
+
+/* З EXTI (NVIC 5), коли мітку DWT (ev_mark) і кільце фронтів уже оновлено (platform_io.c): лише
+ * статична подія, яка будить AO. Черга повна — фронт не губиться: AO забере його з кільця / мітки
+ * на наступному проході (своєму або за часовою подією); рахуємо втрачене пробудження */
+void Platform_IrqWake(platform_irq_src_t src)
+{
+    BaseType_t woken = pdFALSE;
+    QActive   *ao;
+    QEvt const *e;
+    unsigned   which;
+
+    if (!l_irqAoReady || ((unsigned)src >= (unsigned)PLATFORM_IRQ_COUNT))
+    {
+        return;
+    }
+    if ((src == PLATFORM_IRQ_B1) || (src == PLATFORM_IRQ_KEY))
+    {
+        ao = AO_Buttons;
+        e  = &l_btnEdgeEvt;
+        which = SL_IRQ_EDGE_BUTTONS;
+    }
+    else
+    {
+        ao = AO_Security;
+        e  = &l_pirEdgeEvt;
+        which = SL_IRQ_EDGE_SECURITY;
+    }
+    if (l_edgeQueued[which] != 0U)
+    {
+        return;   /* попереднє пробудження ще не забрано: AO побачить і цей фронт у кільці */
+    }
+    if (QACTIVE_POST_X_FROM_ISR(ao, e, IRQ_POST_MARGIN, &woken, (void *)0))
+    {
+        l_edgeQueued[which] = 1U;   /* до виходу з ISR: AO ще не міг забрати подію */
+    }
+    else
+    {
+        l_irqLost++;
+    }
+    portYIELD_FROM_ISR(woken);
+}
+
+uint32_t BSP_IrqWakeLost(void)
+{
+    return l_irqLost;
+}
+
+uint32_t SmartLock_IrqWakeLost(void)   /* DIAG name=buttons irq_lost (sl_diag.c) */
+{
+    return BSP_IrqWakeLost();
+}
+
+void SmartLock_IrqEdgeTaken(uint8_t which)   /* Buttons / Security на початку обробки BTN_EDGE / PIR_EDGE */
+{
+    if (which < 2U)
+    {
+        l_edgeQueued[which] = 0U;
+    }
 }
 
 /* ---- Хук тіку: часові події -------------------------------------------------- */

@@ -37,6 +37,11 @@ typedef struct
   uint32_t glitch_at;         /* завада: VSYNC = 1 з кроку кадру glitch_at ... */
   uint32_t glitch_steps;      /* ... протягом glitch_steps кроків (0 — завади немає) */
 
+  /* переривання: на початку кожної лінії (перший байт, HREF щойно 1) читання без маски
+   * «забирає» isr_steps кроків — як ISR, що припала на фронт HREF (0 — немає) */
+  uint32_t isr_steps;
+  uint32_t isr_hits;
+
   /* спостереження */
   uint32_t step;
   uint32_t irq_saves;
