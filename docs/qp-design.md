@@ -87,11 +87,11 @@
 | сповіщення `security` `EV_PIR` / `EV_MPU` (`eSetBits`) | статичні `PIR`, `MPU_INT` з `QACTIVE_POST_FROM_ISR` | §5.2 |
 | сповіщення `cmd` від DMA / IDLE UART | `LineEvt` (рядок команди) з ISR, `QACTIVE_POST_X_FROM_ISR` з запасом | H04 |
 | сповіщення `logger` від `Evt_Log` + кільце `EVT` | `LOG_LINE` до `Console` | H04 |
-| сповіщення `camera` (індекс 1, ID тривоги) + слот `s_req` | `CAPTURE_REQ{alarm_id}` до `Camera`; зайнятий — стан `capturing` ігнорує / відповідає `CAPTURE_DONE{busy}` | K05 |
+| сповіщення `camera` (індекс 1, ID тривоги) + слот `s_req` | `CAPTURE_REQ{alarm_id}` до `Camera`; камера зайнята командою `CAM …` або буфер експортується — запит чекає (`QActive_defer`, один); кадр попередньої тривоги ще йде або один уже чекає — `CAPTURE_DONE{REJECTED}`; тайм-аут 10 с у `Lock` — `CANCEL` | K05 |
 | `SmartLock_OnCameraResult()` (виклик з `camera` у критичній секції) | `CAPTURE_DONE{alarm_id, frame_id, status}` до `Lock` | K03, K05 |
-| прапорець `CamTest_BusyEnter/Exit` (буфер кадру) | стани `Camera` (`idle` / `capturing` / `storing` / `exporting`): команда в зайнятому стані → відповідь `CAM,busy` | K05 |
+| прапорець `CamTest_BusyEnter/Exit` (буфер кадру) | стани `Camera` (`idle` / `busy`: `configuring`, `settling`, `capturing`, `flashing`, `reg`): команда в `busy` → `CAM,busy,…,reason=capture`; експорт кадру — `FrameExport_Busy()` в `idle` | K05 |
 | прапорець вікна зйомки `App_CaptureActive()`, перевірка `Platform_CameraWindowActive()` у DHT11 | публікація `CAPTURE_WIN_OPEN` / `CAPTURE_WIN_CLOSE`; `Env` у вікні відкладає `TICK` | §6.1 |
-| підняття пріоритету `camera` до 7 (`PRIO_CAMERA_CAPTURE`, #92) | те саме, але лише в `bsp.c` (`BSP_CaptureBoost`) — **виняток** §6.1 | §6.1 |
+| підняття пріоритету `camera` до 7 (`PRIO_CAMERA_CAPTURE`, #92) | те саме, але через шов вікна зйомки (`CaptureGate_Begin/End` → `App_CaptureBegin/End`, `app_rtos.c`) — **виняток** §6.1 | §6.1 |
 | `App_CriticalEnter` для `seq` журналу | `seq` — приватне поле `Storage` | §4.4 |
 | `App_CriticalEnter` для `perf` / `sched` / `DIAG` | лишається: вимірювальні лічильники (виняток п. 4.1.4) | §8 |
 | змінна режиму FSM (`s_state`) і прапорці (`s_exit_wait_door`, …) | стани `Lock`: `unlocked`, `locking{exit_delay, waiting_door}`, `locked{armed, alarm}` | §5.1 |
@@ -237,7 +237,9 @@ locked                       entry: серво LOCK, LOG LOCKED
 
 | Де | Тривалість | Чому не ділиться | Що робимо |
 |---|---|---|---|
-| `Camera`: читання лінії кадру | **1,707 мс** під `PRIMASK` (`rtos-design.md` §4.1, PCLK 187,5 кГц × 320 Б) | лінію не можна перервати посередині: DVP читається програмно за PCLK | 1 лінія = 1 крок; вимір DWT, пояснення у звіті (картка K05) |
+| `Camera`: читання лінії кадру | **1,707 мс** під `PRIMASK` (`rtos-design.md` §4.1, PCLK 187,5 кГц × 320 Б) | лінію не можна перервати посередині: DVP читається програмно за PCLK | 1 лінія = 1 крок; найдовший крок — `line_max_cyc` (DWT) у `Camera_AoStats`, пояснення у звіті (картка K05) |
+| `Camera`: перша і друга лінії кадру | до спаду VSYNC → HREF першої лінії (≈ 17 ліній VGA ≈ 35 мс) і ≈ 6,7 мс до другої — очікування HREF у кроці | крок ліній ще не виміряно: без оцінки не можна поставити `LINE_DUE`, а пізній прихід губить лінію (`late_lines`) | з третьої лінії — `LINE_DUE`; як у ЛР4 (там задача так само чекала HREF на піднятому пріоритеті) |
+| `Camera`: пошук VSYNC | ≤ `TBD_CAMERA_SEARCH_SLICE_US` 0,5 мс на крок, до ≈ 1 с разом | імпульс VSYNC ≈ 6 мс: опитування рідше за 1 мс (тік 10 мс у сценарії ОС 6) його пропускало б | порція опитування + `CHUNK` собі: між порціями працює кожен готовий AO |
 | `Env`: DHT11 | ≈ 24–25 мс, з них 4–5 мс `__disable_irq` (лог 13 ЛР3) | протокол DHT11 бітовий за часом, без апаратного захоплення | H05: поділ на старт (18 мс низького рівня — часовою подією) і читання 40 біт (≈ 5 мс) — або пояснене відхилення |
 | `I2cBus`: зависла шина | ≈ 26 мс на виклик (тайм-аут HAL) | вирішує HAL | 3 збої → `fault`, далі запити не чіпають шину |
 | `Console`: `STATS` | ≈ 0,12 с друку | — | порціями (§4.3) |
@@ -247,15 +249,17 @@ locked                       entry: серво LOCK, LOG LOCKED
 Між масками ліній ≈ 6,65 мс (крок лінії 8,36 мс). Щоб не запізнитися до HREF наступної лінії (у ЛР4 до виправлення
 `b153f2c` — 9–10 коротких ліній на кадр):
 
-1. Після знайденого VSYNC `Camera` публікує `CAPTURE_WIN_OPEN` і викликає `BSP_CaptureBoost(true)` — `bsp.c`
-   піднімає пріоритет **задачі FreeRTOS** `Camera` до 10 (`vTaskPrioritySet`); пріоритет QP (`me->prio`, індекс AO)
-   не змінюється. Після останньої лінії — `BSP_CaptureBoost(false)` і `CAPTURE_WIN_CLOSE`.
+1. Після знайденого VSYNC `Camera` викликає `CaptureGate_Begin()`: прапорець вікна, далі `App_CaptureBegin()` (`app_rtos.c`)
+   піднімає пріоритет **задачі FreeRTOS** `Camera` до 10 (`vTaskPrioritySet`; пріоритет QP — `me->prio`, індекс AO — не
+   змінюється) і викликає `BSP_CaptureWindow(true)` (`bsp.c`) — публікація `CAPTURE_WIN_OPEN`. Після останньої лінії
+   (або `CANCEL` / тайм-ауту посеред кадру) — `CaptureGate_End()`: тіки, базовий пріоритет, `CAPTURE_WIN_CLOSE`.
 2. Між лініями `Camera` ставить `LINE_DUE` на n тіків, n × тік ≤ (крок до наступної лінії − `TBD_CAPTURE_WAKE_MARGIN_US`
    1 мс), як у ЛР4, і виходить із кроку — нижчі AO працюють ≈ 4–5 мс з кожних 8,36 мс; на `LINE_DUE` камера витісняє
    будь-кого й чекає HREF.
 3. `Env` у вікні не починає DHT11 (відкладає `TICK` до `CAPTURE_WIN_CLOSE`) — замість перевірки прапорця
    `Platform_CameraWindowActive()` у ЛР4.
-4. Догін тіків ОС і HAL по кожній лінії (`App_CaptureLineGap`, `CaptureGate_LostTicks`) лишається — це BSP, без змін.
+4. Догін тіків ОС і HAL по кожній лінії лишається — це BSP: `CaptureGate_LineDone()` → `App_CaptureLineDone()` (без сну,
+   на відміну від `App_CaptureLineGap` ЛР4), `CaptureGate_LostTicks`.
 
 **Це виняток з п. 4.1** (виклик FreeRTOS в обробці AO через функцію BSP). Альтернатива без винятку — дати `Camera`
 пріоритет 10 постійно (кроки поза вікном короткі: SCCB-запити й `FLASH_REQ` подіями), але це суперечить картці K05

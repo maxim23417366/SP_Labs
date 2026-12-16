@@ -36,8 +36,8 @@
 #include "app_tasks.h"
 #include "capture_gate.h"
 #include "platform.h"
-#include "platform_os.h"   /* лише platform_os_ticks(): мс → тіки з округленням угору (єдиний вхід) */
 
+#include "ao.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "semphr.h"
@@ -51,10 +51,8 @@
 #define STACK_ALIGNED   __attribute__((aligned(8)))
 
 static StaticTask_t s_tcb_cmd;
-static StaticTask_t s_tcb_camera;
 
 static StackType_t s_stk_cmd[TBD_STACK_CMD_WORDS] STACK_ALIGNED;
-static StackType_t s_stk_camera[TBD_STACK_CAMERA_WORDS] STACK_ALIGNED;
 
 
 
@@ -257,9 +255,9 @@ static UBaseType_t cap_base_priority(void)
 {
   TaskHandle_t cur = xTaskGetCurrentTaskHandle();
 
-  if (cur == s_wake_task[APP_TASK_CAMERA])
+  if (cur == AO_Camera->thread)
   {
-    return (UBaseType_t)PRIO_CAMERA;
+    return (UBaseType_t)AO_PRIO_CAMERA;   /* ЛР5 (K05): задача AO Camera, пріоритет FreeRTOS = QP */
   }
   if (cur == s_cmd_task)
   {
@@ -331,6 +329,26 @@ void App_CaptureLineGap(uint32_t next_line_us)
   }
 }
 
+/* ЛР5 (K05): AO Camera між лініями не спить тут — вона ставить LINE_DUE і виходить із кроку. Лишається
+ * догін тіків по кожній лінії (qp-design.md §6.1, п. 4) */
+void App_CaptureLineDone(void)
+{
+  uint32_t os_lost;
+  uint32_t hal_lost;
+  uint32_t os_cnt;
+  uint32_t hal_cnt;
+
+  if (!os_started())
+  {
+    return;
+  }
+  (void)cap_catch_up(&os_lost, &hal_lost, &os_cnt, &hal_cnt);
+#if SL_CAPTURE_TICKCHECK
+  s_cap_os_win  += os_lost;
+  s_cap_hal_win += hal_lost;
+#endif
+}
+
 /* Кінець вікна: остаточна звірка тіків (рядок кадру після останньої лінії і гасіння), потім
  * повернути базовий пріоритет. Тіки догонимо до повернення пріоритету: тіки, що не мали
  * пройти, не зачепляють задач нижче за рівень зйомки. */
@@ -376,13 +394,6 @@ void App_CaptureEnd(void)
 }
 
 /* ЛР5 (K04): Platform_IrqWake (EXTI → AO Buttons / Security) — у bsp.c */
-
-/* ---- Допоміжне ------------------------------------------------------------------ */
-
-static TickType_t ms_ticks(uint32_t ms)
-{
-  return (TickType_t)platform_os_ticks(ms);   /* з округленням угору: 1–9 мс при 100 Гц ≠ 0 */
-}
 
 /* ---- Слабкі точки розширення ------------------------------------------------------ */
 
@@ -440,25 +451,7 @@ static void cmd_task(void *arg)
   }
 }
 
-/* camera (K04): найнижчий пріоритет, без періоду. Спить на власному індексі сповіщень
- * (CAMERA_NOTIFY_INDEX): fsm будить її з ID тривоги (SmartLock_CameraRequest → App_OsWakeArg),
- * кінець команди CAM … або експорту — без числа. Тайм-аут дає App (AppTasks_CameraWaitMs):
- * короткий повтор, поки запит прийнято, а кадр відкладено, інакше довгий страхувальний запас.
- * Захоплення кадру відкриває вікно зйомки (App_CaptureBegin / End), а запис у W25Q64 іде вже
- * поза ним сторінками: кожну операцію w25q64 тримає mSpi окремо (H02). Після затяжного проходу
- * пріоритет уже повернуто, тож задачі нижчих пріоритетів не голодують і без паузи тут. */
-static void camera_task(void *arg)
-{
-  uint32_t value;
-
-  (void)arg;
-  for (;;)
-  {
-    (void)AppTasks_CameraPass();
-    (void)xTaskNotifyWaitIndexed(CAMERA_NOTIFY_INDEX, 0U, UINT32_MAX, &value,
-                                 ms_ticks(AppTasks_CameraWaitMs()));
-  }
-}
+/* ЛР5 (K05): задачі camera немає — кадр тривоги і команди CAM … виконує AO Camera (App/ao/ao_camera.c) */
 
 #define CREATE(fn, name, words, prio, stk, tcb, slot)                                         \
   do                                                                                          \
@@ -477,16 +470,15 @@ void AppRtos_Start(void)
   configASSERT(s_log_mutex != NULL);
 
   CREATE(cmd_task,      "cmd",      TBD_STACK_CMD_WORDS,      PRIO_CMD,      s_stk_cmd,      &s_tcb_cmd,      &s_cmd_task);
-  CREATE(camera_task,   "camera",   TBD_STACK_CAMERA_WORDS,   PRIO_CAMERA,   s_stk_camera,   &s_tcb_camera,   &s_wake_task[APP_TASK_CAMERA]);
 
   /* D9: усі, кого будять через шов і EXTI, створено: порожній вказівник після старту ядра
    * означав би мовчки втрачені пробудження */
   for (unsigned i = 0U; i < (unsigned)APP_TASK_COUNT; i++)
   {
-    /* ЛР5 (H03–H05, K03): задач storage, logger, env і fsm немає — їхню роботу роблять AO */
+    /* ЛР5 (H03–H05, K03, K05): задач storage, logger, env, fsm і camera немає — їхню роботу роблять AO */
     configASSERT((s_wake_task[i] != NULL) || (i == (unsigned)APP_TASK_STORAGE) ||
                  (i == (unsigned)APP_TASK_LOGGER) || (i == (unsigned)APP_TASK_ENV) ||
-                 (i == (unsigned)APP_TASK_FSM));
+                 (i == (unsigned)APP_TASK_FSM) || (i == (unsigned)APP_TASK_CAMERA));
   }
   configASSERT(s_cmd_task != NULL);
 

@@ -171,8 +171,8 @@ static void test_boot_banner_tasks_and_strong_modules(void)
   TEST_ASSERT_EQUAL_STRING_LEN(banner, o, strlen(banner));
   TEST_ASSERT_EQUAL(DEV_OK, app_devices.flash_status);       /* модель W25Q64 змонтовано */
   TEST_ASSERT_NOT_NULL(strstr(o, "STACK reserved="));        /* I06: пам'ять після старту */
-  /* камера налаштовується при старті — AEC/AWB сходяться до першої тривоги (camera.md §8) */
-  TEST_ASSERT_NOT_NULL(strstr(o, "CAM,init,status=ok,pid=0x76,ver=0x73,"));
+  /* ЛР5 (K05): OV7670 при старті налаштовує AO Camera (через I2cBus), а не App_Init */
+  TEST_ASSERT_NULL(strstr(o, "CAM,init"));
 
   TEST_ASSERT_TRUE(Sched_Started());
   TEST_ASSERT_EQUAL_INT(8, Sched_Count());

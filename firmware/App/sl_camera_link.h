@@ -100,13 +100,9 @@ bool SmartLock_CameraRequest(uint32_t event_id);
  * синхронно з SmartLock_CameraRequest(). */
 void SmartLock_OnCameraResult(uint32_t event_id, uint32_t frame_id, sl_cam_status_t status);
 
-/* ЛР5 (K03): міст задачі camera ЛР4 до AO Lock (до K05). Сильні — App/ao/ao_lock.c, слабкі (тут,
- * у sl_camera_link.c) — false: Lock немає, працює список очікуваних запитів ЛР3–ЛР4.
- *   SmartLock_LockCameraResult() — результат кадру подією CAPTURE_DONE до Lock
- *   SmartLock_LockDiag()        — дані рядків DIAG name=fsm і name=camlink від Lock
- *                                 (state — sl_state_t з sl_fsm.h) */
-bool SmartLock_LockCameraResult(uint32_t event_id, uint32_t frame_id, uint8_t status);
-bool SmartLock_LockAwaiting(uint32_t event_id);   /* Lock чекає результату кадру event_id */
+/* ЛР5: дані рядків DIAG name=fsm і name=camlink від AO Lock (state — sl_state_t з sl_fsm.h).
+ * Сильна — App/ao/ao_lock.c, слабка (тут) — false: Lock немає, працює список ЛР3–ЛР4. Кадр
+ * Lock просить у AO Camera подією CAPTURE_REQ (K05), а не через цей модуль. */
 bool SmartLock_LockDiag(uint8_t *state, uint32_t *ignored, uint32_t *cam_rejected,
                         sl_camlink_stats_t *cam, unsigned *pending);
 

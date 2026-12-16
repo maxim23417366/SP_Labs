@@ -377,4 +377,52 @@ int Platform_CameraWindowActive(void);
 platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,
                                              size_t cap, platform_cam_result_t *res);
 
+/* ЛР5 (K05): той самий кадр по кроках — для AO Camera, яка не може тримати процесор цілий кадр.
+ * Platform_CameraCapture() — цикл саме з цих кроків, тож алгоритм один.
+ *
+ *   Platform_CameraStart(&c, cfg, buf, cap)   перевірка аргументів, без очікування;
+ *   Platform_CameraSearch(&c)                  ОДНЕ читання VSYNC: 0 — шукати далі (наступний виклик
+ *                                              через тік), 1 — кадр почався (вікно відкрите), −1 — помилка;
+ *   Platform_CameraLine(&c, &next_us)          одна лінія датчика: чекає HREF, читає лінію під маскою;
+ *                                              next_us — як в on_line_end; кадр закінчився —
+ *                                              Platform_CameraMoreLines() == 0;
+ *   Platform_CameraFinish(&c, &res)            результат і статус, закриває вікно (парний до Search == 1).
+ *
+ * Пошук VSYNC по одному читанню за виклик точний до інтервалу між викликами: імпульс VSYNC
+ * (3 лінії VGA ≈ 6 мс) і завади коротші за vsync_min_us розрізняються, якщо викликати не рідше
+ * ніж раз на 1 мс. Поля структури — внутрішні. */
+typedef struct
+{
+  const platform_cam_cfg_t *cfg;
+  uint8_t              *buf;
+  platform_cam_result_t r;
+  platform_cam_status_t st;
+  uint32_t y;               /* наступна лінія датчика */
+  uint32_t step;            /* 1 — кожна лінія, 2 — skip */
+  uint32_t line_bytes;
+  uint32_t out_line_bytes;
+  uint32_t vsync_cyc;
+  uint32_t href_cyc;
+  uint32_t min_cyc;
+  uint32_t t0;              /* початок (Start) */
+  uint32_t t_phase;         /* початок поточного очікування VSYNC */
+  uint32_t t_rise;          /* фронт імпульсу VSYNC */
+  uint32_t rise_prev;       /* фронт HREF попередньої вчасної лінії */
+  uint32_t period_cyc;      /* виміряний крок ліній; 0 — ще немає */
+  uint8_t  phase;
+  uint8_t  have_prev;
+  uint8_t  started;         /* вікно відкрите (Search повернула 1) */
+} platform_cam_capture_t;
+
+#define PLATFORM_CAM_LINE_ERR      0   /* помилка — c.st */
+#define PLATFORM_CAM_LINE_READ     1   /* лінію прочитано в буфер */
+#define PLATFORM_CAM_LINE_SKIPPED  2   /* лінію пропущено (skip) — дочекались її кінця */
+
+platform_cam_status_t Platform_CameraStart(platform_cam_capture_t *c, const platform_cam_cfg_t *cfg,
+                                           uint8_t *buf, size_t cap);
+int                   Platform_CameraSearch(platform_cam_capture_t *c);
+int                   Platform_CameraLine(platform_cam_capture_t *c, uint32_t *next_line_us);
+int                   Platform_CameraMoreLines(const platform_cam_capture_t *c);
+platform_cam_status_t Platform_CameraFinish(platform_cam_capture_t *c, platform_cam_result_t *res);
+
 #endif /* PLATFORM_H */

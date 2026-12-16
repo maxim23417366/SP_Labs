@@ -65,6 +65,9 @@ void CaptureGate_End(void);
 void CaptureGate_LineGap(uint32_t next_line_us);
 
 /* Після кадру: скільки ліній захоплення почало пізно (platform_cam_result_t.late_lines) — у stats */
+/* ЛР5 (K05): AO Camera після лінії — догнати тіки (App_CaptureLineDone), без очікування */
+void CaptureGate_LineDone(void);
+
 void CaptureGate_NoteLateLines(uint32_t n);
 
 /* true — зараз читаються лінії кадру. Лише читання слова: можна з будь-якої задачі. */

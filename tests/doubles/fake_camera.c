@@ -16,6 +16,143 @@ void fake_camera_reset(void)
   fake_camera.cycles = 530000U;
 }
 
+/* ---- ЛР5 (K05): кадр по кроках ------------------------------------------------------ */
+
+platform_cam_status_t Platform_CameraStart(platform_cam_capture_t *c, const platform_cam_cfg_t *cfg,
+                                           uint8_t *buf, size_t cap)
+{
+  memset(c, 0, sizeof(*c));
+  fake_camera.calls++;
+  fake_camera.last_cfg = *cfg;
+  fake_camera.last_cap = cap;
+  c->cfg = cfg;
+  c->buf = buf;
+  c->step = (cfg->skip != 0U) ? 2U : 1U;
+  c->r.width  = (uint16_t)((cfg->width + c->step - 1U) / c->step);
+  c->r.height = (uint16_t)((cfg->height + c->step - 1U) / c->step);
+  c->out_line_bytes = (uint32_t)c->r.width * cfg->bytes_per_pixel;
+  c->t0 = 1U;   /* фаза: 1 — пошук, 2 — лінії, 3 — кінець */
+  c->phase = 1U;
+  if (cap < (size_t)c->out_line_bytes * c->r.height)
+  {
+    c->st = PLATFORM_CAM_ERR_OVERFLOW;
+    c->phase = 3U;
+  }
+  return c->st;
+}
+
+int Platform_CameraSearch(platform_cam_capture_t *c)
+{
+  fake_camera.searches++;
+  if (c->phase != 1U)
+  {
+    return (c->phase == 2U) ? 1 : -1;
+  }
+  if (fake_camera.status == PLATFORM_CAM_ERR_VSYNC_TIMEOUT)
+  {
+    if (++c->t_phase >= fake_camera.search_polls + 1U)
+    {
+      c->st = PLATFORM_CAM_ERR_VSYNC_TIMEOUT;
+      c->phase = 3U;
+      return -1;
+    }
+    return 0;
+  }
+  if (c->t_phase++ < fake_camera.search_polls)
+  {
+    return 0;
+  }
+  c->phase = 2U;
+  c->started = 1U;
+  fake_camera.window = 1;
+  if (fake_camera.on_capture != NULL)
+  {
+    fake_camera.on_capture();
+  }
+  return 1;
+}
+
+int Platform_CameraMoreLines(const platform_cam_capture_t *c)
+{
+  return ((c->phase == 2U) && (c->st == PLATFORM_CAM_OK) && (c->y < c->cfg->height)) ? 1 : 0;
+}
+
+int Platform_CameraLine(platform_cam_capture_t *c, uint32_t *next_us)
+{
+  if (next_us != NULL)
+  {
+    *next_us = 0U;
+  }
+  if (!Platform_CameraMoreLines(c))
+  {
+    return PLATFORM_CAM_LINE_ERR;
+  }
+  fake_camera.lines_read++;
+  if ((c->step != 1U) && ((c->y % c->step) != 0U))
+  {
+    c->y++;
+    if (next_us != NULL)
+    {
+      *next_us = fake_camera.next_line_us;
+    }
+    return PLATFORM_CAM_LINE_SKIPPED;
+  }
+  if ((fake_camera.fail_at_line != 0U) && ((c->y + 1U) == fake_camera.fail_at_line))
+  {
+    c->st = (fake_camera.status != PLATFORM_CAM_OK) ? fake_camera.status : PLATFORM_CAM_ERR_HREF_TIMEOUT;
+    c->y++;
+    return PLATFORM_CAM_LINE_ERR;
+  }
+  {
+    uint8_t *p = c->buf + (size_t)(c->y / c->step) * c->out_line_bytes;
+
+    for (uint32_t i = 0U; i < c->out_line_bytes; i++)
+    {
+      size_t at = ((size_t)(c->y / c->step) * c->out_line_bytes) + i;
+
+      p[i] = (uint8_t)at;
+    }
+    c->r.bytes += c->out_line_bytes;
+    c->r.lines++;
+  }
+  c->y++;
+  if (next_us != NULL)
+  {
+    *next_us = fake_camera.next_line_us;
+  }
+  return PLATFORM_CAM_LINE_READ;
+}
+
+platform_cam_status_t Platform_CameraFinish(platform_cam_capture_t *c, platform_cam_result_t *res)
+{
+  platform_cam_status_t st = c->st;
+
+  if ((st == PLATFORM_CAM_OK) && (c->phase != 2U))
+  {
+    st = PLATFORM_CAM_ERR_VSYNC_TIMEOUT;
+  }
+  if ((st == PLATFORM_CAM_OK) && (fake_camera.short_lines != 0U))
+  {
+    st = PLATFORM_CAM_ERR_SHORT_FRAME;
+  }
+  if ((st == PLATFORM_CAM_OK) && (fake_camera.status != PLATFORM_CAM_OK) && (fake_camera.fail_at_line == 0U))
+  {
+    st = fake_camera.status;
+  }
+  c->r.cycles = fake_camera.cycles;
+  c->r.short_lines = fake_camera.short_lines;
+  c->r.late_lines = fake_camera.late_lines;
+  c->r.vsync_glitches = fake_camera.vsync_glitches;
+  c->phase = 3U;
+  fake_camera.window = 0;
+  if (res != NULL)
+  {
+    *res = c->r;
+  }
+  c->st = st;
+  return st;
+}
+
 platform_cam_status_t Platform_CameraCapture(const platform_cam_cfg_t *cfg, uint8_t *buf,
                                              size_t cap, platform_cam_result_t *res)
 {

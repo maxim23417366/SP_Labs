@@ -60,4 +60,8 @@ void                  Camera_Init(void);
  * збірки без camera.c («DIAG name=camera present=0»). */
 void Camera_PrintDiag(void);
 
+/* ЛР5 (K05): лічильники кадрів тривоги веде AO Camera (ao_camera.c, сильна); рядок DIAG той
+ * самий. Слабка (camera.c) — false: лічильники цього модуля (задача camera ЛР4, тести App/). */
+bool SmartLock_CameraAoDiag(camera_stats_t *out, bool *pending);
+
 #endif /* CAMERA_H */

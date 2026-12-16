@@ -180,15 +180,25 @@ const camera_stats_t *Camera_Stats(void)
     return &s_stats;
 }
 
+__attribute__((weak)) bool SmartLock_CameraAoDiag(camera_stats_t *out, bool *pending)
+{
+    (void)out;
+    (void)pending;
+    return false;
+}
+
 void Camera_PrintDiag(void)
 {
     const capture_gate_stats_t *g = CaptureGate_Stats();
+    camera_stats_t st = s_stats;
+    bool pending = Camera_Pending();
 
+    (void)SmartLock_CameraAoDiag(&st, &pending);
     printf("DIAG name=camera accepted=%lu rejected=%lu stored=%lu capture_err=%lu store_err=%lu "
            "pending=%u\r\n",
-           (unsigned long)s_stats.accepted, (unsigned long)s_stats.rejected,
-           (unsigned long)s_stats.stored, (unsigned long)s_stats.capture_err,
-           (unsigned long)s_stats.store_err, Camera_Pending() ? 1U : 0U);
+           (unsigned long)st.accepted, (unsigned long)st.rejected,
+           (unsigned long)st.stored, (unsigned long)st.capture_err,
+           (unsigned long)st.store_err, pending ? 1U : 0U);
     /* K04: вікно зйомки — скільки відкрито і скільки проходів відкладено (критерії rtos-design.md
      * §4.1); unguarded — виклики CamTest_Capture без BusyEnter (мусить бути 0) */
     printf("DIAG name=capgate windows=%lu deferred_logger=%lu deferred_env=%lu "

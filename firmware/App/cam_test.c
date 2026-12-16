@@ -465,37 +465,7 @@ bool CamTest_LineCommand(const char *line)
         /* I08: відомий кадр без камери — перевірка передачі й відновлення на ПК */
         if (begin_op("pattern", true))
         {
-            CamTest_FillTestPattern(s_frame, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT);
-            s_frame_bytes = CAMERA_FRAME_BYTES;
-            s_frame_w = (uint16_t)CAMERA_WIDTH;
-            s_frame_h = (uint16_t)CAMERA_HEIGHT;
-            s_frame_skip = false;
-            if (s_skip)
-            {
-                /* K04 (Д2): у режимі skip еталон — той самий малюнок, прорідений як на кадрі камери
-                 * (кожен 2-й піксель і кожна 2-га лінія, починаючи з 0): tools/frame_decode.py
-                 * --expect-test-pattern порівнює саме з таким. Проріджування на місці: адреса
-                 * призначення ніколи не більша за адресу джерела, тож прямий прохід безпечний. */
-                size_t dst = 0U;
-
-                for (uint32_t y = 0U; y < (uint32_t)CAMERA_HEIGHT; y += 2U)
-                {
-                    for (uint32_t x = 0U; x < (uint32_t)CAMERA_WIDTH; x += 2U)
-                    {
-                        size_t src = (((size_t)y * (size_t)CAMERA_WIDTH) + x) * CAMERA_BPP;
-
-                        for (uint32_t b = 0U; b < (uint32_t)CAMERA_BPP; b++)
-                        {
-                            s_frame[dst++] = s_frame[src + b];
-                        }
-                    }
-                }
-                s_frame_w = (uint16_t)(((uint32_t)CAMERA_WIDTH + 1U) / 2U);
-                s_frame_h = (uint16_t)(((uint32_t)CAMERA_HEIGHT + 1U) / 2U);
-                s_frame_bytes = dst;
-                s_frame_skip = true;
-            }
-            s_frame_event = 0U;
+            (void)CamTest_MakePattern();
             printf("CAM,pattern,bytes=%lu,crc=0x%08lX%s\r\n", (unsigned long)s_frame_bytes,
                    (unsigned long)crc32_compute(s_frame, s_frame_bytes), s_skip ? ",skip=2" : "");
             CamTest_BusyExit();
@@ -641,4 +611,122 @@ void CamTest_Reset(void)
     s_skip = (TBD_CAM_SKIP != 0U);
     s_frame_event = 0U;
     memset(&s_cam, 0, sizeof(s_cam));
+}
+
+/* ---- ЛР5 (K05): буфер кадру для AO Camera (cam_test.h) ---------------------------------- */
+
+uint8_t *CamTest_Buffer(size_t *cap)
+{
+    if (cap != NULL)
+    {
+        *cap = sizeof(s_frame);
+    }
+    return s_frame;
+}
+
+void CamTest_SetFrame(size_t bytes, uint16_t w, uint16_t h, bool skip, uint32_t event_id)
+{
+    s_frame_bytes = bytes;
+    s_frame_w = w;
+    s_frame_h = h;
+    s_frame_skip = skip;
+    s_frame_event = event_id;
+}
+
+void CamTest_CaptureConfig(platform_cam_cfg_t *cfg)
+{
+    memset(cfg, 0, sizeof(*cfg));
+    cfg->width             = (uint16_t)CAMERA_WIDTH;
+    cfg->height            = (uint16_t)CAMERA_HEIGHT;
+    cfg->bytes_per_pixel   = (uint8_t)CAMERA_BPP;
+    cfg->irq_lock_per_line = (uint8_t)CAMERA_IRQ_LOCK_PER_LINE;
+    cfg->skip              = s_skip ? 1U : 0U;
+    cfg->vsync_timeout_us  = TBD_CAMERA_VSYNC_TIMEOUT_US;
+    cfg->vsync_min_us      = TBD_CAMERA_VSYNC_MIN_US;
+    cfg->href_timeout_us   = TBD_CAMERA_HREF_TIMEOUT_US;
+    cfg->pclk_spin_max     = TBD_CAMERA_PCLK_SPIN_MAX;
+}
+
+void CamTest_SetReady(bool ok, uint32_t now_ms)
+{
+    s_ready = ok;
+    s_init_ms = now_ms;
+}
+
+bool CamTest_Ready(void)
+{
+    return s_ready;
+}
+
+uint32_t CamTest_SettleLeftMs(uint32_t now_ms)
+{
+    uint32_t age = now_ms - s_init_ms;
+
+    return (age < TBD_CAMERA_AEC_SETTLE_MS) ? (TBD_CAMERA_AEC_SETTLE_MS - age) : 0U;
+}
+
+void CamTest_SetSkipMode(bool on)
+{
+    s_skip = on;
+}
+
+uint32_t CamTest_FrameEvent(void)
+{
+    return s_frame_event;
+}
+
+perf_stat_t *CamTest_CaptureStat(void)
+{
+    return &s_stat;
+}
+
+size_t CamTest_MakePattern(void)
+{
+    CamTest_FillTestPattern(s_frame, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT);
+    s_frame_bytes = CAMERA_FRAME_BYTES;
+    s_frame_w = (uint16_t)CAMERA_WIDTH;
+    s_frame_h = (uint16_t)CAMERA_HEIGHT;
+    s_frame_skip = false;
+    if (s_skip)
+    {
+        /* K04 (Д2): у режимі skip еталон — той самий малюнок, прорідений як на кадрі камери
+         * (кожен 2-й піксель і кожна 2-га лінія, починаючи з 0): tools/frame_decode.py
+         * --expect-test-pattern порівнює саме з таким. Проріджування на місці: адреса
+         * призначення ніколи не більша за адресу джерела, тож прямий прохід безпечний. */
+        size_t dst = 0U;
+
+        for (uint32_t y = 0U; y < (uint32_t)CAMERA_HEIGHT; y += 2U)
+        {
+            for (uint32_t x = 0U; x < (uint32_t)CAMERA_WIDTH; x += 2U)
+            {
+                size_t src = (((size_t)y * (size_t)CAMERA_WIDTH) + x) * CAMERA_BPP;
+
+                for (uint32_t b = 0U; b < (uint32_t)CAMERA_BPP; b++)
+                {
+                    s_frame[dst++] = s_frame[src + b];
+                }
+            }
+        }
+        s_frame_w = (uint16_t)(((uint32_t)CAMERA_WIDTH + 1U) / 2U);
+        s_frame_h = (uint16_t)(((uint32_t)CAMERA_HEIGHT + 1U) / 2U);
+        s_frame_bytes = dst;
+        s_frame_skip = true;
+    }
+    s_frame_event = 0U;
+    return s_frame_bytes;
+}
+
+const char *CamTest_DevName(dev_status_t s)
+{
+    return dev_name(s);
+}
+
+const char *CamTest_LoadName(dev_status_t s)
+{
+    return load_name(s);
+}
+
+const char *CamTest_LoadErrName(dev_status_t s)
+{
+    return load_err_name(s);
 }
