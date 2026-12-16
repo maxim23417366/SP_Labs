@@ -10,9 +10,9 @@
   *
   *            ready     виконує LINE;
   *            printing  виводить багаторядкову відповідь команди, по кілька рядків за крок;
-  *            delegated команду виконує задача cmd ЛР4 (STATS, CAM …, клавіші стенда): її
-  *                      рядки приходять як LOG_LINE, нові команди чекають CMD_DONE, тож порядок
-  *                      відповідей — як у ЛР4. Стан зникає в K06.
+  *            delegated команду CAM … виконує AO Camera (власник камери й буфера кадру): свої
+  *                      рядки CAM,… вона друкує сама, кінець — CMD_DONE від Camera, а нові
+  *                      команди тим часом чекають, тож відповіді не перемішуються.
   *
   *          Рядки LOG_LINE друкуються в кожному стані. Не вліз у кільце — чекає в held, а новіші — у
   *          своїй черзі відкладених; команди LINE, що прийшли під час роботи, — в окремій. Одна
@@ -85,7 +85,7 @@ typedef struct
     uint32_t drains;         /* скільки разів вивід чекав місця в кільці */
 } console_stats_t;
 
-/* cmds — команди інших модулів (STATS, MEM, VER, HELP, QSTAT, CAM …). Вбудовані: PING і
+/* cmds — команди інших модулів (STATS, MEM, VER, HELP, QSTAT; CAM … — через delegate). Вбудовані: PING і
  * команди журналу d, e, z, LOG ERASE — події до Storage. */
 void Console_ctor(const console_port_t *port, const console_cmd_t *cmds, size_t n_cmds);
 
