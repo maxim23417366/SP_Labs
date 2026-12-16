@@ -50,6 +50,26 @@ class CheckStatechartsTest(unittest.TestCase):
     def test_matching_diagram(self):
         self.assertEqual(self.diff(PUML), [])
 
+    def test_transitions_in_helper_belong_to_calling_state(self):
+        code = CODE.replace(
+            "static QState Bus_fault(",
+            "static QState recover_end(Bus *me, int ok) {\n"
+            "    return ok ? Q_TRAN(&Bus_serving) : Q_TRAN(&Bus_fault);\n}\n"
+            "static QState Bus_fault(").replace(
+            "case RECOVER_SIG: return Q_TRAN(&Bus_serving);",
+            "case RECOVER_SIG: return recover_end(me, 1);\n"
+            "        case RETRY_SIG: return recover_end(me, 0);")
+        puml = PUML.replace("fault --> serving : RECOVER\n",
+                            "fault --> serving : RECOVER [вдалося]\nfault --> fault : RETRY\n")
+        self.assertEqual(sc.compare(sc.parse_puml(puml), sc.parse_code(code, "Bus")), [])
+
+    def test_initial_inside_superstate_is_q_init(self):
+        code = CODE.replace("case Q_ENTRY_SIG: return Q_HANDLED();",
+                            "case Q_ENTRY_SIG: return Q_HANDLED();\n"
+                            "        case Q_INIT_SIG: return Q_TRAN(&Bus_fault);")
+        puml = PUML.replace("  state fault\n", "  state fault\n  [*] --> fault\n")
+        self.assertEqual(sc.compare(sc.parse_puml(puml), sc.parse_code(code, "Bus")), [])
+
     def test_differences_are_reported(self):
         cases = {
             "fault --> serving : RECOVER\n": "fault --> serving: у коді 1 Q_TRAN, на діаграмі 0",
