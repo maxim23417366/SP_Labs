@@ -27,8 +27,8 @@
   *
   *          Прапорець і рішення «відкласти» — тут, в App, тож їх перевіряють хостові тести.
   *          Про ОС вікно повідомляє шов app_os.h: App_CaptureBegin / End (сильні — підняти
-  *          пріоритет, догнати втрачені тіки; app_rtos.c) і App_CaptureLineGap після кожної лінії
-  *          (догнати тіки, поступитися fsm).
+  *          пріоритет, догнати втрачені тіки; app_rtos.c) і App_CaptureLineDone після кожної лінії
+  *          (догнати тіки; ЛР5 — AO Camera сама виходить із кроку між лініями).
   ******************************************************************************
   */
 #ifndef CAPTURE_GATE_H
@@ -59,10 +59,6 @@ typedef struct
 void CaptureGate_Begin(void);
 void CaptureGate_End(void);
 
-/* Початок проміжку між двома прочитаними лініями (cfg->on_line_end у cam_test.c): якщо вікно
- * відкрите, викликає App_CaptureLineGap(next_line_us) (догнати тіки, дати час іншим задачам і
- * повернутись до наступної лінії). next_line_us — скільки мкс до неї, 0 — невідомо. Поза вікном — нічого. */
-void CaptureGate_LineGap(uint32_t next_line_us);
 
 /* Після кадру: скільки ліній захоплення почало пізно (platform_cam_result_t.late_lines) — у stats */
 /* ЛР5 (K05): AO Camera після лінії — догнати тіки (App_CaptureLineDone), без очікування */

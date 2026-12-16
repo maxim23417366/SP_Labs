@@ -97,11 +97,29 @@ void tearDown(void)
 {
 }
 
+/* Один прохід, як колись SmartLock_SecurityPoll(): геркон і PIR (SlSecurity_PollInputs), потім MPU-6050,
+ * якщо настав час читання (у прошивці читання MPU робить AO Security подією до I2cBus). */
+static bool security_poll(uint32_t now_ms, bool pir_edge, bool mpu_edge)
+{
+  mpu6050_raw_t raw;
+  dev_status_t  st;
+  bool          did = SlSecurity_PollInputs(now_ms, pir_edge);
+
+  (void)mpu_edge;
+  if (SlSecurity_MpuDue(now_ms))
+  {
+    st = mpu6050_read_raw(&app_devices.mpu, &raw);
+    SlSecurity_MpuSample(now_ms, st, &raw);
+    did = true;
+  }
+  return did;
+}
+
 /* ---- помічники --------------------------------------------------------------------- */
 static bool poll(uint32_t now)
 {
   fake_platform.now_ms = now;
-  return SmartLock_SecurityPoll(now, false, false);
+  return security_poll(now, false, false);
 }
 
 /* n опитувань з кроком 20 мс; *t — час наступного опитування */
@@ -625,7 +643,7 @@ static void test_pir_edge_flag_is_single_event(void)
   /* фронт з EXTI і рівень в одному проході — одна подія */
   pir(1);
   fake_platform.now_ms = 1000U;
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(1000U, true, false));
+  TEST_ASSERT_TRUE(security_poll(1000U, true, false));
   expect_ev(SL_EV_MOTION, 0U);
   expect_none();
   (void)poll(1020U);   /* рівень ще високий: фронту немає */
@@ -633,12 +651,12 @@ static void test_pir_edge_flag_is_single_event(void)
 
   /* EXTI спіймав короткий імпульс, а на момент опитування рівень уже 0 */
   pir(0);
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(20000U, true, false));
+  TEST_ASSERT_TRUE(security_poll(20000U, true, false));
   expect_ev(SL_EV_MOTION, 0U);
 
   /* фронт у проході k, рівень піднявся лише в k+1 — друга подія гаситься інтервалом */
   pir(0);
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(40000U, true, false));
+  TEST_ASSERT_TRUE(security_poll(40000U, true, false));
   pir(1);
   (void)poll(40020U);
   drain();
@@ -647,7 +665,7 @@ static void test_pir_edge_flag_is_single_event(void)
   /* перший виклик після старту: pir_edge теж фронт */
   SmartLock_SecurityInit();
   pir(0);
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(50000U, true, true));
+  TEST_ASSERT_TRUE(security_poll(50000U, true, true));
   drain();
   TEST_ASSERT_EQUAL_UINT(1U, cnt[SL_EV_MOTION]);
 }
@@ -822,7 +840,7 @@ static void test_mpu_one_transaction_per_poll_and_edge_flag_ignored(void)
   (void)poll(t);
   TEST_ASSERT_EQUAL_UINT(n0 + 1U, fake_i2c_log_count());
   n0 = fake_i2c_log_count();
-  TEST_ASSERT_TRUE(SmartLock_SecurityPoll(t + STEP_MS, false, true));   /* mpu_edge: без наслідків */
+  TEST_ASSERT_TRUE(security_poll(t + STEP_MS, false, true));   /* mpu_edge: без наслідків */
   TEST_ASSERT_EQUAL_UINT(n0 + 1U, fake_i2c_log_count());
   expect_none();
 }

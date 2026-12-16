@@ -61,7 +61,7 @@ static inline void uart_rx_hw_start(uint8_t *buf, uint32_t n)
   USART2->CR3 |= USART_CR3_DMAR;           /* USART2 просить DMA на кожен прийнятий байт */
 }
 
-/* ЛР4 (H03): з ISR — є нові байти, розбудити задачу, що чекає в Platform_UartRxWait() */
+/* З ISR — є нові байти: передати власнику UART (AO Console, uart_os.c) */
 void uart_os_rx_kick_from_isr(void);
 #define uart_rx_hw_kick()   uart_os_rx_kick_from_isr()
 

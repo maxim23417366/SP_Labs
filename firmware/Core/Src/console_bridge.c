@@ -3,14 +3,16 @@
   * @file    console_bridge.c
   * @brief   ЛР5 (H04): з'єднання AO Console з USART2 і задачами ЛР4 (див. console_bridge.h).
   *
-  *          printf задач ЛР4: рядок збирається в uart_os.c під mUartTx і йде подією LOG_LINE.
-  *          Немає місця — задача чекає по тіку, як раніше чекала місця в кільці TX.
+  *          printf коду ЛР3–ЛР4, який ще викликають AO: рядок збирається в uart_os.c під
+  *          mUartTx і йде подією LOG_LINE. Немає місця — чекає по тіку, як раніше чекав місця в
+  *          кільці TX.
   *
-  *          Команди, яких Console не виконує сама (STATS, MEM, TASKS, CAM …, клавіші
-  *          стенда), дістає задача cmd: Console кладе текст у l_cmd і чекає CMD_DONE, а
-  *          cmd читає його тим самим Platform_UartGetChar(), що й раніше байти UART. Команда
-  *          завжди одна, тож l_cmd має одного власника: до сповіщення — Console, після — cmd.
-  *          ЛР5 (K05): CAM … — не cmd, а подія CAM_CMD до AO Camera; CMD_DONE надсилає вона.
+  *          ЛР5 (K06): задачі cmd немає. STATS, MEM, TASKS, QSTAT, VER (і OSCOST / TRACE
+  *          вимірювальних збірок) Console виконує сама — кроком із таблиці нижче: Cmd_Execute()
+  *          друкує у буфер (Platform_UartCaptureBegin/End), а Console віддає його по рядку, як
+  *          відповідь будь-якої своєї команди. CAM … — подія CAM_CMD до AO Camera (K05), вона ж
+  *          надсилає CMD_DONE. Клавіші стенда ЛР2 у прошивці ЛР5 не виконуються (лишились у
+  *          тегах lab3, lab4); d, e, z і LOG ERASE Console віддає Storage.
   ******************************************************************************
   */
 #include "console_bridge.h"
@@ -21,18 +23,21 @@
 #include "ao_console.h"
 #include "ao_log.h"
 #include "app_tasks.h"
+#include "cmd.h"
 #include "main.h"
 #include "perf.h"
 #include "platform.h"
 #include "platform_os.h"
 #include "uart_rx.h"
 
-static char              l_cmd[AO_LINE_TEXT + 1U];   /* текст, "\r", нуль */
-static volatile uint32_t l_len;
-static volatile uint32_t l_pos;
-static volatile bool     l_busy;
+/* Відповідь команди ЛР3–ЛР4: STATS ≈ 2,3 КБ на хості (test_firmware), у прошивці з DIAG усіх
+ * AO — більше; не вмістилось — рядок «# output truncated» у кінці */
+#define TBD_CMD_OUT_BYTES  6144U
 
-static QEvt const l_done = QEVT_INITIALIZER(CMD_DONE_SIG);
+static char   l_out[TBD_CMD_OUT_BYTES];
+static size_t l_out_len;
+static size_t l_out_pos;
+static bool   l_out_trunc;
 
 /* ---- порт Console ------------------------------------------------------------ */
 
@@ -41,6 +46,77 @@ static void rx_kick(void)
 {
     NVIC_SetPendingIRQ(DMA1_Stream5_IRQn);
 }
+
+/* Крок команди ЛР3–ЛР4: step 0 — виконати в буфер, далі — по рядку з буфера */
+static bool run_captured(char const *cmd, uint32_t step, char *out, size_t size)
+{
+    size_t n = 0U;
+
+    if (step == 0U)
+    {
+        Platform_UartCaptureBegin(l_out, sizeof(l_out));
+        Cmd_Execute(cmd);
+        l_out_len = Platform_UartCaptureEnd(&l_out_trunc);
+        l_out_pos = 0U;
+        if (l_out_trunc)
+        {
+            /* Обрізаний останній рядок не друкуємо: позначка переповнення — окремим рядком */
+            while ((l_out_len > 0U) && (l_out[l_out_len - 1U] != '\n'))
+            {
+                l_out_len--;
+            }
+        }
+    }
+    if (l_out_pos >= l_out_len)
+    {
+        if (l_out_trunc)
+        {
+            l_out_trunc = false;
+            (void)snprintf(out, size, "# output truncated (>%u B)\r\n", (unsigned)(sizeof(l_out) - 1U));
+            return true;
+        }
+        return false;
+    }
+    while (((l_out_pos + n) < l_out_len) && (n < (size - 1U)))
+    {
+        char const c = l_out[l_out_pos + n];
+
+        out[n++] = c;
+        if (c == '\n')
+        {
+            break;
+        }
+    }
+    out[n] = '\0';
+    l_out_pos += n;
+    return true;
+}
+
+#define CMD_STEP(fn, text)                                                     \
+    static bool fn(char const *args, uint32_t step, char *out, size_t size)   \
+    {                                                                         \
+        (void)args;                                                           \
+        return run_captured((text), step, out, size);                         \
+    }
+
+CMD_STEP(step_stats, "STATS")
+CMD_STEP(step_stats_raw, "STATS RAW")
+CMD_STEP(step_stats_reset, "STATS RESET")
+CMD_STEP(step_mem, "MEM")
+CMD_STEP(step_tasks, "TASKS")
+CMD_STEP(step_tasks_reset, "TASKS RESET")
+CMD_STEP(step_qstat, "QSTAT")
+CMD_STEP(step_qstat_reset, "QSTAT RESET")
+CMD_STEP(step_ver, "VER")
+CMD_STEP(step_oscost, "OSCOST CTX")
+CMD_STEP(step_trace, "TRACE")
+
+static const console_cmd_t l_cmds[] = {
+    { "STATS", step_stats },          { "STATS RAW", step_stats_raw }, { "STATS RESET", step_stats_reset },
+    { "MEM", step_mem },              { "TASKS", step_tasks },         { "TASKS RESET", step_tasks_reset },
+    { "QSTAT", step_qstat },          { "QSTAT RESET", step_qstat_reset }, { "VER", step_ver },
+    { "OSCOST CTX", step_oscost },    { "TRACE", step_trace },
+};
 
 static bool delegate(char const *cmd, bool key)
 {
@@ -58,12 +134,7 @@ static bool delegate(char const *cmd, bool key)
         (void)snprintf(l->text, sizeof(l->text), "%s", cmd);
         return QACTIVE_POST_X(AO_Camera, &l->super, 1U, (void *)0);
     }
-    (void)snprintf(l_cmd, sizeof(l_cmd), key ? "%s" : "%s\r", cmd);
-    l_pos = 0U;
-    l_len = strlen(l_cmd);
-    l_busy = true;
-    Platform_UartRxKick();
-    return true;
+    return false;   /* решта — «unknown command», клавіша — нічого */
 }
 
 static const console_port_t l_port = { Platform_UartTxFree, Platform_UartTxWrite, Perf_TimeUs64,
@@ -97,30 +168,14 @@ static void write_text(const char *text, size_t len)
 
 static int get_char(void)
 {
-    uint32_t pos = l_pos;
-
-    if (!l_busy || (pos >= l_len))
-    {
-        return PLATFORM_UART_NONE;
-    }
-    l_pos = pos + 1U;
-    return (int)(uint8_t)l_cmd[pos];
-}
-
-void ConsoleBridge_CmdPassDone(void)
-{
-    if (l_busy && (l_pos >= l_len))
-    {
-        l_busy = false;
-        QACTIVE_POST(AO_Console, &l_done, NULL);
-    }
+    return PLATFORM_UART_NONE;   /* байти UART бере лише Console (rx_isr) */
 }
 
 static const platform_uart_owner_t l_owner = { rx_isr, tx_isr, write_text, get_char };
 
 void ConsoleBridge_Ctor(void)
 {
-    Console_ctor(&l_port, NULL, 0U);   /* QSTAT (I02) додається в цю таблицю */
+    Console_ctor(&l_port, l_cmds, Q_DIM(l_cmds));
 }
 
 void ConsoleBridge_Init(void)

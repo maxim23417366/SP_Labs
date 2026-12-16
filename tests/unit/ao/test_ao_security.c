@@ -13,6 +13,7 @@
 #include "app.h"
 #include "app_tasks.h"
 #include "event_queue.h"
+#include "fake_console.h"
 #include "fake_platform.h"
 #include "mpu6050.h"
 #include "platform.h"
@@ -27,19 +28,32 @@ static struct
     dev_status_t st;
     unsigned     reads;
     int16_t      ax;   /* вісь X акселерометра в зразку */
+    uint8_t      regs[128];   /* K06: регістри для нагляду (WHO_AM_I, PWR_MGMT_1) */
+    unsigned     writes;
+    unsigned     reg_reads;
 } bus;
 
 static dev_status_t p_write(uint8_t addr7, const uint8_t *data, size_t len)
 {
-    (void)addr7;
-    (void)data;
-    (void)len;
+    TEST_ASSERT_EQUAL_HEX8(MPU6050_I2C_ADDR, addr7);
+    TEST_ASSERT_EQUAL_UINT(2U, len);
+    bus.writes++;
+    if (bus.st == DEV_OK)
+    {
+        bus.regs[data[0] & 0x7FU] = data[1];
+    }
     return bus.st;
 }
 
 static dev_status_t p_read(uint8_t addr7, uint8_t reg, uint8_t *data, size_t len)
 {
     TEST_ASSERT_EQUAL_HEX8(MPU6050_I2C_ADDR, addr7);
+    if (len == 1U)   /* K06: нагляд — один регістр */
+    {
+        bus.reg_reads++;
+        data[0] = bus.regs[reg & 0x7FU];
+        return bus.st;
+    }
     TEST_ASSERT_EQUAL_HEX8(MPU6050_REG_ACCEL_XOUT_H, reg);
     TEST_ASSERT_EQUAL_UINT(MPU6050_SAMPLE_LEN, len);
     bus.reads++;
@@ -106,7 +120,8 @@ void setUp(void)
     AppTasks_Init();   /* таблиця проходів sched: прохід AO іде через Sched_RunTask, як у ЛР4 */
     SmartLock_EventsInit();
     SmartLock_SecurityInit();
-    ao_host_reset(16U, 4U);
+    ao_host_reset(16U, 8U);
+    fake_console_start(3U, 16U);
     I2cBus_ctor(&s_port);
     ao_host_start(AO_I2cBus, AO_PRIO_I2CBUS, 8U);
     Security_ctor();
@@ -154,6 +169,8 @@ static struct
 {
     unsigned reqs;
     uint16_t tag;
+    uint8_t  reg;
+    uint8_t  len;
 } held;
 
 static QState sink_serving(QActive * const me, QEvt const * const e)
@@ -162,6 +179,8 @@ static QState sink_serving(QActive * const me, QEvt const * const e)
     {
         held.reqs++;
         held.tag = Q_EVT_CAST(BusReqEvt)->tag;
+        held.reg = Q_EVT_CAST(BusReqEvt)->reg;
+        held.len = Q_EVT_CAST(BusReqEvt)->len;
         return Q_HANDLED();
     }
     return Q_SUPER(&QHsm_top);
@@ -281,6 +300,114 @@ static void test_pir_edge_between_ticks_gives_motion(void)
     TEST_ASSERT_EQUAL_UINT(0U, s_taken[SL_IRQ_EDGE_BUTTONS]);
 }
 
+/* ---- K06: нагляд за MPU-6050 (App_SensorService ЛР3–ЛР4) через I2cBus ---------------- */
+
+static const dev_i2c_bus_t s_dummy_bus;   /* лише «датчик був на старті»: обмін іде через I2cBus */
+
+static void with_mpu(void)
+{
+    app_devices.mpu.bus = &s_dummy_bus;
+    bus.regs[MPU6050_REG_WHO_AM_I] = MPU6050_WHO_AM_I_VALUE;
+    bus.regs[MPU6050_REG_PWR_MGMT_1] = MPU6050_PWR_CLK_PLL_XGYRO;
+    fake_console_clear();
+}
+
+static void test_supervision_check_ok_prints_nothing(void)
+{
+    with_mpu();
+    ao_host_ms(3U * TBD_MPU_RETRY_MS);
+    TEST_ASSERT_TRUE(bus.reg_reads >= 2U);
+    TEST_ASSERT_EQUAL_UINT(0U, bus.writes);
+    TEST_ASSERT_FALSE(fake_console_has("MPU,"));
+    TEST_ASSERT_EQUAL_INT(DEV_OK, app_devices.mpu_status);
+}
+
+static void test_sensor_reset_gives_fault_then_recover_with_motion_int(void)
+{
+    with_mpu();
+    app_devices.mpu.mot_thr = 10U;
+    app_devices.mpu.mot_dur = 1U;
+    ao_host_ms(TBD_MPU_RETRY_MS);
+    bus.regs[MPU6050_REG_PWR_MGMT_1] = 0x40U;   /* датчик перезапустився */
+    for (unsigned t = 0U; (t < (TBD_MPU_RETRY_MS + TBD_SECURITY_PERIOD_MS)) && !fake_console_has("MPU,FAULT"); t++)
+    {
+        ao_host_ms(1U);
+    }
+    TEST_ASSERT_TRUE(fake_console_has("MPU,FAULT,err="));
+    TEST_ASSERT_TRUE(fake_console_has(",note=sensor_reset"));
+    TEST_ASSERT_EQUAL_INT(DEV_ERR_STATE, app_devices.mpu_status);   /* SlSecurity бачить збій до відновлення */
+    TEST_ASSERT_FALSE(fake_console_has("MPU,RECOVER"));
+    ao_host_ms(TBD_MPU_RETRY_MS + TBD_SECURITY_PERIOD_MS);
+    TEST_ASSERT_TRUE(fake_console_has("MPU,RECOVER,ok,n=1"));
+    TEST_ASSERT_EQUAL_INT(DEV_OK, app_devices.mpu_status);
+    TEST_ASSERT_EQUAL_HEX8(MPU6050_INT_MOT, bus.regs[MPU6050_REG_INT_ENABLE]);   /* детектор руху знову */
+    TEST_ASSERT_EQUAL_HEX8(10U, bus.regs[MPU6050_REG_MOT_THR]);
+    TEST_ASSERT_EQUAL_UINT(8U, bus.writes);   /* 3 init + 5 детектора руху */
+}
+
+/* Шина зайнята довше за 3 TICK (кадр камери), відповідь на перевірку — успішна: це не збій датчика */
+static void test_late_ok_reply_to_check_is_not_fault(void)
+{
+    unsigned answered = 0U;
+    bool     checked = false;
+
+    start_with_silent_bus();
+    with_mpu();
+    for (unsigned t = 0U; (t < (2U * TBD_MPU_RETRY_MS)) && !checked; t++)
+    {
+        ao_host_ms(1U);
+        if (held.reqs == answered)
+        {
+            continue;
+        }
+        answered = held.reqs;
+        if ((held.len == 1U) && (held.reg == MPU6050_REG_PWR_MGMT_1))
+        {
+            BusDoneEvt * const d = Q_NEW(BusDoneEvt, BUS_DONE_SIG);
+
+            ao_host_ms(5U * TBD_SECURITY_PERIOD_MS);   /* довше за TBD_SECURITY_BUS_TICKS */
+            d->tag = held.tag;
+            d->st = DEV_OK;
+            d->len = 1U;
+            d->data[0] = MPU6050_PWR_CLK_PLL_XGYRO;
+            QACTIVE_POST(AO_Security, &d->super, NULL);
+            (void)ao_host_run();
+            checked = true;
+        }
+        else
+        {
+            reply_held();
+        }
+    }
+    TEST_ASSERT_TRUE(checked);
+    TEST_ASSERT_FALSE(fake_console_has("MPU,"));
+    TEST_ASSERT_EQUAL_INT(DEV_OK, app_devices.mpu_status);
+}
+
+static void test_recover_error_printed_once(void)
+{
+    with_mpu();
+    app_devices.mpu_status = DEV_ERR_NACK;
+    bus.regs[MPU6050_REG_WHO_AM_I] = 0x00U;   /* інший чип */
+    ao_host_ms(4U * TBD_MPU_RETRY_MS);
+    TEST_ASSERT_TRUE(fake_console_has("MPU,RECOVER,err="));
+    TEST_ASSERT_EQUAL_INT(DEV_ERR_ID, app_devices.mpu_status);
+    fake_console_clear();
+    ao_host_ms(3U * TBD_MPU_RETRY_MS);
+    TEST_ASSERT_FALSE(fake_console_has("MPU,RECOVER"));   /* та сама помилка — не повторюється */
+    bus.regs[MPU6050_REG_WHO_AM_I] = MPU6050_WHO_AM_I_VALUE;
+    ao_host_ms(TBD_MPU_RETRY_MS + TBD_SECURITY_PERIOD_MS);
+    TEST_ASSERT_TRUE(fake_console_has("MPU,RECOVER,ok,n="));
+}
+
+static void test_no_mpu_on_start_means_bus_only(void)
+{
+    fake_console_clear();
+    ao_host_ms(3U * TBD_MPU_RETRY_MS);
+    TEST_ASSERT_EQUAL_UINT(0U, bus.reg_reads);
+    TEST_ASSERT_EQUAL_UINT(0U, bus.writes);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -292,6 +419,11 @@ int main(void)
     RUN_TEST(test_servo_moved_publication_holds_door);
     RUN_TEST(test_pir_edge_between_ticks_gives_motion);
     RUN_TEST(test_no_second_request_while_bus_silent);
+    RUN_TEST(test_supervision_check_ok_prints_nothing);
+    RUN_TEST(test_sensor_reset_gives_fault_then_recover_with_motion_int);
+    RUN_TEST(test_late_ok_reply_to_check_is_not_fault);
+    RUN_TEST(test_recover_error_printed_once);
+    RUN_TEST(test_no_mpu_on_start_means_bus_only);
     RUN_TEST(test_door_read_while_bus_silent);
     return UNITY_END();
 }

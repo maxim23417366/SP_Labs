@@ -45,24 +45,6 @@ int FrameExport_FormatChunk(char *buf, size_t size, uint32_t off, const uint8_t 
     return len;
 }
 
-bool FrameExport_Start(const uint8_t *pixels, uint32_t len, uint32_t event_id)
-{
-    return FrameExport_StartEx(pixels, len, event_id, (uint16_t)CAMERA_WIDTH, (uint16_t)CAMERA_HEIGHT, false);
-}
-
-bool FrameExport_StartEx(const uint8_t *pixels, uint32_t len, uint32_t event_id, uint16_t w,
-                         uint16_t h, bool skip)
-{
-    char line[96];
-
-    if (!FrameExport_Begin(pixels, len, event_id, w, h, skip, line, sizeof(line)))
-    {
-        return false;
-    }
-    printf("%s\r\n", line);
-    return true;
-}
-
 bool FrameExport_Begin(const uint8_t *pixels, uint32_t len, uint32_t event_id, uint16_t w,
                        uint16_t h, bool skip, char *out, size_t size)
 {
@@ -108,23 +90,6 @@ bool FrameExport_NextLine(char *out, size_t size)
                    (unsigned long)s_len, (unsigned long)s_crc, (unsigned long)s_lines);
     Evt_LogArg("export_done", s_event);
     s_busy = false;
-    /* K04: кадр тривоги міг чекати кінця експорту (буфер зайнятий) — розбудити camera */
-    if (SmartLock_CameraPending())
-    {
-        App_OsWake(APP_TASK_CAMERA);
-    }
-    return true;
-}
-
-bool FrameExport_Step(void)
-{
-    char line[24U + (2U * FRAME_EXPORT_CHUNK)];
-
-    if (!FrameExport_NextLine(line, sizeof(line)))
-    {
-        return false;
-    }
-    printf("%s\r\n", line);
     return true;
 }
 

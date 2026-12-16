@@ -244,63 +244,6 @@ bool Sched_RunTask(int idx)
     return did;
 }
 
-void Sched_RunOnce(void)
-{
-    uint32_t t_loop = Perf_Now();
-
-    (void)Perf_TimeUs64();   /* тримати 64-бітний час: прохід < 44 с */
-    PROBE_ON(PLATFORM_PROBE_LOOP);
-
-    for (int i = 0; i < s_count; i++)
-    {
-        sched_task_t *t = &s_tasks[i];
-        uint32_t t0;
-        uint32_t dur;
-        bool     did;
-
-        if (t->period_cyc != 0U)
-        {
-            uint32_t now = Perf_Now();
-
-            if ((int32_t)(now - t->t_next) < 0)
-            {
-                continue;   /* ще не час */
-            }
-            note_jitter(t, now);
-            /* Без «боргу»: якщо пропустили кілька періодів, наступний запуск —
-             * найближча точка сітки в майбутньому, а не серія запусків підряд. */
-            t->t_next += ((now - t->t_next) / t->period_cyc + 1U) * t->period_cyc;
-        }
-
-        t0 = Perf_Now();
-        if (t->probe >= 0)
-        {
-            PROBE_ON((unsigned)t->probe);
-        }
-        did = t->fn();
-        if (t->probe >= 0)
-        {
-            PROBE_OFF((unsigned)t->probe);
-        }
-        dur = Perf_Now() - t0;
-
-        t->polls++;
-        /* Періодичний запуск — завжди робота; подієва задача, що лише перевірила
-         * порожню чергу, — ні (інакше Super Loop завжди показував би 100 %) */
-        if (did || (t->period_cyc != 0U))
-        {
-            Perf_StatAdd(&t->exec, dur);
-            add_busy(dur);
-        }
-    }
-
-    PROBE_OFF(PLATFORM_PROBE_LOOP);
-    Perf_StatAdd(&s_loop, Perf_Now() - t_loop);
-    s_loops++;
-
-    close_cpu_window();
-}
-
 int Sched_Count(void)
 {
     return s_count;

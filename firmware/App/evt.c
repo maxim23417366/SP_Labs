@@ -98,19 +98,6 @@ bool Evt_NextLine(char *out, size_t size)
     return true;
 }
 
-unsigned Evt_Flush(unsigned max_lines)
-{
-    char     line[96];
-    unsigned done = 0U;
-
-    while ((done < max_lines) && Evt_NextLine(line, sizeof(line)))
-    {
-        printf("%s\r\n", line);
-        done++;
-    }
-    return done;
-}
-
 unsigned Evt_Pending(void)
 {
     return s_count;

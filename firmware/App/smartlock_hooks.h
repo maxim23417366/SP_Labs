@@ -3,6 +3,10 @@
   * @file    smartlock_hooks.h
   * @brief   ЛР3 (I02/I10): точки підключення прикладної логіки до Super Loop.
   *
+  *          ЛР5 (K06): Super Loop і задач ЛР4 немає, логіку виконують AO. FsmStep,
+  *          SecurityPoll і CameraPoll прибрано; решта лишилась як частини кроків AO
+  *          (ButtonsPoll, SecurityEdgePoll, StoragePoll, PrintDiag). Список нижче — ЛР3.
+  *
   *          Каркас циклу (sched.c, app_tasks.c) — Непорожній; логіка всередині
   *          задач — власники карток. Кожна функція має СЛАБКУ реалізацію за
   *          замовчуванням (smartlock_hooks_weak.c). Модуль, що визначає функцію з
@@ -16,7 +20,7 @@
   *            SmartLock_CameraPoll     — I09 (Непорожній): кадр охоронної події (camera.c)
   *            SmartLock_PrintDiag      — I10 (Непорожній): лічильники модулів у STATS (sl_diag.c)
   *
-  *          Правила для всіх: функція не чекає (без HAL_Delay і очікувань у
+  *          Правила для всіх: функція не чекає (без блокувальних затримок HAL і очікувань у
   *          циклі), повертає true, якщо виконала корисну роботу, і викликається
   *          лише з головного циклу.
   *
@@ -32,17 +36,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Кожен прохід циклу. now_ms — Platform_Millis(). Забирає події з черги
- * SmartLock_TakeEvent() (event_queue.h) і змінює стан. */
-bool SmartLock_FsmStep(uint32_t now_ms);
 
 /* Super Loop: кожен прохід; FreeRTOS: за фронтом EXTI і за таймером антидребезгу
  * (SmartLock_ButtonsNextDueMs, sl_buttons.h). b1_edge — був фронт USER B1 (мітки часу
  * з EXTI, I04). Сирий рівень входів — Platform_ReadInputs(). */
 bool SmartLock_ButtonsPoll(uint32_t now_ms, bool b1_edge);
 
-/* Раз на TBD_PERIOD_SECURITY_US. pir_edge / mpu_edge — фронти з EXTI (з I04). */
-bool SmartLock_SecurityPoll(uint32_t now_ms, bool pir_edge, bool mpu_edge);
 
 /* ЛР4 (K03): пробудження security від EXTI між кроками сітки 20 мс. Лише фронти PIR / MPU_INT
  * у події: без читання MPU-6050 по I2C і без антидребезгу геркона — вони лишаються на сітці
@@ -72,13 +71,7 @@ bool SmartLock_EnvPoll(uint32_t now_ms);
 /* Кожен прохід: одна порція роботи з чергою журналу */
 bool SmartLock_StoragePoll(uint32_t now_ms);
 
-/* I09: кожен прохід — запит кадру від FSM (захоплення + запис у W25Q64), якщо є */
-bool SmartLock_CameraPoll(uint32_t now_ms);
 
-/* ЛР4 (K04): true — запит кадру прийнято, а проходу camera ще не було (або кадр відкладено, бо
- * буфер зайнятий командою CAM …). Від цього залежить, чи задача camera спить довго, чи
- * повторює спробу (AppTasks_CameraWaitMs). Слабка — false. */
-bool SmartLock_CameraPending(void);
 
 /* I10: не задача, а частина STATS (stats.c) — рядки «DIAG name=<модуль> …» з
  * лічильниками діагностики модулів sl_* і камери. Слабка версія (без модулів)

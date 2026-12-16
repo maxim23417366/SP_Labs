@@ -94,11 +94,7 @@ void StandTest_CheckGpio(self_test_device_t *device, char *fields, size_t size);
 /* Інформаційний рядок "I2C,scan,0x..,..." (у підсумок не входить) */
 void StandTest_I2cScan(void);
 
-/* Один рядок "ST,<пристрій>,..." через вивід self_test.c */
-bool StandTest_PrintOne(const self_test_device_t *device);
 
-/* Виконує перевірку check і виводить її рядок; повертає її стан */
-self_test_state_t StandTest_RunOne(stand_test_check_fn check);
 
 /* Повний прогін: заголовок, скан I2C, усі перевірки і SelfTest_Report()
  * (ST,START, рядки пристроїв, ST,SUMMARY). true — усе OK. */
