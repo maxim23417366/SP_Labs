@@ -1,0 +1,66 @@
+@startuml lock
+' code: firmware/App/ao/ao_lock.c Lock
+title AO Lock — замок, засувка, тривога і кадр
+hide empty description
+skinparam nodesep 30
+skinparam ranksep 40
+
+state lock {
+  state unlocked
+  state locking {
+    state exit_delay
+    state waiting_door
+    note right of exit_delay : ігнорує: повторний LOCK_REQ\n(відлік не перезапускається)
+    note right of waiting_door : ігнорує: DOOR_CLOSED-повтор\n(обробляє lock)
+  }
+  state locked {
+    state armed
+    state alarm
+    [*] --> armed
+    note right of armed : ігнорує: CAPTURE_DONE,\nCAM_TIMEOUT без кадру (lock)
+    note right of alarm : ігнорує: LOG_ID нової тривоги\n(lock: PHOTO_ERR REJECTED)
+  }
+  note right of unlocked : ігнорує: MOTION, TAMPER,\nCODE_OK, CODE_WRONG (lock)
+  note right of locking : ігнорує: MOTION, TAMPER,\nCODE_OK, CODE_WRONG (lock)
+  note right of locked : ігнорує: LOCK_REQ (lock)
+}
+
+lock : DOOR_OPEN, DOOR_CLOSED [стан геркона\nзмінився] / запам'ятати; LOG за TBD
+lock : ENV_WARNING / LOG ENV_WARNING (FR-14)
+lock : LOG_ID / запит кадру (тривогу записано,\nа LOCKED уже немає)
+lock : CAPTURE_DONE / LOG PHOTO або PHOTO_ERR\nкадру, що закінчився поза alarm
+lock : CAM_TIMEOUT / повтор запису результату\nабо PHOTO_ERR timeout і CANCEL до Camera
+lock : LOCK_REQ, MOTION, TAMPER, CODE_OK, CODE_WRONG\n/ ignored + 1
+lock : CTX_PING / мітка OSCOST CTX
+
+unlocked : entry / DIAG state=UNLOCKED
+
+locking : entry / DIAG state=EXIT_DELAY
+
+exit_delay : entry / EXIT_TIMEOUT через 15 с\nвід мітки B1 (+1 тік)
+exit_delay : exit / зупинити EXIT_TIMEOUT
+
+locked : entry / DIAG state=LOCKED, засувка LOCK,\nLOG LOCKED
+locked : CODE_WRONG / LOG WRONG_CODE
+locked : DOOR_OPEN [двері були закриті] /\nLOG FORCED_OPEN, без кадру (FR-13)
+
+armed : MOTION, TAMPER / LOG MOTION або TAMPER\nз replyTo (кадр — після LOG_ID)
+armed : LOG_ID [немає ID або Camera не прийняла]\n/ PHOTO_ERR REJECTED
+
+alarm : MOTION, TAMPER / LOG з replyTo; кадру\nне буде (камера одна)
+alarm : CAPTURE_DONE [чужий, дубль або запис\nне прийнято] / повтор запису
+alarm : CAM_TIMEOUT [результат чекає повтору\nзапису] / записати ще раз
+
+[*] --> unlocked : / засувка UNLOCK, події,\nщо прийшли до старту
+
+unlocked --> exit_delay : LOCK_REQ / LOG LOCK_ACTIVATED
+exit_delay --> locked : EXIT_TIMEOUT [двері закриті]
+exit_delay --> waiting_door : EXIT_TIMEOUT [двері відчинені\nабо невідомо]
+waiting_door --> locked : DOOR_CLOSED [двері були\nвідчинені] / LOG за TBD
+locked --> unlocked : CODE_OK / засувка UNLOCK,\nLOG ACCESS_GRANTED, UNLOCKED
+armed --> alarm : LOG_ID [Camera прийняла запит] /\nCAPTURE_REQ, CAM_TIMEOUT 10 с
+alarm --> armed : CAPTURE_DONE [свій кадр, записано] /\nLOG PHOTO або PHOTO_ERR
+alarm --> armed : CAM_TIMEOUT [кадр закрито] /\nPHOTO_ERR timeout, CANCEL до Camera
+
+note right of lock : ігнорує: нічого
+@enduml

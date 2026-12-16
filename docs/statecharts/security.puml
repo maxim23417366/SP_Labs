@@ -1,0 +1,39 @@
+@startuml security
+' code: firmware/App/ao/ao_security.c Security
+title AO Security — геркон, PIR, MPU-6050
+hide empty description
+skinparam nodesep 30
+skinparam ranksep 40
+
+state security {
+  state idle
+  state reading
+  state servicing
+  note right of idle : ігнорує: BUS_DONE\n(запиту немає)
+  note right of reading : ігнорує: BUS_DONE з чужим tag
+  note right of servicing : ігнорує: BUS_DONE з чужим tag
+}
+
+security : PIR_EDGE / прохід лише PIR → MOTION\nдо Lock, без I2C
+security : SERVO_MOVED / не вірити геркону\nна час руху засувки
+
+idle : SEC_TICK [зразка й нагляду не треба] /\nгеркон, PIR, JITTER
+
+reading : entry / лічильник тіків очікування = 0
+reading : SEC_TICK / геркон і PIR; 3-й тік без\nвідповіді — помилка зразка (timeout)
+
+servicing : entry / план: перевірка PWR_MGMT_1 або\nвідновлення; перший запит до I2cBus
+servicing : SEC_TICK / геркон і PIR (шини не чекають)
+servicing : BUS_DONE [крок вдався, план не скінчено]\n/ наступний запит до I2cBus
+
+[*] --> idle : / SEC_TICK кожні 20 мс,\nпідписка на SERVO_MOVED
+
+idle --> reading : SEC_TICK [час зразка MPU-6050] /\nгеркон, PIR; BUS_REQ 14 Б з 0x3B
+idle --> servicing : SEC_TICK [час нагляду, кожні\nTBD_MPU_RETRY_MS]
+reading --> idle : BUS_DONE [після timeout] /\nзапізнілий зразок не брати
+reading --> idle : BUS_DONE [нагляд не потрібен] /\nзразок → TAMPER до Lock за порогом
+reading --> servicing : BUS_DONE [час нагляду] /\nзразок → TAMPER за порогом
+servicing --> idle : BUS_DONE [помилка або план\nскінчено] / MPU,FAULT або\nMPU,RECOVER через AoLog
+
+note right of security : ігнорує: нічого
+@enduml

@@ -1,0 +1,127 @@
+@startuml camera
+' code: firmware/App/ao/ao_camera.c Camera
+title AO Camera — OV7670: налаштування, кадр по лініях, запис у Flash, команди CAM …
+hide empty description
+skinparam nodesep 25
+skinparam ranksep 35
+
+state camera {
+  state idle
+  state busy {
+    state configuring
+    state settling
+    state capturing {
+      state searching
+      state lines
+      [*] --> searching
+      note right of searching : ігнорує: LINE_DUE (camera)
+      note right of lines : ігнорує: нічого
+    }
+    state flashing {
+      state flash_wait
+      state flash_poll
+      [*] --> flash_wait
+      note right of flash_wait : ігнорує: FLASH_DONE\nне на цей запит
+      note right of flash_poll : ігнорує: FLASH_DONE (camera)
+    }
+    state reg
+    note right of configuring : ігнорує: BUS_DONE з чужим tag,\nзастарілі CAM_WAIT, OP_TIMEOUT
+    note right of settling : ігнорує: застарілий CAM_WAIT
+    note right of capturing : ігнорує: застарілий OP_TIMEOUT
+    note right of flashing : ігнорує: застарілі CHUNK,\nOP_TIMEOUT
+    note right of reg : ігнорує: BUS_DONE з чужим tag,\nзастарілий OP_TIMEOUT
+  }
+  note right of idle : ігнорує: застарілий CAM_WAIT
+  note right of busy : ігнорує: нічого
+}
+
+camera : BUS_DONE, FLASH_DONE, FLASH_POLL, CHUNK, LINE_DUE, OP_TIMEOUT, CAM_WAIT\n/ запізнілі відповіді й часові події поза своїм станом — пропустити
+
+idle : entry / recall запиту тривоги, що чекав кінця команди
+idle : exit / зупинити CAM_WAIT
+idle : CAPTURE_REQ [ID = 0 або вже один чекає] / CAPTURE_DONE REJECTED
+idle : CAPTURE_REQ [буфер у експорту на ПК] / defer, CAM_WAIT 100 мс
+idle : CAM_WAIT [запит чекає] / експорт ще йде — знову CAM_WAIT, інакше recall
+idle : CANCEL / викинути відкладений запит з цим ID
+idle : CAM_CMD [CAM PATTERN, SKIP, EXPORT, помилка, експорт зайнятий]\n/ відповідь одним рядком, CMD_DONE до Console
+
+busy : exit / зупинити OP_TIMEOUT
+busy : CAM_CMD / CAM,busy,…,reason=capture, CMD_DONE
+busy : CAPTURE_REQ [команда CAM …, жоден не чекає] / defer
+busy : CAPTURE_REQ [кадр тривоги вже йде або один чекає] /\nCAPTURE_DONE REJECTED
+busy : CANCEL [не цей кадр] / викинути відкладений
+
+configuring : entry / OP_TIMEOUT; SCCB через I2cBus: PID
+configuring : exit / зупинити CAM_WAIT
+configuring : BUS_DONE [крок вдався] / наступний регістр; після\nCOM7 — пауза CAM_WAIT замість затримки
+configuring : CAM_WAIT / CLKRC після паузи скидання
+
+settling : entry / CAM_WAIT на час, що лишився до сходження AEC / AWB
+settling : exit / зупинити CAM_WAIT
+
+capturing : entry / Platform_CameraStart, OP_TIMEOUT
+capturing : exit / закрити вікно зйомки, зупинити LINE_DUE і OP_TIMEOUT
+
+searching : entry / CHUNK собі
+searching : CHUNK [VSYNC не знайдено за порцію] / CHUNK собі
+
+lines : entry / CHUNK собі
+lines : CHUNK, LINE_DUE [ще є лінії] / одна лінія під PRIMASK;\nLINE_DUE за n тіків до HREF або CHUNK
+
+flashing : entry / OP_TIMEOUT; FrameIo: запис кадру (тривога)\nабо читання (CAM LOAD), перший запит до Flash
+
+flash_wait : FLASH_DONE [сторінку / стирання виконано, є ще] /\nнаступний запит до Flash
+
+flash_poll : entry / FLASH_POLL через TBD_FLASH_POLL_MS
+flash_poll : exit / зупинити FLASH_POLL
+
+reg : entry / OP_TIMEOUT; SCCB читання або запис регістра
+reg : BUS_DONE [записано] / прочитати назад
+
+[*] --> configuring : / без завдання: OV7670\nналаштовується одразу
+
+idle --> capturing : CAPTURE_REQ [OV7670 готова]
+idle --> configuring : CAPTURE_REQ [OV7670\nне готова]
+idle --> settling : CAM_CMD [CAM TEST,\nготова]
+idle --> configuring : CAM_CMD [CAM TEST,\nне готова]
+idle --> reg : CAM_CMD [CAM REG,\nготова]
+idle --> configuring : CAM_CMD [CAM REG,\nне готова]
+idle --> flashing : CAM_CMD [CAM LOAD n]
+
+busy --> idle : CANCEL [кадр цієї тривоги] /\nкадр нікому не потрібен
+
+configuring --> capturing : BUS_DONE [таблицю записано,\nтривога] / CAM,init
+configuring --> settling : BUS_DONE [таблицю записано,\nCAM TEST] / CAM,init
+configuring --> reg : BUS_DONE [таблицю записано,\nCAM REG] / CAM,init
+configuring --> idle : BUS_DONE, OP_TIMEOUT [збій,\nтривога] / CAM,init, CAM,photo\ncapture_err, CAPTURE_DONE
+configuring --> idle : BUS_DONE, OP_TIMEOUT [збій,\nCAM TEST] / CAM,init, CMD_DONE
+configuring --> idle : BUS_DONE, OP_TIMEOUT [збій,\nCAM REG] / CAM,init, CMD_DONE
+configuring --> idle : BUS_DONE, OP_TIMEOUT [без\nзавдання] / CAM,init
+
+settling --> capturing : CAM_WAIT
+
+capturing --> flashing : OP_TIMEOUT [тривога, кадр є]\n— недосяжний: тайм-аут ставить\nпомилку VSYNC (спільний capture_result)
+capturing --> idle : OP_TIMEOUT [CAM TEST] /\nCAM,result, CMD_DONE
+capturing --> idle : OP_TIMEOUT [тривога, кадру\nнемає] / CAM,photo capture_err,\nCAPTURE_DONE
+
+searching --> lines : CHUNK [кадр почався] / вікно\nзйомки: пріоритет 10, CAPTURE_WIN_OPEN
+searching --> flashing : CHUNK [помилка, тривога,\nкадр є]
+searching --> idle : CHUNK [помилка, CAM TEST]\n/ CAM,result, CMD_DONE
+searching --> idle : CHUNK [помилка, тривога] /\nCAM,photo capture_err, CAPTURE_DONE
+
+lines --> flashing : CHUNK, LINE_DUE [остання лінія,\nтривога, кадр є]
+lines --> idle : CHUNK, LINE_DUE [остання лінія,\nCAM TEST] / CAM,result, CMD_DONE
+lines --> idle : CHUNK, LINE_DUE [кадр зіпсовано,\nтривога] / CAM,photo capture_err,\nCAPTURE_DONE
+
+flashing --> idle : CHUNK, OP_TIMEOUT [тривога] /\nCAM,photo store_err, CAPTURE_DONE
+flashing --> idle : CHUNK, OP_TIMEOUT [CAM LOAD] /\nCAM,load з помилкою, CMD_DONE
+flash_wait --> flash_poll : FLASH_DONE [Flash зайнята]
+flash_wait --> idle : FLASH_DONE [кадр записано або\nзбій, тривога] / CAM,photo,\nCAPTURE_DONE (PHOTO або STORE)
+flash_wait --> idle : FLASH_DONE [кадр прочитано\nабо збій, CAM LOAD] /\nCAM,load, CMD_DONE
+flash_poll --> flash_wait : FLASH_POLL / повторити\nзапит до Flash
+
+reg --> idle : BUS_DONE [прочитано або збій]\n/ CAM,reg, CMD_DONE
+reg --> idle : OP_TIMEOUT / CAM,reg timeout,\nCMD_DONE
+
+note right of camera : ігнорує: нічого
+@enduml

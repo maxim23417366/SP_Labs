@@ -7,7 +7,10 @@
 <Префікс>_<стан>. Для кожного AO перевіряється:
   * стани діаграми = обробники в коді, підстани — в тому самому суперстані (Q_SUPER);
   * переходи: кожна стрілка «стан --> стан» відповідає рівно одному Q_TRAN(, і навпаки;
-    стрілок з [*] стільки, скільки Q_TRAN( у <Префікс>_initial;
+    стрілок з [*] стільки, скільки Q_TRAN( у <Префікс>_initial; «[*] --> підстан» усередині
+    блока суперстану — це його Q_INIT_SIG (перехід суперстан → підстан);
+    Q_TRAN( у допоміжній функції «static QState f(…)» (не обробнику стану) належить кожному
+    стану, чий обробник її викликає (раз на стан, хоч скільки викликів);
   * сигнали: у стані на діаграмі згадано ті самі сигнали, що в case …_SIG обробника;
     entry / exit — там, де в обробнику є Q_ENTRY_SIG / Q_EXIT_SIG;
   * біля кожного стану є note «ігнорує: …».
@@ -55,7 +58,10 @@ def parse_puml(text):
         m = RE_ARROW.match(line)
         if m:
             src, dst, label = m.groups()
-            if src == "[*]":
+            if src == "[*]" and stack:
+                d["arrows"][(stack[-1], dst)] += 1   # початковий перехід суперстану (Q_INIT_SIG)
+                d["signals"].setdefault(stack[-1], set()).add("Q_INIT")
+            elif src == "[*]":
                 d["initial"] += 1
             else:
                 d["arrows"][(src, dst)] += 1
@@ -77,9 +83,24 @@ def parse_code(text, prefix):
     """Те саме з коду: обробники static QState <prefix>_<стан>(…, QEvt const *e) {…}"""
     d = {"states": {}, "arrows": Counter(), "initial": 0, "signals": {}}
     text = strip_comments(text)
+    tran = r"Q_TRAN\(\s*&%s_(\w+)\s*\)" % re.escape(prefix)
+    helpers = {}
+    for name, body in re.findall(r"^static QState (\w+)\([^)]*\)\s*\{(.*?)^\}", text, re.M | re.S):
+        if not name.startswith(prefix + "_"):
+            helpers[name] = body
+
+    def helper_targets(body, seen):
+        """Q_TRAN( допоміжних функцій, які викликає body (і ті, що викликають вони)"""
+        out = []
+        for h, hbody in helpers.items():
+            if h not in seen and re.search(r"\b%s\s*\(" % h, body):
+                seen.add(h)
+                out += re.findall(tran, hbody) + helper_targets(hbody, seen)
+        return out
+
     head = re.compile(r"^static QState %s_(\w+)\([^)]*\)\s*\{(.*?)^\}" % re.escape(prefix), re.M | re.S)
     for name, body in head.findall(text):
-        targets = re.findall(r"Q_TRAN\(\s*&%s_(\w+)\s*\)" % re.escape(prefix), body)
+        targets = re.findall(tran, body) + helper_targets(body, set())
         if name == "initial":
             d["initial"] = len(targets)
             continue
