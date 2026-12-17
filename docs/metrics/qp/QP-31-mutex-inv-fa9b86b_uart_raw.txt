@@ -1,0 +1,295 @@
+k,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+QP31 sec_wait_max_us=112ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=500 env_wait_max_us=594 env_wait_avg_us=429 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99358
+LOAD pct=0
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=1015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=1515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=2015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=2515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=3015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=3515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=4015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=4515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=5015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=5515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=6015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+STATS_BEGIN git=fa9b86b t_us=123761248 loops=0
+STAT name=loop n=0 min_us=0 avg_us=0 max_us=0
+CPU name=cpu_load windows=121 min_pm=0 avg_pm=0 max_pm=0
+STAT name=fsm n=0 min_us=0 avg_us=0 max_us=0
+POLL name=fsm polls=0 runs=0
+STAT name=buttons n=0 min_us=0 avg_us=0 max_us=0
+POLL name=buttons polls=1 runs=0
+STAT name=security n=6187 min_us=8 avg_us=8 max_us=21
+JITTER name=security period_us=20000 min_us=-6 max_us=6 missed=0
+JHIST name=security n=6186 h_lt100us=6186 h_lt1ms=0 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+STAT name=env n=0 min_us=0 avg_us=0 max_us=0
+JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0
+JHIST name=env n=0 h_lt100us=0 h_lt1ms=0 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=0 runs=0
+STAT name=storage n=0 min_us=0 avg_us=0 max_us=0
+POLL name=storage polls=0 runs=0
+STAT name=cmd n=0 min_us=0 avg_us=0 max_us=0
+POLL name=cmd polls=0 runs=0
+STAT name=logger n=0 min_us=0 avg_us=0 max_us=0
+POLL name=logger polls=0 runs=0
+STAT name=btn_b1_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=pir count=0
+STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=mpu count=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=evq_wait n=1 min_us=1653 avg_us=1653 max_us=1653
+EVQ len=8 pending=0 max_depth=0 posted=1 dropped=0
+EVT t_us=123761215 name=uart_cmd_rx
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=8
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=UNLOCKED ignored=0 cam_rejected=0
+DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0 irq_lost=0
+DIAG name=security mpu_ok=1 mpu_err=0 mpu_zero=0 lost=0 door_retries=0 door_hold=0
+DIAG name=env dht_err=0 bmp_err=0 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=1 stored=1 unsaved=0 dropped=0 last_seq=8172
+DIAG name=camlink requested=0 rejected=0 ok=0 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=0 rejected=0 stored=0 capture_err=0 store_err=0 pending=0
+DIAG name=capgate windows=0 deferred_logger=0 deferred_env=0 deferred_storage=0 deferred_cmd=0 unguarded=0 late_lines=0
+DIAG name=i2cbus req=0 err=0 nack=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 wait_n=0
+DIAG name=flash req=2 busy=0 err=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 capture_held=0 storage_held=0 wait_n=0
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=123906176 name=uart_cmd_tx
+TASKS_BEGIN total=12097845411
+TASK name=Buttons prio=9 runtime=164806405 pct=1.4
+TASK name=I2cBus prio=8 runtime=1333 pct=0.0
+TASK name=Security prio=7 runtime=992498037 pct=8.2
+TASK name=Lock prio=6 runtime=5925 pct=0.0
+TASK name=Flash prio=5 runtime=39039 pct=0.0
+TASK name=Storage prio=4 runtime=20350 pct=0.0
+TASK name=hog prio=4 runtime=3006925598 pct=24.9
+TASK name=Console prio=3 runtime=32881498 pct=0.3
+TASK name=Env prio=2 runtime=35199382 pct=0.3
+TASK name=qp31 prio=2 runtime=349968 pct=0.0
+TASK name=Camera prio=1 runtime=3646414 pct=0.0
+TASK name=IDLE prio=0 runtime=7861405593 pct=65.0
+TASKS_END
+EVT t_us=124316933 name=uart_cmd_rx
+EVT t_us=124319718 name=uart_cmd_tx
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+LOAD pct=0
+QUEUE Buttons max_used=1/8
+QUEUE I2cBus max_used=0/8
+QUEUE Security max_used=1/12
+QUEUE Lock max_used=1/12
+QUEUE Flash max_used=1/8
+QUEUE Storage max_used=1/16
+QUEUE Console max_used=2/32
+QUEUE Env max_used=1/8
+QUEUE Camera max_used=1/12
+DEFER Console min_free=17/17
+DEFER Console_log min_free=33/33
+DEFER Flash min_free=5/5
+DEFER Storage min_free=16/17
+DEFER Storage_cmd min_free=5/5
+DEFER Camera min_free=1/1
+POOL 1 min_free=43/48
+POOL 2 min_free=7/8
+POOL 3 min_free=11/12
+LOST lines=0 logs=0
+EVT t_us=127316932 name=uart_cmd_rx
+EVT t_us=127318569 name=uart_cmd_tx
+LOAD pct=0
+ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+LOAD pct=0
+LOAD pct=0
