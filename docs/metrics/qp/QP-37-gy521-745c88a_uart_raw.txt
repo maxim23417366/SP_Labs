@@ -1,0 +1,407 @@
+47,bmp=ok,p_pa=99340
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=47,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmp=ok,p_pa=99349
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmp=ok,p_pa=99346
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmp=ok,p_pa=99343
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmp=ok,p_pa=99332
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+EVT,id=8111,t_ms=303645,name=TAMPER,arg=243,flash=ok
+EVT t_us=301933614 name=fsm_tamper
+EVT t_us=301934357 name=capture_start
+LOAD pct=0
+EVT,id=8112,t_ms=304828,name=TAMPER,arg=127,flash=ok
+EVT,id=8113,t_ms=304828,name=PHOTO_ERR,arg=1,ref=8112,flash=ok
+LOAD pct=0
+EVT t_us=303117237 name=fsm_tamper
+EVT t_us=303905632 name=capture_done
+EVT t_us=303905661 name=flash_wr_start
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99338
+EVT t_us=304309615 name=fsm_tamper
+EVT,id=8114,t_ms=306021,name=TAMPER,arg=86,flash=ok
+EVT,id=8115,t_ms=306021,name=PHOTO_ERR,arg=1,ref=8114,flash=ok
+LOAD pct=0
+CAM,photo,event=8111,status=ok,cap=ok,capture_us=1967243,store_us=896688,aec=ok
+EVT,id=8116,t_ms=306514,name=PHOTO,arg=1642,ref=8111,flash=ok
+EVT t_us=304802359 name=flash_wr_done
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99341
+EVT,id=8117,t_ms=307301,name=TAMPER,arg=105,flash=ok
+EVT t_us=305589613 name=fsm_tamper
+EVT t_us=305590356 name=capture_start
+LOAD pct=0
+LOAD pct=0
+EVT t_us=307102866 name=capture_done
+EVT t_us=307102895 name=flash_wr_start
+ENV,dht=ok,t_c=21.5,rh=48,bmp=ok,p_pa=99341
+EVT t_us=307447615 name=fsm_tamper
+EVT,id=8118,t_ms=309159,name=TAMPER,arg=57,flash=ok
+EVT,id=8119,t_ms=309159,name=PHOTO_ERR,arg=1,ref=8118,flash=ok
+LOAD pct=0
+CAM,photo,event=8117,status=ok,cap=ok,capture_us=1509965,store_us=889454,aec=ok
+EVT t_us=307992359 name=flash_wr_done
+EVT,id=8120,t_ms=309704,name=PHOTO,arg=1643,ref=8117,flash=ok
+LOAD pct=0
+EVT,id=8121,t_ms=310759,name=TAMPER,arg=276,flash=ok
+EVT t_us=309047613 name=fsm_tamper
+EVT t_us=309048356 name=capture_start
+LOAD pct=0
+EVT t_us=310307616 name=capture_done
+EVT t_us=310307645 name=flash_wr_start
+ENV,dht=ok,t_c=22.0,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+CAM,photo,event=8121,status=ok,cap=ok,capture_us=1250684,store_us=887704,aec=ok
+EVT,id=8122,t_ms=312907,name=PHOTO,arg=1644,ref=8121,flash=ok
+EVT t_us=311195360 name=flash_wr_done
+ENV,dht=ok,t_c=22.0,rh=48,bmp=ok,p_pa=99332
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+EVT,id=8123,t_ms=320156,name=TAMPER,arg=365,flash=ok
+EVT t_us=318444613 name=fsm_tamper
+EVT t_us=318445356 name=capture_start
+EVT,id=8124,t_ms=321550,name=TAMPER,arg=13,flash=ok
+EVT,id=8125,t_ms=321550,name=PHOTO_ERR,arg=1,ref=8124,flash=ok
+LOAD pct=0
+EVT t_us=319838390 name=fsm_tamper
+EVT t_us=319899231 name=capture_done
+EVT t_us=319899260 name=flash_wr_start
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99341
+EVT t_us=320612406 name=mpu_int
+EVT t_us=320612727 name=mpu_handled
+CAM,photo,event=8123,status=ok,cap=ok,capture_us=1449843,store_us=875089,aec=ok
+EVT,id=8126,t_ms=322487,name=PHOTO,arg=1645,ref=8123,flash=ok
+EVT t_us=320774359 name=flash_wr_done
+LOAD pct=0
+MPU,FAULT,err=state,note=sensor_reset
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+MPU,RECOVER,err=nack
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99332
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.0,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99335
+EVT,id=8127,t_ms=337367,name=MOTION,arg=0,flash=ok
+EVT t_us=335654338 name=pir_trig
+EVT t_us=335654375 name=pir_handled
+EVT t_us=335654438 name=fsm_motion
+EVT t_us=335654448 name=alarm_triggered
+EVT t_us=335655186 name=capture_start
+LOAD pct=0
+EVT t_us=336957857 name=capture_done
+EVT t_us=336957886 name=flash_wr_start
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+CAM,photo,event=8127,status=ok,cap=ok,capture_us=1299854,store_us=852463,aec=ok
+EVT,id=8128,t_ms=339523,name=PHOTO,arg=1646,ref=8127,flash=ok
+EVT t_us=337810359 name=flash_wr_done
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.0,rh=48,bmp=ok,p_pa=99332
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+EVT,id=8129,t_ms=346693,name=MOTION,arg=0,flash=ok
+EVT t_us=344981104 name=pir_trig
+EVT t_us=344981141 name=pir_handled
+EVT t_us=344981204 name=fsm_motion
+EVT t_us=344981214 name=alarm_triggered
+EVT t_us=344981955 name=capture_start
+LOAD pct=0
+LOAD pct=0
+EVT t_us=346554033 name=capture_done
+EVT t_us=346554062 name=flash_wr_start
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+CAM,photo,event=8129,status=ok,cap=ok,capture_us=1569244,store_us=856287,aec=ok
+EVT,id=8130,t_ms=349124,name=PHOTO,arg=1647,ref=8129,flash=ok
+LOAD pct=0
+EVT t_us=347410359 name=flash_wr_done
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99344
+EVT t_us=350009095 name=pir_trig
+EVT t_us=350009132 name=pir_handled
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+MPU,RECOVER,ok,n=3
+EVT,id=8131,t_ms=366329,name=TAMPER,arg=49,flash=ok
+EVT t_us=364615613 name=fsm_tamper
+EVT t_us=364616355 name=capture_start
+LOAD pct=0
+EVT t_us=365746282 name=capture_done
+EVT t_us=365746311 name=flash_wr_start
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+EVT,id=8132,t_ms=368125,name=TAMPER,arg=54,flash=ok
+EVT,id=8133,t_ms=368125,name=PHOTO_ERR,arg=1,ref=8132,flash=ok
+EVT t_us=366412068 name=fsm_tamper
+CAM,photo,event=8131,status=ok,cap=ok,capture_us=1127164,store_us=888038,aec=ok
+EVT,id=8134,t_ms=368348,name=PHOTO,arg=1648,ref=8131,flash=ok
+EVT t_us=366634359 name=flash_wr_done
+LOAD pct=0
+EVT,id=8135,t_ms=369125,name=TAMPER,arg=66,flash=ok
+EVT t_us=367412063 name=fsm_tamper
+EVT t_us=367412799 name=capture_start
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99347
+LOAD pct=0
+LOAD pct=0
+EVT t_us=368944786 name=capture_done
+EVT t_us=368944815 name=flash_wr_start
+EVT t_us=369248615 name=fsm_tamper
+EVT,id=8136,t_ms=370963,name=TAMPER,arg=171,flash=ok
+EVT,id=8137,t_ms=370963,name=PHOTO_ERR,arg=1,ref=8136,flash=ok
+EVT t_us=369370885 name=mpu_int
+EVT t_us=369370930 name=mpu_handled
+CAM,photo,event=8135,status=ok,cap=ok,capture_us=1529440,store_us=876534,aec=ok
+EVT,id=8138,t_ms=371536,name=PHOTO,arg=1649,ref=8135,flash=ok
+EVT t_us=369821359 name=flash_wr_done
+LOAD pct=0
+EVT t_us=369855024 name=mpu_int
+EVT t_us=369855063 name=mpu_handled
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99338
+EVT,id=8139,t_ms=371963,name=TAMPER,arg=231,flash=ok
+EVT t_us=370248613 name=fsm_tamper
+EVT t_us=370249356 name=capture_start
+EVT t_us=370346151 name=mpu_int
+EVT t_us=370346190 name=mpu_handled
+LOAD pct=0
+LOAD pct=0
+EVT t_us=372143726 name=capture_done
+EVT t_us=372143755 name=flash_wr_start
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+EVT t_us=372185615 name=fsm_tamper
+EVT,id=8140,t_ms=373900,name=TAMPER,arg=254,flash=ok
+EVT,id=8141,t_ms=373900,name=PHOTO_ERR,arg=1,ref=8140,flash=ok
+LOAD pct=0
+CAM,photo,event=8139,status=ok,cap=ok,capture_us=1891603,store_us=882275,aec=ok
+EVT,id=8142,t_ms=374740,name=PHOTO,arg=1650,ref=8139,flash=ok
+EVT t_us=373026041 name=flash_wr_done
+EVT,id=8143,t_ms=374900,name=TAMPER,arg=195,flash=ok
+EVT t_us=373185613 name=fsm_tamper
+EVT t_us=373186356 name=capture_start
+EVT,id=8144,t_ms=375975,name=TAMPER,arg=215,flash=ok
+EVT,id=8145,t_ms=375975,name=PHOTO_ERR,arg=1,ref=8144,flash=ok
+LOAD pct=0
+EVT t_us=374260614 name=fsm_tamper
+EVT t_us=374277474 name=capture_done
+EVT t_us=374277503 name=flash_wr_start
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+CAM,photo,event=8143,status=ok,cap=ok,capture_us=1087083,store_us=893846,aec=ok
+EVT,id=8146,t_ms=376886,name=PHOTO,arg=1651,ref=8143,flash=ok
+EVT t_us=375171359 name=flash_wr_done
+EVT,id=8147,t_ms=376997,name=TAMPER,arg=500,flash=ok
+EVT t_us=375282613 name=fsm_tamper
+EVT t_us=375283356 name=capture_start
+EVT t_us=375331307 name=mpu_int
+EVT t_us=375331347 name=mpu_handled
+EVT t_us=375343285 name=mpu_int
+EVT t_us=375343320 name=mpu_handled
+LOAD pct=0
+EVT t_us=376408686 name=capture_done
+EVT t_us=376408715 name=flash_wr_start
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99332
+LOAD pct=0
+CAM,photo,event=8147,status=ok,cap=ok,capture_us=1122563,store_us=902634,aec=ok
+EVT,id=8148,t_ms=379026,name=PHOTO,arg=1652,ref=8147,flash=ok
+EVT t_us=377311360 name=flash_wr_done
+LOAD pct=0
+ENV,dht=ok,t_c=21.9,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99335
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99338
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99344
+LOAD pct=0
+STATS_BEGIN git=745c88a t_us=418950112 loops=0
+STAT name=loop n=0 min_us=0 avg_us=0 max_us=0
+CPU name=cpu_load windows=411 min_pm=0 avg_pm=0 max_pm=0
+STAT name=fsm n=0 min_us=0 avg_us=0 max_us=0
+POLL name=fsm polls=0 runs=0
+STAT name=buttons n=2 min_us=30 avg_us=34 max_us=37
+POLL name=buttons polls=3 runs=2
+STAT name=security n=20860 min_us=8 avg_us=8 max_us=41
+JITTER name=security period_us=20000 min_us=-19775 max_us=42913 missed=24
+JHIST name=security n=20826 h_lt100us=19787 h_lt1ms=211 h_lt10ms=771 h_lt100ms=57 h_ge100ms=0
+STAT name=env n=0 min_us=0 avg_us=0 max_us=0
+JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0
+JHIST name=env n=0 h_lt100us=0 h_lt1ms=0 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=0 runs=0
+STAT name=storage n=0 min_us=0 avg_us=0 max_us=0
+POLL name=storage polls=0 runs=0
+STAT name=cmd n=0 min_us=0 avg_us=0 max_us=0
+POLL name=cmd polls=0 runs=0
+STAT name=logger n=0 min_us=0 avg_us=0 max_us=0
+POLL name=logger polls=0 runs=0
+STAT name=btn_b1_lat n=1 min_us=19 avg_us=19 max_us=19
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=9 min_us=19 avg_us=23 max_us=24
+OVR name=pir count=0
+STAT name=mpu_lat n=11 min_us=21 avg_us=314 max_us=2907
+OVR name=mpu count=0
+STAT name=camera n=22 min_us=1087083 avg_us=1485710 max_us=2058803
+EVT t_us=418950080 name=uart_cmd_rx
+STAT name=flash_frame n=22 min_us=852463 avg_us=883716 max_us=902634
+STAT name=evq_wait n=43 min_us=39 avg_us=99 max_us=1671
+EVQ len=8 pending=0 max_depth=0 posted=43 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=8
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=LOCKED ignored=1 cam_rejected=18
+DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0 irq_lost=0
+DIAG name=security mpu_ok=1 mpu_err=6 mpu_zero=36 lost=0 door_retries=0 door_hold=25
+DIAG name=env dht_err=3 bmp_err=29 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=1 stored=83 unsaved=0 dropped=0 last_seq=8148
+DIAG name=camlink requested=40 rejected=18 ok=22 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=22 rejected=0 stored=22 capture_err=0 store_err=0 pending=0
+DIAG name=capgate windows=22 deferred_logger=1754 deferred_env=0 deferred_storage=0 deferred_cmd=0 unguarded=0 late_lines=0
+DIAG name=i2cbus req=18763 err=6 nack=42 rejected=1334 faults=2 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 wait_n=0
+DIAG name=flash req=13227 busy=9497 err=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 capture_held=0 storage_held=9 wait_n=0
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=419105976 name=uart_cmd_tx
+QUEUE Buttons max_used=1/8
+QUEUE I2cBus max_used=1/8
+QUEUE Security max_used=3/12
+QUEUE Lock max_used=1/12
+QUEUE Flash max_used=1/8
+QUEUE Storage max_used=2/16
+QUEUE Console max_used=3/32
+QUEUE Env max_used=2/8
+QUEUE Camera max_used=1/12
+DEFER Console min_free=17/17
+DEFER Console_log min_free=33/33
+DEFER Flash min_free=5/5
+DEFER Storage min_free=16/17
+DEFER Storage_cmd min_free=5/5
+DEFER Camera min_free=1/1
+POOL 1 min_free=44/48
+POOL 2 min_free=7/8
+POOL 3 min_free=10/12
+LOST lines=0 logs=0
+EVT t_us=419394063 name=uart_cmd_rx
+EVT t_us=419395701 name=uart_cmd_tx
+LOAD pct=0
+ENV,dht=ok,t_c=21.8,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=21.7,rh=48,bmp=ok,p_pa=99350

@@ -1,0 +1,290 @@
+ty reserved=1404 used=360 free=1044
+STACK task=Lock reserved=1020 used=260 free=760
+STACK task=Flash reserved=1020 used=440 free=580
+STACK task=Storage reserved=1404 used=628 free=776
+STACK task=Console reserved=2048 used=1076 free=972
+STACK task=Env reserved=140ENV,dht=ok,t_c=22.5,rh=45,bmp=ok,p_pa=99332
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=45,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=45,bmp=ok,p_pa=99349
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=46,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=47,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=48,bmp=ok,p_pa=99341
+EVT t_us=46846579 name=pir_trig
+EVT t_us=46846616 name=pir_handled
+EVT t_us=46846678 name=fsm_motion
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=48,bmp=ok,p_pa=99341
+LOAD pct=0
+I2CBUS,state=fault,errors=3
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=47,bmp=err
+I2C,RECOVER,err=bus,note=lines_low,n=0,fail=22
+MPU,FAULT,err=bus
+I2CBUS,state=serving,rejected=2
+LOAD pct=0
+I2C,RECOVER,ok,n=1,fail=47
+MPU,RECOVER,ok,n=1
+I2CBUS,state=fault,errors=6
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=47,bmp=err
+I2C,RECOVER,err=bus,note=lines_low,n=1,fail=123
+MPU,FAULT,err=bus
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=47,bmp=err
+ENVAO,state=fault,sensor=bmp180
+EVT t_us=54746459 name=pir_trig
+EVT t_us=54746496 name=pir_handled
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=err
+EVT t_us=66041625 name=btn_b1_press
+EVT t_us=66041658 name=btn_b1_handled
+EVT t_us=66062003 name=fsm_lock_request
+EVT,id=8067,t_ms=67771,name=LOCK_ACTIVATED,arg=15000,flash=ok
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+# unknown command 'PING!', HELP for list
+ENV,dht=ok,t_c=22.4,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+EVT,id=8068,t_ms=82772,name=LOCKED,arg=15001,flash=ok
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=46,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=err,bmp=err
+LOAD pct=0
+LOAD pct=0
+ENV,dht=err,bmp=err
+I2CBUS,state=serving,rejected=1334
+ENVAO,state=ok,sensor=bmp180
+LOAD pct=0
+I2C,RECOVER,ok,n=2,fail=5529
+MPU,RECOVER,ok,n=2
+ENV,dht=ok,t_c=22.4,rh=49,bmp=ok,p_pa=99358
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=49,bmp=ok,p_pa=99340
+LOAD pct=0
+LOAD pct=0
+ENV,dht=err,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.6,rh=48,bmp=ok,p_pa=99337
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=48,bmp=ok,p_pa=99337
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=48,bmp=ok,p_pa=99349
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=48,bmp=ok,p_pa=99334
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.5,rh=48,bmp=ok,p_pa=99340
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=48,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=48,bmp=ok,p_pa=99346
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=48,bmp=ok,p_pa=99337
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=48,bmp=ok,p_pa=99337
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=48,bmp=ok,p_pa=99346
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=48,bmp=ok,p_pa=99346
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=48,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=ok,p_pa=99346
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=ok,p_pa=99337
+EVT,id=8069,t_ms=141878,name=TAMPER,arg=15,flash=ok
+EVT t_us=140168613 name=fsm_tamper
+EVT t_us=140169355 name=capture_start
+LOAD pct=0
+LOAD pct=0
+EVT t_us=141835879 name=capture_done
+EVT t_us=141835913 name=flash_wr_start
+ENV,dht=ok,t_c=22.3,rh=47,bmp=ok,p_pa=99340
+LOAD pct=0
+CAM,photo,event=8069,status=ok,cap=ok,capture_us=1663764,store_us=882436,aec=ok
+EVT,id=8070,t_ms=144428,name=PHOTO,arg=1631,ref=8069,flash=ok
+EVT t_us=142718359 name=flash_wr_done
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=ok,p_pa=99346
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=47,bmp=ok,p_pa=99337
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.4,rh=47,bmp=ok,p_pa=99343
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.3,rh=47,bmp=ok,p_pa=99337
+LOAD pct=0
+STATS_BEGIN git=745c88a t_us=151879247 loops=0
+STAT name=loop n=0 min_us=0 avg_us=0 max_us=0
+CPU name=cpu_load windows=148 min_pm=0 avg_pm=0 max_pm=0
+STAT name=fsm n=0 min_us=0 avg_us=0 max_us=0
+POLL name=fsm polls=0 runs=0
+STAT name=buttons n=2 min_us=30 avg_us=34 max_us=37
+POLL name=buttons polls=3 runs=2
+STAT name=security n=7590 min_us=8 avg_us=8 max_us=41
+JITTER name=security period_us=20000 min_us=-1613 max_us=39438 missed=1
+JHIST name=security n=7585 h_lt100us=7535 h_lt1ms=15 h_lt10ms=34 h_lt100ms=1 h_ge100ms=0
+STAT name=env n=0 min_us=0 avg_us=0 max_us=0
+JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0
+JHIST name=env n=0 h_lt100us=0 h_lt1ms=0 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+POLL name=camera polls=0 runs=0
+STAT name=storage n=0 min_us=0 avg_us=0 max_us=0
+POLL name=storage polls=0 runs=0
+STAT name=cmd n=0 min_us=0 avg_us=0 max_us=0
+POLL name=cmd polls=0 runs=0
+STAT name=logger n=0 min_us=0 avg_us=0 max_us=0
+POLL name=logger polls=0 runs=0
+STAT name=btn_b1_lat n=1 min_us=19 avg_us=19 max_us=19
+OVR name=btn_b1 count=0
+STAT name=pir_lat n=2 min_us=24 avg_us=24 max_us=24
+OVR name=pir count=0
+STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+OVR name=mpu count=0
+STAT name=camera n=1 min_us=1663764 avg_us=1663764 max_us=1663764
+STAT name=flash_frame n=1 min_us=882436 avg_us=882436 max_us=882436
+STAT name=evq_wait n=4 min_us=39 avg_us=451 max_us=1671
+EVQ len=8 pending=0 max_depth=0 posted=4 dropped=0
+UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=8
+EVTLOG pending=1 dropped=0
+DIAG name=fsm state=LOCKED ignored=1 cam_rejected=0
+LOAD pct=0
+EVT t_us=151879215 name=uart_cmd_rx
+DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0 irq_lost=0
+DIAG name=security mpu_ok=1 mpu_err=6 mpu_zero=0 lost=0 door_retries=0 door_hold=25
+DIAG name=env dht_err=3 bmp_err=29 warnings=0 post_failed=0
+DIAG name=journal pending=0 max_depth=1 stored=5 unsaved=0 dropped=0 last_seq=8070
+DIAG name=camlink requested=1 rejected=0 ok=1 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+DIAG name=camera accepted=1 rejected=0 stored=1 capture_err=0 store_err=0 pending=0
+DIAG name=capgate windows=1 deferred_logger=78 deferred_env=0 deferred_storage=0 deferred_cmd=0 unguarded=0 late_lines=0
+DIAG name=i2cbus req=6492 err=6 nack=0 rejected=1334 faults=2 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 wait_n=0
+DIAG name=flash req=593 busy=421 err=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 capture_held=0 storage_held=0 wait_n=0
+STACK reserved=4096 used=720 free=3376
+HEAP arena=1468 used=1468 free=0
+STATS_END
+EVT t_us=152032976 name=uart_cmd_tx
+ENV,dht=ok,t_c=22.3,rh=47,bmp=ok,p_pa=99335
+QUEUE Buttons max_used=1/8
+QUEUE I2cBus max_used=1/8
+QUEUE Security max_used=2/12
+QUEUE Lock max_used=1/12
+EVT t_us=152352231 name=uart_cmd_rx
+QUEUE Flash max_used=1/8
+QUEUE Storage max_used=1/16
+QUEUE Console max_used=2/32
+QUEUE Env max_used=1/8
+QUEUE Camera max_used=1/12
+DEFER Console min_free=17/17
+DEFER Console_log min_free=33/33
+DEFER Flash min_free=5/5
+DEFER Storage min_free=16/17
+DEFER Storage_cmd min_free=5/5
+DEFER Camera min_free=1/1
+POOL 1 min_free=44/48
+POOL 2 min_free=7/8
+POOL 3 min_free=10/12
+LOST lines=0 logs=0
+EVT t_us=152353975 name=uart_cmd_tx
+LOAD pct=0
+LOAD pct=0
+ENV,dht=ok,t_c=22.2,rh=47,bmp=ok,p_pa=99340
+LOAD pct=0

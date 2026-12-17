@@ -1,0 +1,300 @@
+2026-12-17T18:03:58.743 +    0.000s # старт запису QP-31-mutex-inv-fa9b86b, порт /dev/ttyACM0 115200 8N1
+2026-12-17T18:03:58.744 +    0.002s k,p_pa=99350
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:58.744 +    0.002s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:58.744 +    0.002s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:58.744 +    0.002s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:03:58.744 +    0.002s LOAD pct=0
+2026-12-17T18:03:59.039 +    0.296s QP31 sec_wait_max_us=112ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:03:59.040 +    0.297s LOAD pct=0
+2026-12-17T18:04:00.060 +    1.318s LOAD pct=0
+2026-12-17T18:04:01.039 +    2.296s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:01.080 +    2.337s LOAD pct=0
+2026-12-17T18:04:02.100 +    3.357s LOAD pct=0
+2026-12-17T18:04:03.039 +    4.296s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:03.120 +    4.377s LOAD pct=0
+2026-12-17T18:04:04.140 +    5.397s LOAD pct=0
+2026-12-17T18:04:05.009 +    6.266s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=500 env_wait_max_us=594 env_wait_avg_us=429 lock_timeouts=0
+2026-12-17T18:04:05.040 +    6.297s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99358
+2026-12-17T18:04:05.160 +    6.418s LOAD pct=0
+2026-12-17T18:04:06.300 +    7.558s LOAD pct=0
+2026-12-17T18:04:07.300 +    8.557s LOAD pct=0
+2026-12-17T18:04:07.339 +    8.596s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:04:08.300 +    9.558s LOAD pct=0
+2026-12-17T18:04:09.300 +   10.558s LOAD pct=0
+2026-12-17T18:04:09.340 +   10.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:10.300 +   11.558s LOAD pct=0
+2026-12-17T18:04:11.300 +   12.558s LOAD pct=0
+2026-12-17T18:04:11.339 +   12.597s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:04:12.300 +   13.558s LOAD pct=0
+2026-12-17T18:04:13.320 +   14.578s LOAD pct=0
+2026-12-17T18:04:13.339 +   14.597s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+2026-12-17T18:04:14.340 +   15.598s LOAD pct=0
+2026-12-17T18:04:15.309 +   16.567s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=1015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:04:15.340 +   16.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:04:15.360 +   16.618s LOAD pct=0
+2026-12-17T18:04:16.380 +   17.638s LOAD pct=0
+2026-12-17T18:04:17.340 +   18.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:04:17.400 +   18.658s LOAD pct=0
+2026-12-17T18:04:18.420 +   19.678s LOAD pct=0
+2026-12-17T18:04:19.340 +   20.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:04:19.440 +   20.698s LOAD pct=0
+2026-12-17T18:04:20.461 +   21.718s LOAD pct=0
+2026-12-17T18:04:21.340 +   22.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:04:21.480 +   22.738s LOAD pct=0
+2026-12-17T18:04:22.500 +   23.758s LOAD pct=0
+2026-12-17T18:04:23.341 +   24.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+2026-12-17T18:04:23.521 +   24.778s LOAD pct=0
+2026-12-17T18:04:24.540 +   25.798s LOAD pct=0
+2026-12-17T18:04:25.309 +   26.567s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=1515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:04:25.341 +   26.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:04:25.561 +   26.818s LOAD pct=0
+2026-12-17T18:04:26.581 +   27.838s LOAD pct=0
+2026-12-17T18:04:27.341 +   28.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:04:27.601 +   28.858s LOAD pct=0
+2026-12-17T18:04:28.621 +   29.878s LOAD pct=0
+2026-12-17T18:04:29.341 +   30.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:04:29.641 +   30.898s LOAD pct=0
+2026-12-17T18:04:30.661 +   31.918s LOAD pct=0
+2026-12-17T18:04:31.341 +   32.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+2026-12-17T18:04:31.681 +   32.938s LOAD pct=0
+2026-12-17T18:04:32.701 +   33.959s LOAD pct=0
+2026-12-17T18:04:33.341 +   34.598s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:33.721 +   34.979s LOAD pct=0
+2026-12-17T18:04:34.746 +   36.004s LOAD pct=0
+2026-12-17T18:04:35.310 +   36.568s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=2015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:04:35.342 +   36.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:04:35.761 +   37.018s LOAD pct=0
+2026-12-17T18:04:36.781 +   38.039s LOAD pct=0
+2026-12-17T18:04:37.341 +   38.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:37.801 +   39.059s LOAD pct=0
+2026-12-17T18:04:38.821 +   40.079s LOAD pct=0
+2026-12-17T18:04:39.341 +   40.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:39.843 +   41.100s LOAD pct=0
+2026-12-17T18:04:40.861 +   42.119s LOAD pct=0
+2026-12-17T18:04:41.341 +   42.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:41.881 +   43.139s LOAD pct=0
+2026-12-17T18:04:42.901 +   44.159s LOAD pct=0
+2026-12-17T18:04:43.341 +   44.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+2026-12-17T18:04:43.921 +   45.179s LOAD pct=0
+2026-12-17T18:04:44.944 +   46.201s LOAD pct=0
+2026-12-17T18:04:45.310 +   46.568s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=2515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:04:45.342 +   46.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:04:45.961 +   47.219s LOAD pct=0
+2026-12-17T18:04:46.981 +   48.239s LOAD pct=0
+2026-12-17T18:04:47.341 +   48.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:48.301 +   49.559s LOAD pct=0
+2026-12-17T18:04:49.302 +   50.559s LOAD pct=0
+2026-12-17T18:04:49.341 +   50.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:04:50.303 +   51.561s LOAD pct=0
+2026-12-17T18:04:51.302 +   52.559s LOAD pct=0
+2026-12-17T18:04:51.341 +   52.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:04:52.302 +   53.559s LOAD pct=0
+2026-12-17T18:04:53.302 +   54.559s LOAD pct=0
+2026-12-17T18:04:53.341 +   54.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:04:54.302 +   55.560s LOAD pct=0
+2026-12-17T18:04:55.302 +   56.559s LOAD pct=0
+2026-12-17T18:04:55.311 +   56.569s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=3015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:04:55.342 +   56.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:56.302 +   57.559s LOAD pct=0
+2026-12-17T18:04:57.302 +   58.559s LOAD pct=0
+2026-12-17T18:04:57.341 +   58.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:04:58.302 +   59.559s LOAD pct=0
+2026-12-17T18:04:59.302 +   60.560s LOAD pct=0
+2026-12-17T18:04:59.342 +   60.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:00.302 +   61.560s LOAD pct=0
+2026-12-17T18:05:01.302 +   62.560s LOAD pct=0
+2026-12-17T18:05:01.342 +   62.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:05:02.302 +   63.560s LOAD pct=0
+2026-12-17T18:05:03.302 +   64.560s LOAD pct=0
+2026-12-17T18:05:03.342 +   64.599s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:04.302 +   65.559s LOAD pct=0
+2026-12-17T18:05:05.311 +   66.569s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=3515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:05:05.322 +   66.579s LOAD pct=0
+2026-12-17T18:05:05.343 +   66.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:06.342 +   67.600s LOAD pct=0
+2026-12-17T18:05:07.342 +   68.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99344
+2026-12-17T18:05:07.362 +   68.619s LOAD pct=0
+2026-12-17T18:05:08.382 +   69.640s LOAD pct=0
+2026-12-17T18:05:09.342 +   70.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:09.402 +   70.659s LOAD pct=0
+2026-12-17T18:05:10.423 +   71.680s LOAD pct=0
+2026-12-17T18:05:11.342 +   72.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+2026-12-17T18:05:11.443 +   72.701s LOAD pct=0
+2026-12-17T18:05:12.462 +   73.720s LOAD pct=0
+2026-12-17T18:05:13.342 +   74.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:13.482 +   74.740s LOAD pct=0
+2026-12-17T18:05:14.502 +   75.760s LOAD pct=0
+2026-12-17T18:05:15.311 +   76.569s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=4015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:05:15.343 +   76.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:15.528 +   76.786s LOAD pct=0
+2026-12-17T18:05:16.542 +   77.800s LOAD pct=0
+2026-12-17T18:05:17.342 +   78.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:17.563 +   78.820s LOAD pct=0
+2026-12-17T18:05:18.583 +   79.840s LOAD pct=0
+2026-12-17T18:05:19.343 +   80.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+2026-12-17T18:05:19.603 +   80.860s LOAD pct=0
+2026-12-17T18:05:20.628 +   81.885s LOAD pct=0
+2026-12-17T18:05:21.342 +   82.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:05:21.643 +   82.900s LOAD pct=0
+2026-12-17T18:05:22.663 +   83.920s LOAD pct=0
+2026-12-17T18:05:23.343 +   84.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+2026-12-17T18:05:23.683 +   84.940s LOAD pct=0
+2026-12-17T18:05:24.703 +   85.960s LOAD pct=0
+2026-12-17T18:05:25.312 +   86.570s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=4515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:05:25.343 +   86.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:25.723 +   86.980s LOAD pct=0
+2026-12-17T18:05:26.743 +   88.000s LOAD pct=0
+2026-12-17T18:05:27.342 +   88.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:05:27.763 +   89.020s LOAD pct=0
+2026-12-17T18:05:28.783 +   90.041s LOAD pct=0
+2026-12-17T18:05:29.343 +   90.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99338
+2026-12-17T18:05:29.803 +   91.061s LOAD pct=0
+2026-12-17T18:05:30.823 +   92.080s LOAD pct=0
+2026-12-17T18:05:31.343 +   92.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:31.843 +   93.100s LOAD pct=0
+2026-12-17T18:05:32.863 +   94.120s LOAD pct=0
+2026-12-17T18:05:33.343 +   94.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:33.883 +   95.141s LOAD pct=0
+2026-12-17T18:05:34.903 +   96.161s LOAD pct=0
+2026-12-17T18:05:35.313 +   96.570s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=5015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:05:35.344 +   96.602s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:05:35.923 +   97.181s LOAD pct=0
+2026-12-17T18:05:36.943 +   98.201s LOAD pct=0
+2026-12-17T18:05:37.343 +   98.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:37.963 +   99.221s LOAD pct=0
+2026-12-17T18:05:38.983 +  100.241s LOAD pct=0
+2026-12-17T18:05:39.343 +  100.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:40.303 +  101.561s LOAD pct=0
+2026-12-17T18:05:41.305 +  102.563s LOAD pct=0
+2026-12-17T18:05:41.343 +  102.600s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:42.303 +  103.561s LOAD pct=0
+2026-12-17T18:05:43.303 +  104.561s LOAD pct=0
+2026-12-17T18:05:43.343 +  104.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:44.304 +  105.561s LOAD pct=0
+2026-12-17T18:05:45.304 +  106.561s LOAD pct=0
+2026-12-17T18:05:45.314 +  106.571s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=5515 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:05:45.344 +  106.602s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:46.304 +  107.562s LOAD pct=0
+2026-12-17T18:05:47.303 +  108.561s LOAD pct=0
+2026-12-17T18:05:47.343 +  108.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99341
+2026-12-17T18:05:48.304 +  109.561s LOAD pct=0
+2026-12-17T18:05:49.304 +  110.561s LOAD pct=0
+2026-12-17T18:05:49.344 +  110.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:50.304 +  111.562s LOAD pct=0
+2026-12-17T18:05:51.304 +  112.562s LOAD pct=0
+2026-12-17T18:05:51.343 +  112.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:52.304 +  113.561s LOAD pct=0
+2026-12-17T18:05:53.304 +  114.562s LOAD pct=0
+2026-12-17T18:05:53.343 +  114.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:05:54.304 +  115.562s LOAD pct=0
+2026-12-17T18:05:55.304 +  116.562s LOAD pct=0
+2026-12-17T18:05:55.313 +  116.571s QP31 sec_wait_max_us=1802 sec_wait_avg_us=1596 sec_n=6015 env_wait_max_us=594 env_wait_avg_us=428 lock_timeouts=0
+2026-12-17T18:05:55.345 +  116.602s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:05:56.304 +  117.562s LOAD pct=0
+2026-12-17T18:05:57.324 +  118.581s LOAD pct=0
+2026-12-17T18:05:57.344 +  118.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:05:58.344 +  119.602s LOAD pct=0
+2026-12-17T18:05:58.745 +  120.003s > STATS
+2026-12-17T18:05:58.755 +  120.013s STATS_BEGIN git=fa9b86b t_us=123761248 loops=0
+2026-12-17T18:05:58.759 +  120.016s STAT name=loop n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.763 +  120.021s CPU name=cpu_load windows=121 min_pm=0 avg_pm=0 max_pm=0
+2026-12-17T18:05:58.767 +  120.025s STAT name=fsm n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.770 +  120.027s POLL name=fsm polls=0 runs=0
+2026-12-17T18:05:58.774 +  120.032s STAT name=buttons n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.777 +  120.035s POLL name=buttons polls=1 runs=0
+2026-12-17T18:05:58.781 +  120.039s STAT name=security n=6187 min_us=8 avg_us=8 max_us=21
+2026-12-17T18:05:58.787 +  120.045s JITTER name=security period_us=20000 min_us=-6 max_us=6 missed=0
+2026-12-17T18:05:58.795 +  120.053s JHIST name=security n=6186 h_lt100us=6186 h_lt1ms=0 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+2026-12-17T18:05:58.800 +  120.057s STAT name=env n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.805 +  120.062s JITTER name=env period_us=2000000 min_us=0 max_us=0 missed=0
+2026-12-17T18:05:58.812 +  120.069s JHIST name=env n=0 h_lt100us=0 h_lt1ms=0 h_lt10ms=0 h_lt100ms=0 h_ge100ms=0
+2026-12-17T18:05:58.815 +  120.073s STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.819 +  120.076s POLL name=camera polls=0 runs=0
+2026-12-17T18:05:58.822 +  120.080s STAT name=storage n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.826 +  120.083s POLL name=storage polls=0 runs=0
+2026-12-17T18:05:58.829 +  120.087s STAT name=cmd n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.832 +  120.090s POLL name=cmd polls=0 runs=0
+2026-12-17T18:05:58.836 +  120.094s STAT name=logger n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.839 +  120.097s POLL name=logger polls=0 runs=0
+2026-12-17T18:05:58.844 +  120.102s STAT name=btn_b1_lat n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.846 +  120.104s OVR name=btn_b1 count=0
+2026-12-17T18:05:58.851 +  120.108s STAT name=pir_lat n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.852 +  120.110s OVR name=pir count=0
+2026-12-17T18:05:58.856 +  120.114s STAT name=mpu_lat n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.858 +  120.116s OVR name=mpu count=0
+2026-12-17T18:05:58.864 +  120.121s STAT name=camera n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.867 +  120.125s STAT name=flash_frame n=0 min_us=0 avg_us=0 max_us=0
+2026-12-17T18:05:58.872 +  120.130s STAT name=evq_wait n=1 min_us=1653 avg_us=1653 max_us=1653
+2026-12-17T18:05:58.878 +  120.135s EVQ len=8 pending=0 max_depth=0 posted=1 dropped=0
+2026-12-17T18:05:58.880 +  120.138s EVT t_us=123761215 name=uart_cmd_rx
+2026-12-17T18:05:58.885 +  120.143s UART rx_overrun=0 cmd_overflow=0 cmd_dropped=0 rx_peak=8
+2026-12-17T18:05:58.888 +  120.146s EVTLOG pending=1 dropped=0
+2026-12-17T18:05:58.892 +  120.150s DIAG name=fsm state=UNLOCKED ignored=0 cam_rejected=0
+2026-12-17T18:05:58.900 +  120.158s DIAG name=buttons dropped=0 late=0 key_lost=0 key_burst=0 edges=0/0/0/0 irq_lost=0
+2026-12-17T18:05:58.907 +  120.165s DIAG name=security mpu_ok=1 mpu_err=0 mpu_zero=0 lost=0 door_retries=0 door_hold=0
+2026-12-17T18:05:58.913 +  120.170s DIAG name=env dht_err=0 bmp_err=0 warnings=0 post_failed=0
+2026-12-17T18:05:58.920 +  120.178s DIAG name=journal pending=0 max_depth=1 stored=1 unsaved=0 dropped=0 last_seq=8172
+2026-12-17T18:05:58.928 +  120.186s DIAG name=camlink requested=0 rejected=0 ok=0 failed=0 timeouts=0 unknown=0 no_id=0 pending=0
+2026-12-17T18:05:58.935 +  120.193s DIAG name=camera accepted=0 rejected=0 stored=0 capture_err=0 store_err=0 pending=0
+2026-12-17T18:05:58.947 +  120.204s DIAG name=capgate windows=0 deferred_logger=0 deferred_env=0 deferred_storage=0 deferred_cmd=0 unguarded=0 late_lines=0
+2026-12-17T18:05:58.955 +  120.213s DIAG name=i2cbus req=0 err=0 nack=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 wait_n=0
+2026-12-17T18:05:58.968 +  120.225s DIAG name=flash req=2 busy=0 err=0 rejected=0 faults=0 wait_avg_us=0 wait_max_us=0 lock_timeouts=0 capture_held=0 storage_held=0 wait_n=0
+2026-12-17T18:05:58.971 +  120.229s STACK reserved=4096 used=720 free=3376
+2026-12-17T18:05:58.975 +  120.232s HEAP arena=1468 used=1468 free=0
+2026-12-17T18:05:58.975 +  120.233s STATS_END
+2026-12-17T18:05:58.978 +  120.236s EVT t_us=123906176 name=uart_cmd_tx
+2026-12-17T18:05:59.181 +  120.438s > TASKS
+2026-12-17T18:05:59.308 +  120.565s TASKS_BEGIN total=12097845411
+2026-12-17T18:05:59.312 +  120.570s TASK name=Buttons prio=9 runtime=164806405 pct=1.4
+2026-12-17T18:05:59.316 +  120.574s TASK name=I2cBus prio=8 runtime=1333 pct=0.0
+2026-12-17T18:05:59.320 +  120.578s TASK name=Security prio=7 runtime=992498037 pct=8.2
+2026-12-17T18:05:59.325 +  120.582s TASK name=Lock prio=6 runtime=5925 pct=0.0
+2026-12-17T18:05:59.329 +  120.587s TASK name=Flash prio=5 runtime=39039 pct=0.0
+2026-12-17T18:05:59.333 +  120.591s TASK name=Storage prio=4 runtime=20350 pct=0.0
+2026-12-17T18:05:59.337 +  120.595s TASK name=hog prio=4 runtime=3006925598 pct=24.9
+2026-12-17T18:05:59.342 +  120.600s TASK name=Console prio=3 runtime=32881498 pct=0.3
+2026-12-17T18:05:59.347 +  120.604s TASK name=Env prio=2 runtime=35199382 pct=0.3
+2026-12-17T18:05:59.351 +  120.608s TASK name=qp31 prio=2 runtime=349968 pct=0.0
+2026-12-17T18:05:59.354 +  120.612s TASK name=Camera prio=1 runtime=3646414 pct=0.0
+2026-12-17T18:05:59.358 +  120.616s TASK name=IDLE prio=0 runtime=7861405593 pct=65.0
+2026-12-17T18:05:59.359 +  120.617s TASKS_END
+2026-12-17T18:05:59.364 +  120.621s EVT t_us=124316933 name=uart_cmd_rx
+2026-12-17T18:05:59.366 +  120.624s EVT t_us=124319718 name=uart_cmd_tx
+2026-12-17T18:05:59.370 +  120.628s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99350
+2026-12-17T18:05:59.372 +  120.629s LOAD pct=0
+2026-12-17T18:06:00.385 +  121.642s LOAD pct=0
+2026-12-17T18:06:01.347 +  122.605s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99347
+2026-12-17T18:06:01.404 +  122.661s LOAD pct=0
+2026-12-17T18:06:02.209 +  123.466s > QSTAT
+2026-12-17T18:06:02.307 +  123.564s QUEUE Buttons max_used=1/8
+2026-12-17T18:06:02.309 +  123.566s QUEUE I2cBus max_used=0/8
+2026-12-17T18:06:02.312 +  123.569s QUEUE Security max_used=1/12
+2026-12-17T18:06:02.314 +  123.571s QUEUE Lock max_used=1/12
+2026-12-17T18:06:02.317 +  123.574s QUEUE Flash max_used=1/8
+2026-12-17T18:06:02.318 +  123.576s QUEUE Storage max_used=1/16
+2026-12-17T18:06:02.322 +  123.579s QUEUE Console max_used=2/32
+2026-12-17T18:06:02.324 +  123.581s QUEUE Env max_used=1/8
+2026-12-17T18:06:02.326 +  123.583s QUEUE Camera max_used=1/12
+2026-12-17T18:06:02.329 +  123.586s DEFER Console min_free=17/17
+2026-12-17T18:06:02.332 +  123.589s DEFER Console_log min_free=33/33
+2026-12-17T18:06:02.334 +  123.591s DEFER Flash min_free=5/5
+2026-12-17T18:06:02.337 +  123.594s DEFER Storage min_free=16/17
+2026-12-17T18:06:02.339 +  123.596s DEFER Storage_cmd min_free=5/5
+2026-12-17T18:06:02.342 +  123.599s DEFER Camera min_free=1/1
+2026-12-17T18:06:02.344 +  123.601s POOL 1 min_free=43/48
+2026-12-17T18:06:02.345 +  123.602s POOL 2 min_free=7/8
+2026-12-17T18:06:02.347 +  123.604s POOL 3 min_free=11/12
+2026-12-17T18:06:02.349 +  123.606s LOST lines=0 logs=0
+2026-12-17T18:06:02.352 +  123.609s EVT t_us=127316932 name=uart_cmd_rx
+2026-12-17T18:06:02.355 +  123.613s EVT t_us=127318569 name=uart_cmd_tx
+2026-12-17T18:06:02.424 +  123.681s LOAD pct=0
+2026-12-17T18:06:03.344 +  124.601s ENV,dht=ok,t_c=21.5,rh=49,bmp=ok,p_pa=99353
+2026-12-17T18:06:03.444 +  124.702s LOAD pct=0
+2026-12-17T18:06:04.465 +  125.722s LOAD pct=0
+2026-12-17T18:06:05.220 +  126.477s # кінець запису: 295 рядків, git=?
