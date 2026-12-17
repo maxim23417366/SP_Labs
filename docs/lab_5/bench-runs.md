@@ -68,6 +68,26 @@
 | Голодування A (23) | `QP-23-busy-short` | 1,2 хв | `PING 1` у вікні | **PASS**: `QP23 done windows=10`, без перезапуску; джитер `security` до +100 мс, `missed=10`; `QUEUE Security` 6/12; `Busy` 3,9 % CPU |
 | Голодування B (23) | `QP-23-busy-long` | 1 хв | без дій | **PASS**: `FATAL q_error module=qf_port id=630` на 30,2 с (переповнення черги `Security`), перезапуск |
 | Тік 1000 Гц (26) | `QP-26-tick1000` | 2,5 хв | B1 → LOCKED, PIR, код | **PASS**: `LOCKED arg=15001`; зйомка 1,54 с; запис кадру 0,91 с; джитер `security` max +29 мс, `missed=1`; `IDLE` 89,1 % |
+
+## 6. Сценарії §9.3 (M06)
+
+Збірки: CI-артефакт `qp-scenarios-fa9b86b`; 37 і 38 — звичайна прошивка `745c88a`. Логи: `docs/metrics/qp/`. 
+Прогони скорочені за погодженим планом (міні-S3 3 хв замість S3, 2 хв замість S1, 37 без S2), аналізатор не використовувався.
+
+| Сценарій | Збірка | Тривалість | Дії | Результат |
+|---|---|---|---|---|
+| 31 A — м'ютекс | `QP-31-mutex` | 3 хв | LOCKED, 6 тривог, UART 20 Гц | **PASS**: очікування шини `Security` max 11,3 мс, avg 1,6 мс (росте під час перетворення BMP180 і зйомки); джитер `security` до +43 мс, `missed=7`; `lock_timeouts=0` |
+| 31 B — м'ютекс + `hog` | `QP-31-mutex-inv` | 2 хв | без дій | **PASS (поведінку записано)**: `hog` 24,9 % CPU, очікування max 1,8 мс — без інверсії (м'ютекс FreeRTOS з успадкуванням пріоритету); `Security` 8,2 % CPU (обмін I²C у своїй задачі) |
+| 31 C — власник + `hog` | `QP-31-owner-inv` | 2 хв | без дій | **PASS**: `hog` 24,7 % CPU, очікування max 1,67 мс (один обмін), `Security` 0,4 % CPU |
+| 32 A — блокування в `Storage` | `QP-32-storage-block` | 3 хв | LOCKED, 10 тривог, UART 20 Гц | **PASS (поведінку записано)**: `QUEUE Storage` max 2/16, `DEFER Storage` 16/17, журнал `dropped=0`; на такому темпі черга тримає |
+| 32 B — 5 мс в `I2cBus` | `QP-32-bus-wait` | 2 хв | без дій | **PASS (поведінку записано)**: джитер `security` до +1,5 мс, `missed=0`; `QUEUE I2cBus` 1/8; `err=0` |
+| 33 A — кадр одним кроком | `QP-33-capture-one-step` | 2 хв | LOCKED, 6 тривог | **не відтворено**: `pir_trig → cam_cancel` 200,8 мс, `cam_cancel → cam_stopped` 0,7 мс — `CANCEL` приходить під час очікування VSYNC (камера ≈ 1 кадр/с), довгий крок не починається; джитер `security` max +5,8 мс. Потрібен `CAM_TIMEOUT` > ≈ 1,2 с (зміна збірки, H06) |
+| 33 B — 30 мс в `Lock` | `QP-33-lock-30ms` | 2 хв | LOCKED, 13 разів B1 | **PASS**: `evq_wait` max 24,7 мс; відлік `LOCKED arg=15025` (+25 мс); `btn_b1_lat` max 2,2 мс |
+| 35 B — пул з ISR | `QP-35-pool-isr` | 1 хв | 30 с хаотично кнопки коду | **PASS**: `isr_new_null=39`, без `Q_onError`; `key_lost=0`, `dropped=0`, `irq_lost=0` |
+| 36 — неочікувана подія | `QP-36-late-done` | 2 хв | LOCKED, 7 тривог | **PASS**: 7 × `PHOTO_ERR arg=4`, жодного `PHOTO`; `camlink timeouts=7 unknown=7` — усі запізнілі `CAPTURE_DONE` відкинуто |
+| 37 — відмова MPU-6050 | звичайна (`QP-37-gy521`) | 2 хв | LOCKED, VCC GY-521 знято на 30 с | **PASS**: `MPU,FAULT` → `MPU,RECOVER,ok`; `MOTION` у вікні працює; час до fault і до відновлення не виміряно (без міток дій) |
+| 38 — збій шини | звичайна (`QP-38-i2c-fail`) | 2 хв | SDA → GND 30 с, B1 у вікні | **PASS**: `I2CBUS,state=fault` після 3 помилок; `rejected=1334` без зависань; B1 оброблено (`LOCK_ACTIVATED`); після зняття перемички `serving` за ≈ 0,1 с, MPU відновлено за 1 с. `PING 1` у вікні не надіслано |
+| 34 A / B, 35 A | — | — | — | див. §5 (M05) і `flood100-qp` (§2) |
 | Тік 200 Гц (26) | `QP-26-tick200` | 2,5 хв | те саме | **PASS**: `LOCKED arg=15006`; запис кадру 2,11 с (опитування Flash 5 мс замість 1 мс); джитер `security` max +40 мс, `missed=2`; `IDLE` 88,1 % |
 | Черга (24 → 34 A) | `QP-34-line-assert` | 1 хв | пачки по 50 `PING` кожні 10 с | **PASS**: на кожній пачці `FATAL q_error module=qf_port id=630`, перезапуск |
 | Пул (25 → 35 A) | `QP-35-pool-task` | 1 хв | без дій | **PASS**: одразу на старті `FATAL q_error module=qf_dyn id=630 sig=8 name=BUS_DONE`, цикл перезапусків — пул з 1 блоку вичерпано першим обміном I²C |
