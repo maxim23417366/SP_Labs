@@ -1,0 +1,156 @@
+@startuml s3-sequence
+' sequence: сигнали — firmware/App/ao.h
+title S3: удар і набір коду під час зйомки кадру (прошивка 745c88a, час — мітки DWT)
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow false
+
+participant "ISR" as ISR #FFF3D6
+participant "Buttons (9)" as Buttons
+participant "I2cBus (8)" as I2cBus
+participant "Security (7)" as Security
+participant "Lock (6)" as Lock
+participant "Flash (5)" as Flash
+participant "Storage (4)" as Storage
+participant "Camera (1)" as Camera
+
+== А. Удар під час зйомки — прогін S3-qp, t = 0 — capture_start ==
+
+Security -> Lock : TAMPER\nt = −1,04 мс
+activate Lock
+Lock -> Storage : LOG {TAMPER}
+deactivate Lock
+activate Storage
+Storage -> Lock : LOG_ID
+activate Lock
+Lock -> Camera : CAPTURE_REQ
+activate Camera #D9D9D9
+note right of Lock : armed → alarm
+deactivate Lock
+deactivate Storage
+note right of Camera : t = 0: capture_start,\nпошук VSYNC порціями ≤ 0,5 мс
+Camera -> Camera : CHUNK
+
+ISR -> Security : PIR_EDGE (переривання MPU_INT)\nt = 859,74 мс
+deactivate Camera
+activate Security
+note right of Security : оброблено за 39 мкс
+note right of Camera : витіснено
+deactivate Security
+activate Camera #D9D9D9
+Camera -> Camera : CHUNK — кадр почався
+Camera --> Storage : CAPTURE_WIN_OPEN\n(також Env)
+note right of Camera : searching → lines, вікно зйомки:\nпріоритет задачі 10, лінія за крок (≈ 1,7 мс);\nінші AO працюють між лініями.\nПочаток — приблизно t = 1 010 мс (оцінка:\nкінець кадру мінус ≈ 1,04 с ліній)
+deactivate Camera
+
+ISR -> Security : SEC_TICK (тік, період 20 мс)
+activate Security
+Security -> I2cBus : BUS_REQ
+deactivate Security
+activate I2cBus
+I2cBus -> Security : BUS_DONE
+deactivate I2cBus
+activate Security
+Security -> Lock : TAMPER (другий удар)
+deactivate Security
+activate Lock
+note right of Lock : t = 1 108,52 мс, стан alarm:\nкадр уже знімається
+Lock -> Storage : LOG {TAMPER}
+deactivate Lock
+activate Storage
+Storage -> Lock : LOG_ID
+activate Lock
+Lock -> Storage : LOG {PHOTO_ERR, REJECTED}
+deactivate Lock
+note right of Storage : запис у W25Q64 — після\nзакриття вікна зйомки
+deactivate Storage
+
+ISR -> Camera : LINE_DUE (тік)
+activate Camera #D9D9D9
+note right of Camera : продовження з наступної лінії
+... решта ліній ...
+Camera --> Flash : CAPTURE_WIN_CLOSE\n(також Storage, Env)
+note right of Camera : t = 2 047,61 мс: capture_done,\nпріоритет знову 1
+Camera -> Flash : FLASH_REQ\nt = 2 047,64 мс
+deactivate Camera
+activate Flash
+Flash -> Camera : FLASH_DONE
+deactivate Flash
+activate Camera #D9D9D9
+... стирання і сторінки: FLASH_REQ / FLASH_DONE, між ними FLASH_POLL ...
+Camera -> Lock : CAPTURE_DONE\nt = 2 952,71 мс
+deactivate Camera
+activate Lock
+note right of Lock : alarm → armed
+Lock -> Storage : LOG {PHOTO}
+deactivate Lock
+
+== Б. Набір коду під час зйомки — прогін M03_E1, t = 0 — capture_start ==
+
+ISR -> Buttons : BTN_EDGE (1-ша кнопка)\nt = −3,46 мс
+activate Buttons
+note right of Buttons : idle → debouncing,\nBTN_TIMEOUT через 20 мс
+deactivate Buttons
+note right of Camera : t = 0: capture_start\n(кадр тривоги TAMPER)
+activate Camera #D9D9D9
+Camera -> Camera : CHUNK
+ISR -> Buttons : BTN_TIMEOUT (тік)\nt = 17,50 мс
+deactivate Camera
+activate Buttons
+deactivate Buttons
+||5||
+activate Camera #D9D9D9
+Camera -> Camera : CHUNK
+ISR -> Buttons : BTN_EDGE (2-га кнопка)\nt = 909,21 мс
+deactivate Camera
+activate Buttons
+deactivate Buttons
+||5||
+activate Camera #D9D9D9
+Camera -> Camera : CHUNK
+ISR -> Buttons : BTN_TIMEOUT (тік)\nt = 929,50 мс
+deactivate Camera
+activate Buttons
+deactivate Buttons
+||5||
+activate Camera #D9D9D9
+note right of Camera : вікно зйомки: лінія за крок
+Camera -> Camera : LINE_DUE (часова)
+ISR -> Buttons : BTN_EDGE (3-тя кнопка)\nt = 1 840,05 мс
+deactivate Camera
+activate Buttons
+deactivate Buttons
+||5||
+activate Camera #D9D9D9
+Camera -> Camera : LINE_DUE (часова)
+ISR -> Buttons : BTN_TIMEOUT (тік)\nt = 1 865,21 мс
+deactivate Camera
+activate Buttons
+deactivate Buttons
+||5||
+activate Camera #D9D9D9
+note right of Camera : t = 2 036,98 мс: capture_done,\nдалі запис кадру через Flash (як у А)
+deactivate Camera
+ISR -> Buttons : BTN_EDGE (4-та кнопка)\nt = 2 737,60 мс
+activate Buttons
+deactivate Buttons
+ISR -> Buttons : BTN_TIMEOUT (тік)\nt = 2 758,50 мс
+activate Buttons
+Buttons -> Lock : CODE_WRONG\nt = 2 758,57 мс
+deactivate Buttons
+activate Lock
+note right of Lock : лишається LOCKED
+Lock -> Storage : LOG {WRONG_CODE}
+deactivate Lock
+Camera -> Lock : CAPTURE_DONE\nt = 2 954,58 мс
+activate Lock
+Lock -> Storage : LOG {PHOTO}
+deactivate Lock
+
+legend bottom
+Смуга — RTC-крок AO; розрив смуги Camera — її витіснено або вона чекає LINE_DUE.
+Суцільна стрілка — QACTIVE_POST або подія з ISR, пунктирна — QACTIVE_PUBLISH.
+Час підписано лише там, де в лозі є мітка EVT; решта стрілок — порядок за кодом.
+Числа в дужках — пріоритет. Console і Env не показано.
+endlegend
+@enduml

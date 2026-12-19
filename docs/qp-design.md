@@ -185,42 +185,71 @@ locked                       entry: серво LOCK, LOG LOCKED
 `CAPTURE_DONE` у `unlocked` / `armed` — явно ігнорується (запізнілий кадр, сценарій 9.3.6). Чи знімати кадр на тривогу
 поза `LOCKED` — як у ЛР3–ЛР4 (не знімає), K03 звіряє з `sl_fsm.c`.
 
-### 5.2. Сигнали
+### 5.2. Таблиця подій
 
-Публіковані (`< MAX_PUB_SIG`, `QActive_subscribe`):
+Імена — як у `enum Signals` (`firmware/App/ao.h`), без `_SIG`; типи подій — `ao_events.h`, `ao_lock.h`. Хто кому
+надсилає — на діаграмі [`statecharts/interaction.svg`](statecharts/interaction.svg). Динамічна подія береться з пулу:
+1 — малі події, 2 — `LineEvt`, 3 — `LogLineEvt`. «Із запасом» — `Q_NEW_X` / `QACTIVE_POST_X`: без місця подію не
+надсилають, а рахують; без запасу нестача місця — `Q_onError`.
 
-| Сигнал | Хто публікує | Підписники | Параметри |
-|---|---|---|---|
-| `CAPTURE_WIN_OPEN`, `CAPTURE_WIN_CLOSE` | `Camera` | `Env` (відкладає `TICK`); `TBD_`: `Storage`, `Console`, якщо стенд покаже `late_lines` | — (статичні) |
+**Публіковані** (`QACTIVE_PUBLISH`, сигнали `< MAX_PUB_SIG`):
 
-Решта — пряме надсилання (`QACTIVE_POST`, у потоках даних `QACTIVE_POST_X` з запасом):
+| Сигнал | Хто надсилає | Хто отримує | Параметри | Подія | З ISR? |
+|---|---|---|---|---|:-:|
+| `CAPTURE_WIN_OPEN` | `Camera` | `Env`, `Storage` | — | статична | ні |
+| `CAPTURE_WIN_CLOSE` | `Camera` | `Env`, `Storage`, `Flash` | — | статична | ні |
+| `SERVO_MOVED` | `Lock` | `Security` | — | статична | ні |
 
-| Сигнал | Від → до | Тип події | З ISR? |
-|---|---|---|:-:|
-| `B1` | EXTI15_10 (PC13) → `Buttons` | статична | так |
-| `KEY_EDGE` | EXTI1 / 4 / 9_5 (кнопки 1–4) → `Buttons` | `KeyEdgeEvt {btn, t_cyc, t_ms}` — 20 Б, `Q_NEW_X_FROM_ISR`, запас `TBD_` 4 | так |
-| `KEY1_BURST` … `KEY4_BURST` | ISR кнопки → `Buttons`, коли пул / черга без запасу | статична (повторне надсилання тієї самої статичної події дозволене) | так |
-| `PIR` | EXTI0 (PA0) → `Security` | статична | так |
-| `MPU_INT` | EXTI9_5 (PB5) → `Security` (переривання датчика не ввімкнене — місце лишено, як у ЛР4) | статична | так |
-| `LINE` | DMA1 Stream5 HT / TC, USART2 IDLE → `Console` | `LineEvt {len, text[TBD_ 80]}`, `QACTIVE_POST_X_FROM_ISR` | так |
-| `LOCK_REQ` | `Buttons` → `Lock` | статична | — |
-| `CTX_PING` | `Console` (`OSCOST CTX`, лише збірка `SL_OS_COST=1`) → `Lock`: мітка DWT, стан не змінює | статична | — |
-| `CODE_OK`, `CODE_WRONG` | `Buttons` → `Lock` | `CodeEvt {arg}` — 12 Б (`arg` як у ЛР3) | — |
-| `MOTION`, `TAMPER`, `DOOR_OPEN`, `DOOR_CLOSED` | `Security` → `Lock` | `SecEvt {arg, t_cyc}` — 16 Б | — |
-| `BUS_REQ` / `BUS_DONE` | клієнт ↔ `I2cBus` | §4.1 | — |
-| `FLASH_REQ` / `FLASH_DONE` | клієнт ↔ `Flash` | §4.2 | — |
-| `LOG` / `LOG_ID` | клієнт ↔ `Storage` | §4.4 | — |
-| `LOG_CMD` | `Console` → `Storage` | `CmdEvt {op, arg}` | — |
-| `LOG_LINE` | усі → `Console` | §4.3 | — |
-| `CAPTURE_REQ` | `Lock` → `Camera` | `CaptureReqEvt {alarm_id}` | — |
-| `CANCEL` | `Lock` → `Camera` (тайм-аут) | статична | — |
-| `CAPTURE_DONE` | `Camera` → `Lock` | `CaptureDoneEvt {alarm_id, frame_id, status}` | — |
-| `CAM_CMD` | `Console` → `Camera` | `CmdEvt {op (TEST / LOAD / REG / SKIP / EXPORT / PATTERN), arg}` | — |
-| `CHUNK` | `Camera` → собі | статична | — |
-| часові: `TIMEOUT` (`Buttons`), `TICK` (`Security` 20 мс, `Env` 2 с), `EXIT_TIMEOUT` 15 с, `CAM_TIMEOUT` 10 с (`Lock`), `RECOVER` 10 мс (`I2cBus`), `POLL` 1 мс (`Storage`, `Camera`), `CONV` (`Env`), `TX_POLL` (`Console`), `LINE_DUE`, `OP_TIMEOUT` (`Camera`) | ядро QF → свій AO | `QTimeEvt` у структурі AO | хук тіку |
+**Пряме надсилання** (`QACTIVE_POST` та варіанти):
 
-`ENV_WARNING` у ЛР3 ходив через `qFsm`, але засувкою не керує (FR-14) — у ЛР5 `Env` шле його одразу як `LOG` у
-`Storage`, без `Lock`.
+| Сигнал | Хто надсилає | Хто отримує | Параметри | Подія | З ISR? |
+|---|---|---|---|---|:-:|
+| `BTN_EDGE` | EXTI B1 (PC13) і кнопок 1–4 | `Buttons` | — (фронти — у кільці `key_edges`) | статична, із запасом | так |
+| `PIR_EDGE` | EXTI0 (PIR), EXTI9_5 (`MPU_INT`) | `Security` | — (час — у мітках `ev_mark`) | статична, із запасом | так |
+| `LINE` | USART2 IDLE, DMA1 Stream5 | `Console` | `LineEvt {kind, text[48]}` | динамічна, пул 2, із запасом | так |
+| `TX_SPACE` | USART2 (місце в кільці TX) | `Console` | — | статична, із запасом | так |
+| `LOCK_REQ` | `Buttons` | `Lock` | `LockEvt {arg, t_cycles, type}`; `arg` — час B1, мс | динамічна, пул 1, із запасом | ні |
+| `CODE_OK`, `CODE_WRONG` | `Buttons` | `Lock` | `LockEvt`; `arg` — кількість символів | динамічна, пул 1, із запасом | ні |
+| `MOTION`, `TAMPER`, `DOOR_OPEN`, `DOOR_CLOSED` | `Security` | `Lock` | `LockEvt`; `arg` для `TAMPER` — перевищення порога, мg | динамічна, пул 1, із запасом | ні |
+| `BUS_REQ` | `Security`, `Env`, `Camera` | `I2cBus` | `BusReqEvt {replyTo, tag, op, addr7, reg, len, data[8]}` | динамічна, пул 1 | ні |
+| `BUS_DONE` | `I2cBus` | `replyTo` запиту | `BusDoneEvt {tag, len, st, data[22]}` | динамічна, пул 1 | ні |
+| `FLASH_REQ` | `Storage`, `Camera` | `Flash` | `FlashReqEvt {replyTo, buf, addr, len, tag, op}` | динамічна, пул 1 | ні |
+| `FLASH_DONE` | `Flash` | `replyTo` запиту | `FlashDoneEvt {tag, busy, st}` | динамічна, пул 1 | ні |
+| `LOG` | `Lock`, `Env` | `Storage` | `LogEvt {replyTo, tag, rec}` | динамічна, пул 1, із запасом | ні |
+| `LOG_ID` | `Storage` | `Lock` (`replyTo`, лише `MOTION` / `TAMPER`) | `LogIdEvt {tag, seq}` | динамічна, пул 1 | ні |
+| `LOG_CMD` | `Console` | `Storage` | `LogCmdEvt {cmd}`: `d`, `e`, `z`, `LOG ERASE` | динамічна, пул 1, із запасом | ні |
+| `LOG_CMD` | `Storage` | собі | `cmd` = продовжити перерваний вивід | статична | ні |
+| `LOG_LINE` | `I2cBus`, `Security`, `Flash`, `Storage`, `Console`, `Env`, `Camera` (`AoLog`) | `Console` | `LogLineEvt {len, text[160]}` | динамічна, пул 3, із запасом | ні |
+| `CAPTURE_REQ`, `CANCEL` | `Lock` | `Camera` | `CaptureReqEvt {alarm_id}` | динамічна, пул 1, із запасом | ні |
+| `CAPTURE_DONE` | `Camera` | `Lock` | `CaptureDoneEvt {event_id, frame_id, status}` | динамічна, пул 1 | ні |
+| `CAM_CMD` | `Console` | `Camera` | `LineEvt {kind, text[48]}` | динамічна, пул 2, черга із запасом | ні |
+| `CMD_DONE` | `Camera` | `Console` | — | статична | ні |
+| `CHUNK` | `Camera` | собі | — | статична | ні |
+| `PRINT` | `Console` | собі | — | статична | ні |
+| `CTX_PING` | `Console` (`OSCOST CTX`, лише збірка `SL_OS_COST=1`) | `Lock` | — | статична | ні |
+
+**Часові** (`QTimeEvt` у структурі AO; надсилає хук тіку `QTIMEEVT_TICK_FROM_ISR`, тобто з ISR; усі статичні, без
+параметрів):
+
+| Сигнал | AO | Інтервал |
+|---|---|---|
+| `BTN_TIMEOUT` | `Buttons` | до найближчого дедлайну: антидребезг 20 мс або тайм-аут коду 5 с |
+| `BUS_RECOVER` | `I2cBus` | у `fault`: перший через 1 тік, далі кожні 10 мс |
+| `SEC_TICK` | `Security` | кожні 20 мс |
+| `EXIT_TIMEOUT` | `Lock` | 15 с, одноразова |
+| `CAM_TIMEOUT` | `Lock` | 10 с; коротша — для повтору запису результату кадру |
+| `FLASH_RECOVER` | `Flash` | у `fault`: кожні 100 мс |
+| `FLASH_POLL` | `Storage`, `Camera` | 1 мс, одноразова |
+| `LOG_POLL` | `Console` | 10 мс, одноразова, заводиться знову після кожного кроку |
+| `ENV_TICK` | `Env` | кожні 2 с |
+| `ENV_STEP` | `Env` | 20 мс (старт DHT11), 5–26 мс (перетворення BMP180) |
+| `ENV_PROBE` | `Env` | у `fault`: кожні 40 мс |
+| `LINE_DUE` | `Camera` | до наступної лінії кадру, одноразова |
+| `OP_TIMEOUT` | `Camera` | 8 с (кадр, запис), 2 с (SCCB) |
+| `CAM_WAIT` | `Camera` | пауза після скидання OV7670, сходження AEC, повтор через 100 мс |
+
+Не надсилаються у звичайній прошивці: `ENV_WARNING` (`Env` пише попередження одразу подією `LOG` у `Storage`, бо
+засувкою воно не керує, FR-14; `Lock` обробник має), `QP_SAMPLE_TICK` і `QP_SAMPLE` (лише збірка сценарію 33 B).
 
 ### 5.3. Пули подій (`QF_MAX_EPOOL = 3`, реєстрація за зростанням блоку)
 
