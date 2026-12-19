@@ -4,7 +4,8 @@
 підключення QP/C. Пріоритети й нумерація сигналів тут — чернетка, остаточні — у схемі.
 
 **Стан:** I2cBus, Flash, Storage, Console і Env працюють у прошивці (`Core/Src/bsp.c`). Тести на ПК — `tests/unit/ao`
-(порт `tests/qp_host`). Список увімкнених AO — `AO_SOURCES` у `firmware.mk`. На платі не перевірялось.
+(порт `tests/qp_host`). Список увімкнених AO — `AO_SOURCES` у `firmware.mk`. Перевірено на платі
+(`745c88a`): прогони — `docs/lab_5/bench-runs.md`.
 
 ## 1. Хто чим володіє
 
