@@ -104,6 +104,12 @@ class CheckStatechartsTest(unittest.TestCase):
         flat = PUML.replace("state serving {", "state serving").replace("\n}\n", "\n")
         self.assertTrue(any("суперстан" in e for e in self.diff(flat)))
 
+    def test_sequence_signals_must_exist_in_ao_h(self):
+        ao_h = "enum Signals { TAMPER_SIG, LOG_SIG, /* OLD_SIG */ MAX_SIG };"
+        text = "' sequence: x\nSecurity -> Lock : TAMPER\\nt = 1 мс\nLock --> Storage : LOG {TAMPER}\n"
+        self.assertEqual(sc.check_sequence(text, ao_h), ({"TAMPER", "LOG"}, []))
+        self.assertEqual(sc.check_sequence(text + "A -> B : OLD\n", ao_h)[1], ["немає в ao.h: OLD"])
+
     def test_repository_diagrams_match_code(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

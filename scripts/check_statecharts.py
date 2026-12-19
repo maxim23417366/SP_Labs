@@ -14,6 +14,8 @@
   * сигнали: у стані на діаграмі згадано ті самі сигнали, що в case …_SIG обробника;
     entry / exit — там, де в обробнику є Q_ENTRY_SIG / Q_EXIT_SIG;
   * біля кожного стану є note «ігнорує: …».
+Діаграма послідовності має замість цього рядок «' sequence: …»: у ній звіряються лише імена
+сигналів на стрілках — кожен має бути в enum Signals (firmware/App/ao.h).
 Код лише для збірок сценаріїв (#if / #ifdef … QP_SCN_…, H06) у звірку не йде.
 """
 import glob
@@ -23,6 +25,8 @@ import sys
 from collections import Counter
 
 RE_CODE = re.compile(r"^'\s*code:\s*(\S+)\s+(\w+)\s*$", re.M)
+RE_SEQUENCE = re.compile(r"^'\s*sequence:", re.M)
+RE_MESSAGE = re.compile(r"^\s*\w+\s*-+>\s*\w+\s*:\s*([A-Z][A-Z0-9_]+)", re.M)
 RE_STATE = re.compile(r"^\s*state\s+(\w+)\s*(\{)?\s*$")
 RE_ARROW = re.compile(r"^\s*(\[\*\]|\w+)\s*-+>\s*(\w+)\s*(?::\s*(.*))?$")
 RE_INNER = re.compile(r"^\s*(\w+)\s*:\s*(.*)$")
@@ -171,6 +175,13 @@ def compare(puml, code):
     return errors
 
 
+def check_sequence(text, ao_h):
+    """Сигнали на стрілках діаграми послідовності, яких немає в enum Signals"""
+    known = set(re.findall(r"\b([A-Z][A-Z0-9_]+)_SIG\b", strip_comments(ao_h)))
+    used = set(RE_MESSAGE.findall(text))
+    return used, ["немає в ao.h: %s" % s for s in sorted(used - known)]
+
+
 def check_file(path, root="."):
     with open(path, encoding="utf-8") as f:
         text = f.read()
@@ -188,9 +199,18 @@ def main(root="."):
     files = sorted(glob.glob(os.path.join(root, "docs", "statecharts", "*.puml")))
     bad = 0
     for path in files:
-        code, errors = check_file(path, root)
         name = os.path.basename(path)
-        if not errors:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if RE_SEQUENCE.search(text):
+            with open(os.path.join(root, "firmware", "App", "ao.h"), encoding="utf-8") as f:
+                used, errors = check_sequence(text, f.read())
+            if not errors:
+                print("statecharts: OK   — %s: сигналів %d" % (name, len(used)))
+            code = None
+        else:
+            code, errors = check_file(path, root)
+        if not errors and code:
             print("statecharts: OK   — %s: станів %d, переходів %d"
                   % (name, len(code["states"]), sum(code["arrows"].values())))
         for e in errors:
